@@ -55,11 +55,14 @@ export default async function FicheVinBO({ params, searchParams }: { params: Pro
     ? (await suggestionsProducteurs(v.producteur_texte ?? v.producteur_nom)).filter((p) => p.id !== v.producteur_id && p.statut !== 'propose')
     : [];
   const autres = autresContenances(vins, v);
-  const cochees = ordonner(v.contenances);
-  // Magnum : proposé seulement quand la carte en a un (les cases demandées sont bouteille, ½, ¼ et verre).
-  const cases = CONTENANCES.filter((c) => c.code !== 'magnum' || cochees.includes('magnum') || contenanceDuFormat(v.format) === 'magnum');
-  // Prix de chaque contenance : la ligne du vin dans cette contenance (le verre : prix au verre).
   const groupe = [v, ...autres];
+  // Contenances cochées : celles enregistrées sur le vin, et celle de chaque ligne du vin proposée sur la carte (comme la
+  // liste de la carte des vins, qui montre un prix par ligne proposée : un magnum présent là doit l'être ici aussi).
+  const cochees = ordonner([...v.contenances, ...groupe.filter((x) => x.disponible).map((x) => contenanceDuFormat(x.format)),
+    ...(groupe.some((x) => x.disponible && x.prix_verre != null) ? ['verre'] : [])]);
+  // Magnum : proposé seulement quand le vin en a un (les cases demandées sont bouteille, ½, ¼ et verre).
+  const cases = CONTENANCES.filter((c) => c.code !== 'magnum' || cochees.includes('magnum') || groupe.some((x) => contenanceDuFormat(x.format) === 'magnum'));
+  // Prix de chaque contenance : la ligne du vin dans cette contenance (le verre : prix au verre).
   const prixDe = (code: string) => code === 'verre'
     ? groupe.find((x) => x.prix_verre != null)?.prix_verre ?? null
     : groupe.find((x) => contenanceDuFormat(x.format) === code)?.prix ?? null;

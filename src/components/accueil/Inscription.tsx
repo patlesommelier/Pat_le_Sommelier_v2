@@ -13,7 +13,7 @@ import { Preparation } from './Preparation';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,application/pdf';
 const TEXTES: Record<TypeAnalyse, { depot: string; lecture: string; unite: string }> = {
-  carte: { depot: 'Déposez votre carte des vins pour son analyse', lecture: 'Pat lit votre carte des vins…', unite: 'vins trouvés' },
+  carte: { depot: 'Déposez votre carte des vins', lecture: 'Pat lit votre carte des vins…', unite: 'vins trouvés' },
   menu: { depot: 'Déposez votre menu, nous préparons les accords', lecture: 'Pat lit votre menu…', unite: 'plats trouvés' },
 };
 
@@ -90,7 +90,8 @@ function Depot({ type, etat, onReponse }: {
           onDragLeave={() => setSurvol(false)}
           onDrop={(e) => { e.preventDefault(); setSurvol(false); envoyerFichiers(e.dataTransfer.files); }}>
           <span className={s.icone}><IconeEnvoi /></span>
-          <span>{t.depot}<br /><span style={{ fontWeight: 700, fontSize: 13, color: '#241F20' }}>Photos ou PDF, une image par page · glissez-les ici ou cliquez</span></span>
+          {/* Carte des vins : la seule phrase « Déposez votre carte des vins » ; menu : avec la précision sur les fichiers. */}
+          <span>{t.depot}{type !== 'carte' && <><br /><span style={{ fontWeight: 700, fontSize: 13, color: '#241F20' }}>Photos ou PDF, une image par page · glissez-les ici ou cliquez</span></>}</span>
           {champ}
         </label>
       )}
