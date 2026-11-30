@@ -10,6 +10,7 @@ import { after } from 'next/server';
 import { COOKIE_VUE, exigerAdmin, exigerSuperAdminReel } from '@/lib/admin/auth';
 import { creerCompte, inviter, trouverCompte } from '@/lib/comptes/comptes';
 import { requete } from '@/lib/db';
+import { ADRESSE_CLAUDE } from '@/lib/claude';
 import { grouperMemeVin } from '@/lib/contenances';
 import { preparerAccords } from '@/lib/inscription/adaptateurs';
 import { importerVersion, modifierPrincipeBrouillon } from '@/lib/principes/versions';
@@ -794,4 +795,31 @@ export async function envoyerCarteComplete(restaurantId: string) {
   await requete(`update restaurant set carte_complete_le = now(), actif_le = case when mode = 'inscription' then now() else actif_le end, mode = case when mode = 'inscription' then 'actif' else mode end where id = $1`, [restaurantId]);
   revalidatePath(page);
   redirect(avec(page, { ok: '« La carte est complète » envoyé : le restaurant le verra en post-it à sa prochaine visite.' }));
+}
+
+/**
+ * Test de la clé Claude (super-admin) : la clé que le serveur utilise vraiment, reconnue à ses 4 derniers caractères
+ * (jamais affichée en entier), sa forme (espaces, guillemets, longueur), et la réponse d'Anthropic.
+ */
+export async function testerCleClaude() {
+  await exigerAdmin();
+  const brute = process.env.ANTHROPIC_API_KEY ?? '';
+  const page = '/admin/super';
+  if (!brute) redirect(avec(page, { erreur: 'Clé Claude : ANTHROPIC_API_KEY est vide sur le serveur (variable absente, ou site pas redémarré).' }));
+  const defauts = [brute !== brute.trim() ? 'un espace ou un retour à la ligne au début ou à la fin' : null,
+    /^["']|["']$/.test(brute.trim()) ? 'des guillemets autour' : null,
+    !brute.trim().replace(/^["']|["']$/g, '').startsWith('sk-ant-') ? 'elle ne commence pas par sk-ant-' : null].filter(Boolean);
+  const fin = brute.trim().replace(/["']$/, '').slice(-4);
+  let reponse = '';
+  try {
+    const r = await fetch(`${ADRESSE_CLAUDE().replace(/\/$/, '')}/v1/models?limit=1`, {
+      headers: { 'x-api-key': brute, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) });
+    reponse = r.ok ? 'acceptée par Anthropic ✓' : r.status === 401 ? 'REFUSÉE par Anthropic (401 : clé invalide ou supprimée)'
+      : `réponse d’Anthropic : ${r.status}`;
+    const texte = `Clé utilisée par le site : …${fin} (${brute.length} caractères)${defauts.length ? `, problème : ${defauts.join(', ')}` : ''} — ${reponse}.`;
+    redirect(avec(page, r.ok && !defauts.length ? { ok: texte } : { erreur: texte }));
+  } catch (e) {
+    if ((e as { digest?: string })?.digest?.startsWith('NEXT_REDIRECT')) throw e;
+    redirect(avec(page, { erreur: `Clé utilisée par le site : …${fin} (${brute.length} caractères) — Anthropic injoignable : ${(e as Error).message}` }));
+  }
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { voirCommeRestaurant } from './actions';
+import { testerCleClaude, voirCommeRestaurant } from './actions';
 import { etatEmail } from '@/lib/email';
 import { BoutonMode } from '@/components/admin/BoutonMode';
 import { CopierLien } from '@/components/admin/CopierLien';
@@ -74,6 +74,8 @@ export default async function Restaurants({ searchParams }: { searchParams: Prom
           </ul>
         </details>
       )}
+      {/* Clé Claude : quelle clé le site utilise vraiment, et si Anthropic l'accepte. */}
+      <form action={testerCleClaude}><button className="btn sec petit">Tester la clé Claude</button></form>
       {(() => {
         // Envoi d'e-mails : rien quand tout va bien ; un avertissement seulement s'il est mal réglé.
         const e = etatEmail();
