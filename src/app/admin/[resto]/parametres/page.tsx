@@ -1,6 +1,7 @@
 // Paramètres du restaurant (tout en bas du menu) : coordonnées du restaurant (livraison, facturation, reprises sur les bons de commande),
 // limite de stock bas, fréquence d'inventaire (rappel par e-mail le lundi), et les utilisateurs de l'espace (invitation, liste).
-import { creerAcces, retirerAcces } from '../../actions';
+import { creerAcces, retirerAcces, seDeconnecter } from '../../actions';
+import Link from 'next/link';
 import { enregistrerParametresStock } from '../../stocks-actions';
 import { ChampAdresse } from '@/components/admin/ChampAdresse';
 import { CopierLien } from '@/components/admin/CopierLien';
@@ -13,7 +14,7 @@ import { envoiEmailConfigure } from '@/lib/email';
 
 export default async function Parametres({ params, searchParams }: { params: Promise<{ resto: string }>; searchParams: Promise<{ ok?: string; erreur?: string; lien?: string }> }) {
   const { resto } = await params;
-  await exigerAcces(resto);
+  const u = await exigerAcces(resto);
   const [sp, c, acces] = await Promise.all([searchParams, getCoordonnees(resto), getAcces(resto)]);
   if (!c) return null;
   const champ = (nom: string, libelle: string, valeur: string | null, o: { type?: string; aide?: string } = {}) => (
@@ -95,6 +96,16 @@ export default async function Parametres({ params, searchParams }: { params: Pro
           </details>
           <span><button type="submit" className="btn">Inviter</button></span>
         </form>
+      </section>
+      {/* Le compte (autrefois dans un menu à part) : l'adresse de connexion, changer de restaurant, se déconnecter. */}
+      <section className="carte-bo pile" style={{ gap: 12, maxWidth: 820 }} aria-labelledby="compte">
+        <h2 id="compte">Votre compte</h2>
+        <span>Connecté avec <b>{u.email}</b></span>
+        <div className="ligne-actions" style={{ alignItems: 'center' }}>
+          {u.admin && <Link href="/admin/super" className="btn sec petit">Super-admin</Link>}
+          {(u.admin || u.restaurants.length > 1) && <Link href="/admin" className="btn sec petit">Changer de restaurant</Link>}
+          <form action={seDeconnecter}><button type="submit" className="btn fantome petit">Se déconnecter</button></form>
+        </div>
       </section>
     </>
   );

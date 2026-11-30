@@ -483,15 +483,13 @@ const ICONES_PARTIES: Record<string, string> = { 'Cartes et menus': 'menu', 'App
  * Variante 1 et 2 : les parties se déplient dans la colonne (celle de la page ouverte est dépliée d'office) ;
  * variante 3 : la partie choisie ouvre ses entrées dans un volet à droite de la colonne ; variante 4 : la 3 sur une colonne blanche.
  */
-export function NavGauche({ accueil, etapes, resto, statut, compte, variante = 1 }: {
+export function NavGauche({ accueil, etapes, resto, statut, variante = 1 }: {
   accueil: string; etapes: Etape[];
   resto: { nom: string; couleur: string; logo?: string | null };
   statut?: { couleur: string; libelle: string } | null;
-  compte: { liens: { href: string; libelle: string }[]; email: string; deconnexion: React.ReactNode };
   variante?: 1 | 2 | 3 | 4;
 }) {
   const { chemin, courant, guide, suivante } = useMenu(accueil, etapes);
-  const [compteOuvert, setCompteOuvert] = useState(false);
   // Sur le téléphone, le menu est replié derrière un bouton « Menu » ; il se replie en changeant de page.
   const [menuOuvert, setMenuOuvert] = useState(false);
   // Parties repliées par défaut, sauf celle de la page ouverte (ou de l'étape montrée) ; le choix de l'utilisateur l'emporte.
@@ -510,7 +508,7 @@ export function NavGauche({ accueil, etapes, resto, statut, compte, variante = 1
     : ouverts[o.nom] ?? o.etapes.some((e) => courant(e.href) || e.href === suivante);
   const basculer = (o: { nom: string; etapes: Etape[] }) => flottant ? (setVoletFerme(true), setVolet(ouverte(o) ? null : o.nom))
     : setOuverts((x) => ({ ...x, [o.nom]: !ouverte(o) }));
-  useEffect(() => { setMenuOuvert(false); setCompteOuvert(false); setVolet(null); }, [chemin]);
+  useEffect(() => { setMenuOuvert(false); setVolet(null); }, [chemin]);
   // Volets ouverts (choisi, ou ouvert pour un post-it) : seule leur partie est alors surlignée.
   const voletsOuverts = flottant ? onglets(etapes).filter((o) => ouverte(o)).map((o) => o.nom) : [];
   useEffect(() => {
@@ -578,16 +576,10 @@ export function NavGauche({ accueil, etapes, resto, statut, compte, variante = 1
         })}
       </nav>
       <div className="gauche-bas">
-        <button type="button" className="bo-lien gauche-compte" aria-expanded={compteOuvert} onClick={() => setCompteOuvert((x) => !x)}>
+        {/* Directement la page des paramètres (le compte, la déconnexion et le changement de restaurant y sont, en bas). */}
+        <Link href={`${accueil}/parametres`} className="bo-lien gauche-compte" aria-current={courant(`${accueil}/parametres`)}>
           <span className="bo-num" style={{ border: 0 }}><Icone nom="reglages" /></span>Paramètres et compte
-        </button>
-        {compteOuvert && (
-          <div className="gauche-compte-liens">
-            {compte.liens.map((l) => <Link key={l.href} href={l.href} className="bo-lien" aria-current={courant(l.href)}>{l.libelle}</Link>)}
-            <span className="haut-email">{compte.email}</span>
-            {compte.deconnexion}
-          </div>
-        )}
+        </Link>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/quidvinum/logo.png" alt="Quid Vinum" className="haut-logo-qv gauche-logo-qv" />
       </div>

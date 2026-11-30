@@ -25,17 +25,11 @@ export function Coque({ utilisateur, resto, etapes, mode, children }: {
   // Espace d'un restaurant : menu de gauche (parties qui ouvrent leurs pages dans un volet).
   if (resto) {
     const m = mode ? MODES[mode as ModeRestaurant] : undefined;
-    const compte = {
-      liens: [{ href: `${accueil}/parametres`, libelle: 'Paramètres du restaurant' }, ...admin,
-        ...(utilisateur.admin || utilisateur.restaurants.length > 1 ? [{ href: '/admin', libelle: 'Changer de restaurant' }] : [])],
-      email: utilisateur.email,
-      deconnexion: <form action={seDeconnecter}><button type="submit" className="btn fantome petit">Se déconnecter</button></form>,
-    };
     // Menu de gauche : colonne blanche, chaque partie ouvre ses pages dans un volet à droite.
     return (
       <div className="bo bo-avec-gauche avec-gauche-v2">
         {vue}
-        <NavGauche accueil={accueil} etapes={etapes} resto={resto} statut={m ? { couleur: m.couleur, libelle: m.libelle } : null} compte={compte} variante={4} />
+        <NavGauche accueil={accueil} etapes={etapes} resto={resto} statut={m ? { couleur: m.couleur, libelle: m.libelle } : null} variante={4} />
         <main className="bo-main">{children}</main>
       </div>
     );

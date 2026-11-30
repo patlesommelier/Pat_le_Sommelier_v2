@@ -28,7 +28,7 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
   const [[lien], frigosWineMS] = await Promise.all([
     requete<{ client: string | null }>('select winems_client_id as client from restaurant where id = $1', [id]),
     requete<{ id: string; nom: string; statut: number | null; cycle: number | null; temperature: number | null; synchro_le: string; bouteilles: number }>(
-      `select f.id, f.nom, f.statut, f.cycle, f.temperature::float8 as temperature, f.synchro_le::text, (select count(*)::int from frigo_bouteille b where b.frigo_id = f.id) as bouteilles
+      `select f.id, f.nom, f.statut, f.cycle, f.temperature::float8 as temperature, f.synchro_le::text, (select count(*)::int from frigo_bouteille b where b.frigo_id = f.id and b.absente_depuis is null) as bouteilles
          from frigo f where f.restaurant_id = $1 order by f.nom`, [id]),
   ]);
   // Clients WineMS lus en direct, pour les choisir par leur nom (l'application WineMS n'affiche pas leur numéro).

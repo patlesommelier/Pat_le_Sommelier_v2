@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
 import { ajouterVinCommande } from '../admin/distributeur-vin';
 import { adressePour } from '../domaines';
+import { enregistrerVentes } from './mouvements';
 
 export const winemsConfigure = () => Boolean(process.env.WINEMS_API_URL?.trim() && process.env.WINEMS_API_KEY?.trim());
 
@@ -52,9 +53,13 @@ export async function synchroniserFrigos(): Promise<number> {
            capacite = excluded.capacite, statut = excluded.statut, statut_depuis = excluded.statut_depuis, temperature = excluded.temperature,
            temperature_le = excluded.temperature_le, cycle = excluded.cycle, synchro_le = now()`,
         [id, r.id, f.nom, f.emplacement, f.capacite, f.statut, f.statutDepuis, f.temperature, f.temperatureLe, f.cycle ?? null]);
-      // Bouteilles présentes : remplacées par celles que WineMS voit maintenant dans ce frigo.
+      // Bouteilles absentes : notées absentes (depuis quand) ; vendues après 15 minutes (voir mouvements.ts), revenues avant
+      // elles n'ont rien été. Seulement quand WineMS voit vraiment le frigo (connecté, en service) : un frigo déconnecté
+      // ou en maintenance ne vend rien.
       const tags = f.bouteilles.map((b) => String(b.id));
-      await requete('delete from frigo_bouteille where frigo_id = $1 and not (id = any($2))', [id, tags]);
+      if (f.statut === 0 && (f.cycle == null || f.cycle === 0)) {
+        await requete('update frigo_bouteille set absente_depuis = coalesce(absente_depuis, now()) where frigo_id = $1 and not (id = any($2))', [id, tags]);
+      }
       for (const b of f.bouteilles) {
         await requete(
           `insert into frigo_bouteille (id, frigo_id, restaurant_id, emplacement, entree_le, millesime, winems_vin_id, nom, producteur, appellation,
@@ -63,7 +68,8 @@ export async function synchroniserFrigos(): Promise<number> {
            on conflict (id) do update set frigo_id = excluded.frigo_id, restaurant_id = excluded.restaurant_id, emplacement = excluded.emplacement,
              entree_le = excluded.entree_le, millesime = excluded.millesime, winems_vin_id = excluded.winems_vin_id, nom = excluded.nom,
              producteur = excluded.producteur, appellation = excluded.appellation, couleur = excluded.couleur, cepages = excluded.cepages,
-             pays = excluded.pays, prix_achat = excluded.prix_achat, prix_conseille = excluded.prix_conseille, image_url = excluded.image_url`,
+             pays = excluded.pays, prix_achat = excluded.prix_achat, prix_conseille = excluded.prix_conseille, image_url = excluded.image_url,
+             absente_depuis = null`,
           [String(b.id), id, r.id, b.emplacement, b.entreeLe, b.millesime, b.vin ? String(b.vin.id) : null, b.vin?.nom ?? 'Vin inconnu',
             b.vin?.producteur ?? null, b.vin?.appellation ?? null, b.vin?.couleur ?? null, b.vin?.cepages ?? null, b.vin?.pays ?? null,
             b.prixClient, b.prixFinal, b.vin?.image && /^https:\/\//i.test(b.vin.image) ? b.vin.image : null]);
@@ -72,6 +78,9 @@ export async function synchroniserFrigos(): Promise<number> {
     }
     // Frigos qui ne sont plus chez ce client (retirés, réaffectés) : effacés, avec leurs bouteilles.
     await requete('delete from frigo where restaurant_id = $1 and not (id = any($2))', [r.id, vus]);
+    // Liens avec la base d'abord (prix du restaurant), puis les bouteilles sorties depuis plus de 15 minutes : vendues.
+    await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos] cave', r.id, (e as Error).message));
+    await enregistrerVentes(r.id).catch((e) => console.error('[frigos] ventes', r.id, (e as Error).message));
     await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos] cave', r.id, (e as Error).message));
   }
   return n;
@@ -107,7 +116,7 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                   where not exists (select 1 from fournisseur where restaurant_id = $2 and distributeur_id = $4)`, [randomUUID(), resto, d.nom, d.id]);
   const [f] = await requete<{ id: string }>('select id from fournisseur where restaurant_id = $1 and distributeur_id = $2', [resto, d.id]);
   const presents = await requete<{ distributeur_vin_id: string; bouteilles: number }>(
-    `select distributeur_vin_id, count(*)::int as bouteilles from frigo_bouteille where restaurant_id = $1 and distributeur_vin_id is not null group by 1`, [resto]);
+    `select distributeur_vin_id, count(*)::int as bouteilles from frigo_bouteille where restaurant_id = $1 and distributeur_vin_id is not null and absente_depuis is null group by 1`, [resto]);
   for (const p of presents) {
     const [deja] = await requete<{ id: string }>('select id from vin_carte where restaurant_id = $1 and distributeur_vin_id = $2 limit 1', [resto, p.distributeur_vin_id]);
     if (deja) { await requete('update vin_carte set frigo = true where id = $1', [deja.id]); continue; }
@@ -124,7 +133,7 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
   }
   // Stock des vins du frigo : les bouteilles présentes ; proposés sur la carte tant qu'il en reste.
   await requete(`update vin_carte v set stock = coalesce(x.n, 0), disponible = coalesce(x.n, 0) > 0
-                   from (select v2.id, (select count(*)::int from frigo_bouteille b where b.restaurant_id = v2.restaurant_id and b.distributeur_vin_id = v2.distributeur_vin_id) as n
+                   from (select v2.id, (select count(*)::int from frigo_bouteille b where b.restaurant_id = v2.restaurant_id and b.distributeur_vin_id = v2.distributeur_vin_id and b.absente_depuis is null) as n
                            from vin_carte v2 where v2.restaurant_id = $1 and v2.frigo) x
                   where v.id = x.id and (v.stock is distinct from coalesce(x.n, 0) or v.disponible is distinct from (coalesce(x.n, 0) > 0))`, [resto]);
 }
@@ -153,7 +162,7 @@ export async function getFrigos(resto: string): Promise<FrigoRestaurant[]> {
        left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
        left join cuvee c on c.id = dv.cuvee_id
        left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = fb.restaurant_id
-      where fb.restaurant_id = $1
+      where fb.restaurant_id = $1 and fb.absente_depuis is null
       group by fb.frigo_id, 2, 3, 4, 5, 6 order by 2, 6`, [resto]);
   return frigos.map((f) => ({ ...f, vins: vins.filter((v) => v.frigo_id === f.id).map(({ frigo_id: _f, ...v }) => v) }));
 }
