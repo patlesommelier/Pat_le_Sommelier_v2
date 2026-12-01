@@ -80,7 +80,8 @@ export default async function LayoutRestaurant({ children, params }: { children:
   return (
     <div className={classe} style={theme}>
       {children}
-      <BarrePat restaurant={restaurant.id} nom={restaurant.nom} />
+      {/* « Demandez à Pat… » : retirée par le restaurant, ou app réduite à la carte des vins (sans sommelier). */}
+      {restaurant.demander_pat !== false && restaurant.page_accueil !== 'carte_seule' && <BarrePat restaurant={restaurant.id} nom={restaurant.nom} />}
     </div>
   );
 }

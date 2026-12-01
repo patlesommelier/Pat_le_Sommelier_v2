@@ -29,7 +29,7 @@ export default async function Carte({ params, searchParams }: { params: Promise<
   return (
     <>
       {/* Carte choisie comme page d'arrivée : pas de flèche retour (le bouton « Sommelier » mène au menu). */}
-      <Entete restaurant={restaurant} retour={restaurant.page_accueil === 'carte' ? undefined : menuDe(restaurant)} surLaCarte>
+      <Entete restaurant={restaurant} retour={restaurant.page_accueil === 'carte' || restaurant.page_accueil === 'carte_seule' ? undefined : menuDe(restaurant)} surLaCarte>
         <p className="question-bandeau">Que voulez-vous boire&#8239;?</p>
       </Entete>
       <main className="defile">

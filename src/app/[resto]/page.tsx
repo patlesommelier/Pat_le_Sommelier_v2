@@ -22,7 +22,8 @@ export default async function Accueil({ params, searchParams }: { params: Promis
   // Page d'arrivée choisie par le restaurant : la carte des vins (le bouton « Sommelier » ramène ici avec ?menu=1).
   // ?menu=1 : on vient de la carte des vins (bouton « Sommelier ») : le choix des plats, sans le grand bandeau d'accueil.
   const compact = Boolean((await searchParams).menu);
-  if (restaurant.page_accueil === 'carte' && !compact) redirect(`/${resto}/carte`);
+  // Carte des vins seulement (sans sommelier) : toujours la carte, même avec ?menu=1.
+  if (restaurant.page_accueil === 'carte_seule' || (restaurant.page_accueil === 'carte' && !compact)) redirect(`/${resto}/carte`);
   const plats = await getPlats(resto);
   const [brut, sousTitre] = (restaurant.accroche ?? `Bienvenue chez ${restaurant.nom},|je vous aide à choisir le vin`).split('|');
   // Typographie française : espace insécable avant « ! ? : ; » (jamais seuls en début de ligne).

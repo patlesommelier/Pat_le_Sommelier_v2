@@ -14,12 +14,16 @@ interface Props {
   impression?: React.ReactNode;
   /** Page d'arrivée de l'app : 'menu' ou 'carte'. */
   pageAccueil?: string;
+  /** Barre « Demandez à Pat… » proposée aux clients. */
+  demanderPat?: boolean;
   /** Mise en page de l'app des clients : 'creme' (par défaut), 'classique' ou 'sombre'. */
   miseEnPage?: MiseEnPage;
   plats: string[];
 }
 
-export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFonce, logoChoix, accroche, pageAccueil = 'menu', miseEnPage = 'creme', plats, impression }: Props) {
+export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFonce, logoChoix, accroche, pageAccueil = 'menu', demanderPat = true, miseEnPage = 'creme', plats, impression }: Props) {
+  // Carte des vins seulement : pas de sommelier, donc pas de questions à Pat non plus.
+  const [seule, setSeule] = useState(pageAccueil === 'carte_seule');
   const [mise, setMise] = useState<MiseEnPage>(miseEnPage);
   const [couleur, setCouleur] = useState(initiale.toUpperCase());
   const [saisie, setSaisie] = useState(initiale.toUpperCase());
@@ -100,11 +104,22 @@ export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFon
         <section className="carte-bo pile">
           <h2>Ce que le client voit en premier</h2>
           <span className="discret">Ce que vos clients voient en scannant le QR code.</span>
-          <label className="case"><input type="radio" name="page_accueil" value="menu" defaultChecked={pageAccueil !== 'carte'} />
+          <label className="case"><input type="radio" name="page_accueil" value="menu" defaultChecked={pageAccueil !== 'carte' && pageAccueil !== 'carte_seule'} onChange={() => setSeule(false)} />
             <span><b>Le menu, avec le sommelier</b><small>Le client choisit son plat, Pat lui propose des vins.</small></span></label>
-          <label className="case"><input type="radio" name="page_accueil" value="carte" defaultChecked={pageAccueil === 'carte'} />
+          <label className="case"><input type="radio" name="page_accueil" value="carte" defaultChecked={pageAccueil === 'carte'} onChange={() => setSeule(false)} />
             <span><b>La carte des vins</b><small>Le menu et le sommelier restent accessibles par le bouton « Sommelier ».</small></span></label>
+          <label className="case"><input type="radio" name="page_accueil" value="carte_seule" defaultChecked={pageAccueil === 'carte_seule'} onChange={() => setSeule(true)} />
+            <span><b>La carte des vins seulement</b><small>Sans le sommelier : ni choix des plats, ni accords, ni questions à Pat.</small></span></label>
         </section>
+        {/* Questions libres à Pat (la barre « Demandez à Pat… » en bas de l'app) : sans objet quand l'app n'a que la carte. */}
+        {!seule && (
+          <section className="carte-bo pile">
+            <h2>Questions à Pat</h2>
+            <input type="hidden" name="demander_pat_envoye" value="1" />
+            <label className="case"><input type="checkbox" name="demander_pat" defaultChecked={demanderPat} />
+              <span><b>Proposer « Demandez à Pat… »</b><small>La barre en bas de l’app où le client pose ses questions à Pat. Décochée, le client choisit seulement parmi les accords de vos plats.</small></span></label>
+          </section>
+        )}
         {impression}
         <div className="ligne-actions"><button type="submit" className="btn">Enregistrer l’apparence</button></div>
       </div>

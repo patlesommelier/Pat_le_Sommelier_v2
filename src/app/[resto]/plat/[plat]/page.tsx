@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { appOuverte } from '@/lib/ouverture';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { DemanderAPat } from '@/components/DemanderAPat';
 import { Entete, menuDe } from '@/components/Entete';
 import { Etiquette } from '@/components/Etiquette';
@@ -26,6 +26,8 @@ export default async function Propositions({
   const tour = Math.max(1, Math.min(10, Number(sp.tour) || 1));
   const [restaurant, plat, carte] = await Promise.all([getRestaurant(resto), getPlat(platId), getPlats(resto)]);
   if (!restaurant || !plat) notFound();
+  // Carte des vins seulement (sans sommelier) : pas d'accords à montrer.
+  if (restaurant.page_accueil === 'carte_seule') redirect(`/${resto}/carte`);
   // Autres plats choisis en même temps dans le menu (?et=id,id) : seulement ceux de ce restaurant.
   const autres = (sp.et ?? '').split(',').map((x) => x.trim()).filter((x) => x && x !== plat.id && carte.some((p) => p.id === x)).slice(0, 8);
   const tous = [plat.id, ...new Set(autres)];
@@ -91,7 +93,7 @@ export default async function Propositions({
           ) : (
             <div className="etat-vide">
               <p className="note-discrete">Aucun vin de la carte ne s’accorde vraiment bien avec {tous.length > 1 ? 'tous ces plats à la fois' : 'ce plat'}.</p>
-              <DemanderAPat question={`Quel vin de la carte me conseillez-vous avec « ${pour.join(' », « ')} » ?`}>Demander conseil à Pat</DemanderAPat>
+              {restaurant.demander_pat !== false && <DemanderAPat question={`Quel vin de la carte me conseillez-vous avec « ${pour.join(' », « ')} » ?`}>Demander conseil à Pat</DemanderAPat>}
             </div>
           )}
 

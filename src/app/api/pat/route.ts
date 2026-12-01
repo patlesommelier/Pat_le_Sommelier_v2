@@ -40,6 +40,8 @@ export async function POST(req: Request) {
 
   const [ctx, restaurant] = await Promise.all([chargerContexte(corps.restaurant), getRestaurant(corps.restaurant)]);
   if (!restaurant || !ctx.carte.length) return NextResponse.json({ erreur: 'Restaurant inconnu' }, { status: 404 });
+  // Questions à Pat retirées par le restaurant (ou app réduite à la carte des vins) : Pat ne répond pas.
+  if (restaurant.demander_pat === false || restaurant.page_accueil === 'carte_seule') return NextResponse.json({ erreur: 'Les questions au sommelier ne sont pas proposées par ce restaurant.' }, { status: 403 });
   const plat = corps.plat ? ctx.plats.find((p) => p.id === corps.plat) : undefined;
 
   // Pat ne cherche que dans la table d'accords : seuls les vins qui ont un accord validé (au-dessus du seuil)

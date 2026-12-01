@@ -16,8 +16,10 @@ export interface Restaurant {
   logo_fonce_ratio?: number | null;
   /** Logo choisi pour l'app : 'clair' ou 'fonce' ; null = automatique. */
   logo_choix?: string | null;
-  /** Page d'arrivée de l'app : 'menu' (avec le sommelier) ou 'carte' (carte des vins). */
+  /** Page d'arrivée de l'app : 'menu' (avec le sommelier), 'carte' (carte des vins), 'carte_seule' (carte des vins, sans sommelier). */
   page_accueil?: string;
+  /** Barre « Demandez à Pat… » (questions libres) proposée aux clients. */
+  demander_pat?: boolean;
   /** Mise en page de l'app des clients, choisie dans « Apparence » : vide ou 'creme' (Crème et courbes), 'classique', 'sombre', 'bento', 'brut' (Néo-brutalisme), 'edito' (Éditorial lumineux), 'relief' (néo-skeuomorphisme), 'greige' (Grège, luxe discret), 'ardoise' (tableau noir à la craie). */
   design_app?: string | null;
   /** Couleur claire : couleur foncée du logo pour les boutons de l'app ('' : aucune trouvée), et ce dont elle a été calculée. */

@@ -816,7 +816,9 @@ export async function testerCleClaude() {
       headers: { 'x-api-key': brute, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) });
     reponse = r.ok ? 'acceptée par Anthropic ✓' : r.status === 401 ? 'REFUSÉE par Anthropic (401 : clé invalide ou supprimée)'
       : `réponse d’Anthropic : ${r.status}`;
-    const texte = `Clé utilisée par le site : …${fin} (${brute.length} caractères)${defauts.length ? `, problème : ${defauts.join(', ')}` : ''} — ${reponse}.`;
+    // Quand ce serveur a démarré (et sur quelle machine) : un Redeploy réussi le fait redémarrer avec la clé du moment.
+    const demarre = new Date(Date.now() - process.uptime() * 1000).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const texte = `Clé utilisée par le site : …${fin} (${brute.length} caractères)${defauts.length ? `, problème : ${defauts.join(', ')}` : ''} — ${reponse}. Site démarré le ${demarre}${process.env.SOURCE_COMMIT ? `, version ${process.env.SOURCE_COMMIT.slice(0, 7)}` : ''}.`;
     redirect(avec(page, r.ok && !defauts.length ? { ok: texte } : { erreur: texte }));
   } catch (e) {
     if ((e as { digest?: string })?.digest?.startsWith('NEXT_REDIRECT')) throw e;

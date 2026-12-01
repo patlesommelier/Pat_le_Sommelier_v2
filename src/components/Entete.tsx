@@ -36,12 +36,12 @@ export function Entete({ restaurant, retour, grand = false, surLaCarte = false, 
                   ['--logo-grand' as string]: `${hauteurLogo(logo.ratio, true)}px`, ['--logo-replie' as string]: `${hauteurLogo(logo.ratio, false)}px` }} />
             : <LogoPat nom={restaurant.nom} />}
         </Link>
-        {surLaCarte ? (
+        {surLaCarte ? (restaurant.page_accueil === 'carte_seule' ? null : (
           <Link href={`/${restaurant.id}?menu=1` /* choix des plats sans le grand bandeau d'accueil */} className="bouton-carte">
             <Couverts />
             <span>Sommelier</span>
           </Link>
-        ) : (
+        )) : (
           <Link href={`/${restaurant.id}/carte`} className="bouton-carte">
             <Livre />
             <span>Carte des vins</span>
@@ -65,4 +65,4 @@ export function LogoPat({ nom }: { nom: string }) {
 }
 
 /** Adresse du menu de l'app : la page d'accueil, sauf si le restaurant arrive sur la carte des vins. */
-export const menuDe = (r: { id: string; page_accueil?: string }) => (r.page_accueil === 'carte' ? `/${r.id}?menu=1` : `/${r.id}`);
+export const menuDe = (r: { id: string; page_accueil?: string }) => (r.page_accueil === 'carte_seule' ? `/${r.id}/carte` : r.page_accueil === 'carte' ? `/${r.id}?menu=1` : `/${r.id}`);
