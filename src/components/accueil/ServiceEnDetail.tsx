@@ -1,7 +1,7 @@
 'use client';
-// Page d'accueil, « Le service en détail » : ce que Quid Vinum met en place, onglet par onglet.
-//   À table · Mise en place (lecture de la carte et du menu, règles d'accord, accords) · Règles d'accord ·
-//   Apparence de l'app (trois des neuf mises en page) · Impressions (cartes des vins, chevalet, menu) · Formation des équipes.
+// Page d'accueil, « Le service en détail » : ce que Quid Vinum met en place, onglet par onglet. Pas de phrase coupée
+// par une virgule dans les textes affichés (demande de Pat) : des phrases courtes à la place.
+//   À table · Règles d'accord · Apparence de l'app (trois des neuf mises en page) · Impressions (cartes des vins, chevalet, menu) · Formation des équipes.
 // Les visuels d'impression (public/accueil/service) sont produits par les vrais générateurs avec un restaurant fictif,
 // « Le Comptoir » ; aucune note ni classement interne n'y figure.
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -9,7 +9,7 @@ import s from './service.module.css';
 import { Icone } from '@/components/admin/Icone';
 import { ApercuApp, type MiseEnPage } from '@/components/admin/EditeurApparence';
 
-const PLATS = ['Croquettes de crevettes', 'Huîtres de Zélande', 'Cabillaud, beurre blanc', 'Volaille rôtie', 'Filet pur, poivre vert', 'Ris de veau'];
+const PLATS = ['Croquettes de crevettes', 'Huîtres de Zélande', 'Cabillaud au beurre blanc', 'Volaille rôtie', 'Filet pur au poivre vert', 'Ris de veau'];
 const COULEUR = '#8C1D2C';
 
 /** Trois des neuf mises en page de l'app, montrées en exemple. */
@@ -37,34 +37,16 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     contenu: (
       <div className={s.colonnes}>
         <div className={s.texte}>
-          <h3>Vos clients scannent, choisissent, sont conseillés</h3>
-          <p>Le QR code posé sur la table ouvre une application web, sans rien à télécharger. Votre client y choisit son plat et découvre les vins de votre carte qui l’accompagnent le mieux, chacun avec une explication claire.</p>
-          <p>Il peut aussi parcourir votre carte des vins, avec une présentation de chaque vin, ou poser sa question sur le vin.</p>
-          <p className={s.note}>Votre menu change, un vin arrive sur la carte ? Les accords mets-vins sont réétablis pour les plats et les vins concernés.</p>
+          <h3>Vos clients sont conseillés à table</h3>
+          <p>Le QR code posé sur la table ouvre une application web sans rien à télécharger. Votre client y choisit son plat. Il découvre les vins de votre carte qui l’accompagnent le mieux. Chaque vin est présenté avec une explication claire.</p>
+          <p>Il peut aussi parcourir votre carte des vins et lire la présentation de chaque vin. Il peut encore poser sa question sur le vin.</p>
+          <p className={s.note}>Votre menu change ou un nouveau vin arrive sur la carte ? Les accords mets-vins sont réétablis pour les plats et les vins concernés.</p>
         </div>
         <Etapes liste={[
           { icone: 'qr', titre: 'Il scanne le QR code', texte: 'L’application s’ouvre aux couleurs de votre restaurant.' },
-          { icone: 'menu', titre: 'Il choisit son plat', texte: 'Ou il parcourt votre carte des vins.' },
-          { icone: 'bottle', titre: 'Il reçoit les vins conseillés', texte: 'Les vins de votre carte, chacun avec son explication.' },
+          { icone: 'menu', titre: 'Il choisit son plat', texte: 'Il peut aussi parcourir votre carte des vins.' },
+          { icone: 'bottle', titre: 'Il reçoit les vins conseillés', texte: 'Chaque vin de votre carte est accompagné de son explication.' },
         ]} />
-      </div>
-    ),
-  },
-  {
-    id: 'mise-en-place', titre: 'Mise en place',
-    contenu: (
-      <div className={s.pile}>
-        <div className={s.texte}>
-          <h3>Votre restaurant est prêt en quelques minutes</h3>
-          <p>Vous déposez votre carte des vins et votre menu, en photo ou en PDF. Quid Vinum s’occupe du reste, sans saisie de votre part.</p>
-        </div>
-        <Etapes liste={[
-          { icone: 'bottle', titre: 'Lecture de la carte des vins', texte: 'Chaque vin est reconnu : producteur, appellation, millésime, prix.' },
-          { icone: 'menu', titre: 'Lecture du menu', texte: 'Chaque plat est repris avec sa description.' },
-          { icone: 'sliders', titre: 'Application des règles d’accord', texte: 'Les principes d’accord et vos propres règles sont appliqués.' },
-          { icone: 'check', titre: 'Génération des accords mets-vins', texte: 'Chaque plat reçoit ses vins ; votre QR code est prêt.' },
-        ]} />
-        <p className={s.note}>Vous relisez ensuite chaque accord depuis votre espace : vous validez, ajustez ou réécrivez un commentaire.</p>
       </div>
     ),
   },
@@ -74,13 +56,15 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
       <div className={s.colonnes}>
         <div className={s.texte}>
           <h3>Des conseils qui suivent votre façon de servir le vin</h3>
-          <p>Les accords suivent des réglages établis par notre expert en vin. Vous les ajustez à votre service, et le réglage d’origine se rétablit d’un clic.</p>
+          <p>Les accords suivent des réglages établis par notre expert en vin. Vous les ajustez à votre service. Le réglage d’origine se rétablit d’un clic.</p>
           <ul className={s.liste}>
             <li>Le nombre de vins proposés pour chaque plat</li>
-            <li>Un vin pour les belles occasions, et un vin plus accessible</li>
+            <li>Un vin pour les belles occasions</li>
+            <li>Un vin plus accessible</li>
             <li>Vos coups de cœur de la maison mis en avant</li>
-            <li>Des propositions variées : couleurs, régions, cépages</li>
-            <li>Le nombre de bulles par liste, le prix maximum avec vos suggestions du moment</li>
+            <li>Des propositions variées en couleur et en région</li>
+            <li>Un nombre limité de bulles par liste</li>
+            <li>Un prix maximum avec vos suggestions du moment</li>
           </ul>
         </div>
         <div className={s.reglages} aria-hidden="true">
@@ -97,13 +81,13 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
       <div className={s.pile}>
         <div className={s.texte}>
           <h3>Une application à l’image de votre restaurant</h3>
-          <p>Votre logo, votre couleur, votre message d’accueil, et une mise en page choisie parmi neuf modèles. En voici trois, aux couleurs d’un restaurant d’exemple.</p>
+          <p>Votre logo et votre couleur habillent l’application. Vous écrivez votre message d’accueil et choisissez une mise en page parmi neuf modèles. En voici trois aux couleurs d’un restaurant d’exemple.</p>
         </div>
         <div className={s.telephones}>
           {MISES.map(([mise, titre]) => (
             <figure key={mise} className={s.telephone}>
               <div className={s.reduction} aria-hidden="true">
-                <ApercuApp mise={mise} couleur={COULEUR} texte="#FFFFFF" logo={null} nom="Le Comptoir" a1="Bienvenue au Comptoir," a2="je vous aide à choisir le vin" plats={PLATS} invite="Une question sur le vin ?" />
+                <ApercuApp mise={mise} couleur={COULEUR} texte="#FFFFFF" logo={null} nom="Le Comptoir" a1="Bienvenue au Comptoir" a2="je vous aide à choisir le vin" plats={PLATS} invite="Une question sur le vin ?" />
               </div>
               <figcaption>{titre}</figcaption>
             </figure>
@@ -118,20 +102,20 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
       <div className={s.pile}>
         <div className={s.texte}>
           <h3>Le centre d’impression</h3>
-          <p>Votre carte des vins est rédigée et mise en page pour vous, aux couleurs de votre restaurant, dans le design de votre choix parmi six. Elle s’imprime en A4 ou en A5, avec le QR code de vos conseils à table.</p>
+          <p>Votre carte des vins est rédigée et mise en page pour vous aux couleurs de votre restaurant. Vous choisissez son design parmi six modèles. Elle s’imprime en A4 ou en A5 avec le QR code de vos conseils à table.</p>
         </div>
         <div className={s.cartes}>
           {CARTES.map(([cle, titre]) => (
             <figure key={cle} className={s.carte}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/accueil/service/carte-${cle}.webp`} alt={`Carte des vins d’exemple, design ${titre}`} loading="lazy" width={600} height={516} />
+              <img src={`/accueil/service/carte-${cle}.webp`} alt={`Carte des vins d’exemple au design ${titre}`} loading="lazy" width={600} height={516} />
               <figcaption>{titre}</figcaption>
             </figure>
           ))}
         </div>
         <ul className={s.extras}>
-          <li><Icone nom="qr" taille={20} /><span><b>Le chevalet de table</b>Votre QR code sur un chevalet aux couleurs du restaurant, en trois modèles, quatre par feuille A4.</span></li>
-          <li><Icone nom="menu" taille={20} /><span><b>Le menu et les suggestions</b>Votre menu et vos suggestions du moment imprimés, avec un vin conseillé pour chaque plat.</span></li>
+          <li><Icone nom="qr" taille={20} /><span><b>Le chevalet de table</b>Votre QR code sur un chevalet aux couleurs du restaurant. Trois modèles sont proposés et quatre chevalets tiennent sur une feuille A4.</span></li>
+          <li><Icone nom="menu" taille={20} /><span><b>Le menu et les suggestions</b>Votre menu et vos suggestions du moment sont imprimés avec un vin conseillé pour chaque plat.</span></li>
         </ul>
       </div>
     ),
@@ -141,8 +125,8 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     contenu: (
       <div className={s.pile}>
         <div className={s.texte}>
-          <h3>Votre équipe en salle, à l’aise avec le vin</h3>
-          <p>Le pense-bête des accords tient sur une page : pour chaque plat, les trois vins proposés en premier, avec leur prix. À garder au passe ou en poche pendant le service.</p>
+          <h3>Votre équipe en salle à l’aise avec le vin</h3>
+          <p>Le pense-bête des accords tient sur une seule page. Pour chaque plat il donne les trois vins proposés en premier avec leur prix. Votre équipe le garde au passe ou en poche pendant le service.</p>
         </div>
         <figure className={s.penseBete}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -150,7 +134,7 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
         </figure>
         <div className={s.bientot}>
           <span className={s.etiquette}>Bientôt</span>
-          <span><b>Une formation aux accords mets-vins</b>Quelques diapositives sur les principes d’accord, à parcourir avec votre personnel en salle.</span>
+          <span><b>Une formation aux accords mets-vins</b>Quelques diapositives sur les principes d’accord à parcourir avec votre personnel en salle.</span>
         </div>
       </div>
     ),

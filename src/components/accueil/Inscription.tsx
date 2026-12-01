@@ -14,7 +14,7 @@ import { Preparation } from './Preparation';
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,application/pdf';
 const TEXTES: Record<TypeAnalyse, { depot: string; lecture: string; unite: string }> = {
   carte: { depot: 'Déposez votre carte des vins', lecture: 'Quid Vinum lit votre carte des vins…', unite: 'vins trouvés' },
-  menu: { depot: 'Déposez votre menu, nous préparons les accords', lecture: 'Quid Vinum lit votre menu…', unite: 'plats trouvés' },
+  menu: { depot: 'Déposez votre menu et nous préparons les accords', lecture: 'Quid Vinum lit votre menu…', unite: 'plats trouvés' },
 };
 
 /** Zone de dépôt et, juste dessous, le bouton « Continuer → » pour passer à l'étape suivante. */
@@ -91,7 +91,7 @@ function Depot({ type, etat, onReponse }: {
           onDrop={(e) => { e.preventDefault(); setSurvol(false); envoyerFichiers(e.dataTransfer.files); }}>
           <span className={s.icone}><IconeEnvoi /></span>
           {/* Carte des vins : la seule phrase « Déposez votre carte des vins » ; menu : avec la précision sur les fichiers. */}
-          <span>{t.depot}{type !== 'carte' && <><br /><span style={{ fontWeight: 700, fontSize: 13, color: '#241F20' }}>Photos ou PDF, une image par page · glissez-les ici ou cliquez</span></>}</span>
+          <span>{t.depot}{type !== 'carte' && <><br /><span style={{ fontWeight: 700, fontSize: 13, color: '#241F20' }}>Photos ou PDF · une image par page · glissez-les ici ou cliquez</span></>}</span>
           {champ}
         </label>
       )}

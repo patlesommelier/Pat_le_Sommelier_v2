@@ -6,15 +6,15 @@ import { useEffect, useState } from 'react';
 const ASTUCES = [
   'Quid Vinum prépare vos accords : il étudie chaque vin de votre carte avec chacun de vos plats.',
   'Quid Vinum va aussi chercher les étiquettes de vos vins : il faudra peut-être quelques heures pour toutes les trouver.',
-  'Dans votre App, certaines étiquettes manqueront peut-être. Nous allons les chercher pour vous et vous recevrez une notification quand nous les avons toutes.',
-  'À table, vos clients scannent le QR code, choisissent leur plat, et Quid Vinum leur propose les vins de votre carte qui s’y accordent le mieux.',
-  'Vos clients peuvent aussi poser leurs questions : Quid Vinum leur répond avec les vins de vos accords, étiquette et explication à l’appui.',
-  'Dans votre espace, vous relisez chaque accord : changez une note ou réécrivez un commentaire, Quid Vinum suit vos choix.',
-  'Une rupture ? Décochez « Sur ma carte » dans la carte des vins : Quid Vinum ne propose plus ce vin, tout de suite.',
+  'Dans votre App certaines étiquettes manqueront peut-être. Nous allons les chercher pour vous. Vous recevrez une notification quand nous les aurons toutes.',
+  'À table vos clients scannent le QR code et choisissent leur plat. Quid Vinum leur propose les vins de votre carte qui s’y accordent le mieux.',
+  'Vos clients peuvent aussi poser leurs questions. Quid Vinum leur répond avec les vins de vos accords et leur explication.',
+  'Dans votre espace vous relisez chaque accord. Changez une note ou réécrivez un commentaire : Quid Vinum suit vos choix.',
+  'Une rupture ? Décochez « Sur ma carte » dans la carte des vins : Quid Vinum ne propose plus ce vin.',
   'Mettez en avant vos coups de cœur : cochez « Coup de cœur de la maison » sur un vin de votre carte.',
   'Règles du sommelier : ajustez le nombre de vins proposés et la manière dont Quid Vinum les choisit.',
-  'Imprimez une belle carte des vins, avec votre logo, le QR code et une présentation de chaque vin écrite par Quid Vinum.',
-  'Apparence : ajoutez votre logo et votre couleur, l’app de vos clients s’habille aux couleurs de votre restaurant.',
+  'Imprimez une belle carte des vins avec votre logo et le QR code. Chaque vin y est présenté par Quid Vinum.',
+  'Apparence : ajoutez votre logo et votre couleur. L’app de vos clients s’habille aux couleurs de votre restaurant.',
 ];
 
 export function AstucesPat({ className }: { className?: string }) {
