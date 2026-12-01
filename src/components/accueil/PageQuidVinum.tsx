@@ -152,15 +152,15 @@ export async function PageQuidVinum() {
         <div className={s.duo}>
           <div className={`${s.duoCarte} ${s.duoPat}`}>
             <span className={s.duoIcone}><Icone nom="pat" taille={30} /></span>
-            <span><b>Pour vos clients à table</b><small>les conseils Quid Vinum</small>
-              Un QR code sur la table : chaque client trouve en quelques secondes le vin de votre carte qui accompagne son plat.</span>
+            <span><b>Pour vos clients</b>
+              Un QR code placé sur la table permet à chaque client d’accéder à des conseils sur les vins de la carte et sur un accord avec un plat.</span>
           </div>
           <span className={s.duoPlus} aria-hidden="true">+</span>
           <div className={s.duoCarte}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/quidvinum/icone.png" alt="" className={s.duoIcone} />
-            <span><b>Pour le restaurateur</b><small>votre espace Quid Vinum</small>
-              Vos accords mets-vins et votre carte des vins sont préparés en quelques minutes à partir de vos documents.</span>
+            <span><b>Pour le restaurateur</b>
+              Votre espace restaurant permet de régler les accords, de gérer la carte des vins et de l’imprimer.</span>
           </div>
         </div>
       </section>
