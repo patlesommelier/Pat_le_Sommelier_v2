@@ -3,10 +3,11 @@
 .service { display: flex; flex-direction: column; gap: clamp(18px, 2.4vw, 28px); }
 
 /* Onglets : des pastilles qui défilent à l'horizontale sur téléphone. */
-.onglets { display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: 0 calc(-1 * var(--gouttiere)); padding-inline: var(--gouttiere);
-  scrollbar-width: none; justify-content: safe center; }
+/* Tous les onglets ont la même largeur : ils se partagent la ligne sur ordinateur et gardent 170 px chacun quand la place manque. */
+.onglets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 8px; overflow-x: auto; padding: 4px;
+  margin: 0 calc(-1 * var(--gouttiere)); padding-inline: var(--gouttiere); scrollbar-width: none; }
 .onglets::-webkit-scrollbar { display: none; }
-.onglet { flex: none; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--ligne); background: #FFFFFF; color: var(--encre);
+.onglet { min-height: 44px; padding: 10px 14px; text-align: center; white-space: nowrap; border-radius: 999px; border: 1.5px solid var(--ligne); background: #FFFFFF; color: var(--encre);
   font: 700 15px Outfit, sans-serif; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
 .onglet:hover { border-color: var(--qv); }
 .onglet[aria-selected='true'] { background: var(--qv); border-color: var(--qv); color: #FFFFFF; }
