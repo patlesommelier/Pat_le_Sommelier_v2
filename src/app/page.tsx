@@ -6,9 +6,9 @@ import { PageQuidVinum } from '@/components/accueil/PageQuidVinum';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Quid Vinum — Le sommelier virtuel de votre restaurant',
-  description: 'Un QR code sur la table : vos clients choisissent leur plat et Quid Vinum leur conseille les vins de votre carte. Accords mets-vins et carte des vins prêts en quelques minutes. 36 mois offerts aux 100 premiers restaurants.',
-  // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant (l'icône du sommelier reste celle des apps des clients).
+  title: 'Quid Vinum — L’expertise des accords mets-vins au service de votre carte',
+  description: 'Un QR code sur la table : vos clients choisissent leur plat et Quid Vinum leur conseille les vins de votre carte, selon les principes d’un expert en vin DipWSET. Accords mets-vins et carte des vins prêts en quelques minutes. 36 mois offerts aux 100 premiers restaurants.',
+  // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant (l'icône des conseils à table reste celle des apps des clients).
   icons: { icon: '/quidvinum/icone.png', apple: '/quidvinum/icone.png' },
 };
 
