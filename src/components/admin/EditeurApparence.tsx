@@ -138,8 +138,11 @@ const STYLES: Record<Exclude<MiseEnPage, 'classique'>, { fond: string; surface: 
   edito: { fond: '#F6F1E8', surface: '#FFFDF9', encre: '#2B2724', ligne: '#E2D9CC', pastille: 'transparent', rayon: 0, titre: 'Fraunces, Georgia, serif', bandeauNeutre: true, liste: true },
 };
 
-/** Aperçu de l'app des clients (téléphone), dans la mise en page choisie, avec la couleur, le logo et le message du restaurant. */
-function ApercuApp({ mise, couleur, texte, logo, nom, a1, a2, plats }: { mise: MiseEnPage; couleur: string; texte: string; logo: string | null; nom: string; a1: string; a2: string; plats: string[] }) {
+/**
+ * Aperçu de l'app des clients (téléphone), dans la mise en page choisie, avec la couleur, le logo et le message du restaurant.
+ * Exporté pour la page d'accueil (quelques mises en page en exemple), qui passe sa propre invitation sous la barre de question.
+ */
+export function ApercuApp({ mise, couleur, texte, logo, nom, a1, a2, plats, invite = 'Demandez à Pat…' }: { mise: MiseEnPage; couleur: string; texte: string; logo: string | null; nom: string; a1: string; a2: string; plats: string[]; invite?: string }) {
   const clair = texte !== '#FFFFFF';
   const accent = clair ? '#1A1A1A' : couleur;
   const melange = (k: number) => { const n = parseInt(accent.slice(1), 16); const c = (v: number) => Math.round(v * k + 255 * (1 - k)).toString(16).padStart(2, '0'); return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`; };
@@ -179,7 +182,7 @@ function ApercuApp({ mise, couleur, texte, logo, nom, a1, a2, plats }: { mise: M
         <div style={{ padding: '10px 12px 12px', boxShadow: '0 -6px 18px rgba(0,0,0,0.1)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 4px', borderRadius: 30, background: '#FFEEED', border: '1.5px solid #FF0D05' }}>
             <span style={{ width: 42, height: 42, borderRadius: 21, boxSizing: 'border-box', background: '#FF0D05', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}><span className="buste-pat" /></span>
-            <span style={{ flexGrow: 1, fontSize: 14, fontWeight: 700, color: '#4A4A4A' }}>Demandez à Pat…</span>
+            <span style={{ flexGrow: 1, fontSize: 14, fontWeight: 700, color: '#4A4A4A' }}>{invite}</span>
           </div>
         </div>
       </div>
@@ -232,7 +235,7 @@ function ApercuApp({ mise, couleur, texte, logo, nom, a1, a2, plats }: { mise: M
       <div style={{ padding: '6px 12px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 4, borderRadius: mise === 'brut' ? 10 : mise === 'bento' ? 20 : 999, background: mise === 'brut' ? '#FFE14D' : st.surface, border: st.bord ?? (sombre || mise === 'edito' ? `1px solid ${lignes}` : 0), boxShadow: st.ombre ?? (sombre ? 'none' : '0 12px 26px -14px rgba(46,46,46,0.45)') }}>
           <span style={{ width: 38, height: 38, borderRadius: 19, boxSizing: 'border-box', background: '#FF0D05', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}><span className="buste-pat" /></span>
-          <span style={{ flexGrow: 1, fontFamily: mise === 'edito' ? st.titre : titre, fontStyle: mise === 'edito' ? 'italic' : undefined, fontSize: 13, fontWeight: 500, color: sombre || mise === 'ardoise' ? '#C9BFB5' : '#4A4A4A' }}>Demandez à Pat…</span>
+          <span style={{ flexGrow: 1, fontFamily: mise === 'edito' ? st.titre : titre, fontStyle: mise === 'edito' ? 'italic' : undefined, fontSize: 13, fontWeight: 500, color: sombre || mise === 'ardoise' ? '#C9BFB5' : '#4A4A4A' }}>{invite}</span>
         </div>
       </div>
     </div>

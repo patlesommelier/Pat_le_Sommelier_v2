@@ -232,3 +232,6 @@
   .btn:hover, .carte:hover, .bref li:hover { transform: none; }
 }
 @media (hover: none) { .carte:hover, .bref li:hover { transform: none; } }
+
+/* « Le service en détail » : sous son titre, avant l'inscription. */
+.detail { padding-bottom: var(--espace-l); }

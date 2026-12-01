@@ -5,8 +5,9 @@
 // et un restaurant qui a déjà un sommelier doit y voir un appui pour son équipe, pas un concurrent.
 //   1. grand bandeau anthracite : titre, offre fondateurs ; en dessous, l'aperçu (accords mets-vins dans l'espace restaurant + l'app en vidéo) ;
 //   2. « Pourquoi Quid Vinum », puis les avantages en cartes (les conseils à table en orange, avec le QR code de démonstration) ;
-//   3. inscription (carte des vins, menu, restaurant) dans la bulle orange de l'offre fondateurs ;
-//   4. avantages en bref et « Comment ça marche » côte à côte.
+//   3. « Le service en détail », en onglets (ServiceEnDetail) ;
+//   4. inscription (carte des vins, menu, restaurant) dans la bulle orange de l'offre fondateurs ;
+//   5. avantages en bref et « Comment ça marche » côte à côte.
 // Offre fondateurs : 36 mois offerts aux 100 premiers restaurants, puis 29 € par mois pour les suivants. Ni date ni compteur affichés.
 import { Fragment } from 'react';
 import Link from 'next/link';
@@ -15,6 +16,7 @@ import { Inscription } from './Inscription';
 import { ConcentrationInscription } from './ConcentrationInscription';
 import { BarreInscription } from './BarreInscription';
 import { VideoDemo } from './VideoDemo';
+import { ServiceEnDetail } from './ServiceEnDetail';
 import { Icone } from '@/components/admin/Icone';
 import { inscriptionCourante } from '@/lib/inscription/etat';
 import { requete } from '@/lib/db';
@@ -135,7 +137,7 @@ export async function PageQuidVinum() {
           </Link>
           <nav aria-label="Navigation" className={s.liens}>
             <a href="#solution">La solution</a>
-            <a href="#comment">Comment ça marche</a>
+            <a href="#service">Le service en détail</a>
             <Link href="/admin/connexion">Se connecter</Link>
             <a href="#demarrer" className={`${s.btn} ${s.btnPetit}`}>Inscrire mon restaurant</a>
           </nav>
@@ -189,7 +191,14 @@ export async function PageQuidVinum() {
         ))}
       </section>
 
-      {/* Inscription : une bulle rouge, juste après les avantages en cartes. */}
+      {/* Le service en détail, onglet par onglet : à table, mise en place, règles, apparence, impressions, formation. */}
+      <section className={s.pourquoi} aria-labelledby="h-service" id="service">
+        <h2 id="h-service">Le service en détail</h2>
+        <p>Ce que Quid Vinum met en place pour votre restaurant, de la lecture de votre carte jusqu’à la formation de votre équipe.</p>
+      </section>
+      <div className={`${s.large} ${s.detail}`}><ServiceEnDetail /></div>
+
+      {/* Inscription : une bulle orange, après le service en détail. */}
       <section className={s.final} aria-labelledby="h-insc" id="demarrer">
         <ConcentrationInscription />
         <div className={s.large}>
