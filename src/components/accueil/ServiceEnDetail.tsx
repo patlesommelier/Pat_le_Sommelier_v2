@@ -81,12 +81,12 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     ),
   },
   {
-    id: 'apparence', titre: 'Apparence de l’app',
+    id: 'apparence', titre: 'Apparence de la Webapp',
     contenu: (
       <div className={s.pile}>
         <div className={s.texte}>
           <h3>Une application à l’image de votre restaurant</h3>
-          <p>Votre logo et votre couleur habillent l’application. Vous écrivez votre message d’accueil et choisissez une mise en page parmi neuf modèles. En voici trois aux couleurs d’un restaurant d’exemple.</p>
+          <p>Votre logo et vos couleurs habillent l’application, et vous pouvez choisir une mise en page parmi neuf modèles. Vous écrivez votre message d’accueil, et vous pouvez présenter les vins selon les classifications désirées : couleur, coups de cœur, vins au verre, bio ou nature.</p>
         </div>
         <div className={s.telephones}>
           {MISES.map(([mise, titre]) => (
