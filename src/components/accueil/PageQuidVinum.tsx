@@ -169,7 +169,7 @@ export async function PageQuidVinum() {
 
       <section className={s.pourquoi} aria-labelledby="h-pourquoi" id="solution">
         <h2 id="h-pourquoi">Pourquoi Quid Vinum</h2>
-        <p>Le vin est l’une des premières sources de revenus d’un restaurant. Bien le conseiller demande pourtant du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum votre restaurant bénéficie à chaque instant des conseils d’un expert en vin. Vos clients en profitent à table. Votre équipe en profite en salle. Et vous faites vivre votre carte depuis votre espace.</p>
+        <p>Le vin est l’une des premières sources de revenus d’un restaurant. Conseiller le vin correctement demande du temps et des connaissances que votre équipe n’a pas toujours. Grâce à Quid Vinum votre restaurant bénéficie des conseils d’un expert en vin, et ceci à chaque table et à chaque instant. Vos clients en profitent, mais votre équipe en salle également.</p>
       </section>
 
       <section className={`${s.large} ${s.cartes}`} aria-label="La solution">
