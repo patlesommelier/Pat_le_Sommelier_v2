@@ -55,7 +55,9 @@ const SELECT_VIN = `
          p.avis_pat as producteur_avis_pat, p.ranking_pat as producteur_ranking,
          t.nom as appellation_nom,
          -- coup de cœur, nature, bio : pour le vin entier (toutes contenances)
-         ${SQL_PICTOS('v')}
+         ${SQL_PICTOS('v')},
+         -- Vin du frigo connecté (onglet « Les vins d'exception »)
+         v.frigo
     from vin_carte v
     left join producteur p on p.id = v.producteur_id
     left join terroir t on t.id = v.appellation_id`;

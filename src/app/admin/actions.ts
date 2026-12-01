@@ -960,7 +960,7 @@ export async function enregistrerOrdreCarte(resto: string, couleur: string, plan
 /** Carte des vins : catégories spéciales de l'app cochées par le restaurant (coups de cœur, nature, bio, au verre). */
 export async function changerCategoriesCarte(resto: string, categories: string[]): Promise<{ ok: boolean }> {
   await exigerAcces(resto);
-  const ok = (Array.isArray(categories) ? categories : []).map(String).filter((c) => ['coups_de_coeur', 'nature', 'bio', 'au_verre'].includes(c));
+  const ok = (Array.isArray(categories) ? categories : []).map(String).filter((c) => ['frigo', 'coups_de_coeur', 'nature', 'bio', 'au_verre'].includes(c));
   await requete('update restaurant set categories_carte = $2, modifie_bo = now() where id = $1', [resto, [...new Set(ok)]]);
   revalidatePath(`/admin/${resto}`, 'layout');
   revalidatePath(`/${resto}`, 'layout');

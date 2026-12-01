@@ -12,6 +12,7 @@ import { Entete, Etat, Message, euros } from '@/components/admin/Ui';
 import { utilisateurCourant, exigerAcces } from '@/lib/admin/auth';
 import { getRestaurantBO, getVinsBO } from '@/lib/admin/donnees';
 import { categoriesActives } from '@/lib/categories';
+import { aDesFrigos } from '@/lib/frigos/documents';
 import { etatEtiquette, nomPourListe, parRubrique, placeGroupe, regrouperVins } from './etats';
 import { RetourVin } from '@/components/admin/RetourVin';
 import { stockBas } from '@/lib/admin/stocks';
@@ -29,6 +30,8 @@ export default async function Carte({ params, searchParams }: { params: Promise<
   // Onglets comme dans l'app : les couleurs, puis les catégories spéciales (coups de cœur, nature, bio) ;
   // un vin d'une catégorie spéciale n'est que là.
   const actives = categoriesActives(restaurant?.categories_carte);
+  // Frigo connecté : l'onglet « Les vins d'exception » est proposé.
+  const avecFrigo = await aDesFrigos(resto);
   const limite = restaurant?.stock_limite_basse ?? 2; // stock bas : point d'exclamation rouge (écran seulement, jamais imprimé)
   const tousGroupes = regrouperVins(vins);
   const placeDe = new Map(tousGroupes.map((g) => [g, placeGroupe(g, actives)]));
@@ -76,7 +79,7 @@ export default async function Carte({ params, searchParams }: { params: Promise<
                 <Link key={k} href={`/admin/${resto}/carte?c=${k}`} aria-current={c === k ? 'true' : undefined}>{l} <span>{tousGroupes.filter((g) => placeDe.get(g) === k).length}</span></Link>
               ))}
             </nav>
-            <CasesCategories choisies={restaurant?.categories_carte ?? []} enregistrer={changerCategoriesCarte.bind(null, resto)} />
+            <CasesCategories choisies={restaurant?.categories_carte ?? []} enregistrer={changerCategoriesCarte.bind(null, resto)} frigo={avecFrigo} />
             {/* « Ajouter un vin » juste au-dessus de la liste, comme « Ajouter un plat » dans le menu. */}
             {/* L'ajout d'un vin se fait dans la Base de vins (chercher, choisir chez un distributeur, ou champ libre). */}
             <Link id="bouton-ajouter-vin" href={`/admin/${resto}/trouver-vin`} className="btn" style={{ marginLeft: "auto" }}>+ Ajouter un vin</Link>

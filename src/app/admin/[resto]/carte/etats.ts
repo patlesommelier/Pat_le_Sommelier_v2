@@ -46,7 +46,7 @@ export function regrouperVins(vins: VinBO[]): GroupeVin[] {
 export function placeGroupe(g: GroupeVin, actives: ReturnType<typeof categoriesActives>) {
   const dispo = g.tous.filter((x) => x.disponible);
   const auVerre = dispo.some((x) => contenanceDuFormat(x.format) === 'verre' || x.prix_verre != null);
-  return placeDansCarte({ couleur: g.principal.couleur, coup_de_coeur: g.tous.some((x) => x.coup_de_coeur), nature: g.principal.nature, bio: g.principal.bio, au_verre: auVerre }, actives);
+  return placeDansCarte({ couleur: g.principal.couleur, coup_de_coeur: g.tous.some((x) => x.coup_de_coeur), frigo: g.tous.some((x) => x.frigo), nature: g.principal.nature, bio: g.principal.bio, au_verre: auVerre }, actives);
 }
 
 /**
