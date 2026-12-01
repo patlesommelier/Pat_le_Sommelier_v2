@@ -4,7 +4,7 @@
 // distributeurs ne sont plus présentés). Pas de « sommelier » : Quid Vinum est conçu par un expert en vin (DipWSET),
 // et un restaurant qui a déjà un sommelier doit y voir un appui pour son équipe, pas un concurrent.
 //   1. grand bandeau anthracite : titre, offre fondateurs ; en dessous, l'aperçu (accords mets-vins dans l'espace restaurant + l'app en vidéo) ;
-//   2. « Pourquoi Quid Vinum », puis les avantages en cartes (les conseils à table en orange, avec le QR code de démonstration) ;
+//   2. « Pourquoi Quid Vinum » (les quatre cartes d'avantages ont été retirées : tout est dans « Le service en détail ») ;
 //   3. « Le service en détail », en onglets (ServiceEnDetail) ;
 //   4. inscription (carte des vins, menu, restaurant) dans la bulle orange de l'offre fondateurs ;
 //   5. avantages en bref et « Comment ça marche » côte à côte.
@@ -21,21 +21,6 @@ import { Icone } from '@/components/admin/Icone';
 import { inscriptionCourante } from '@/lib/inscription/etat';
 import { requete } from '@/lib/db';
 import { resumePublic } from '@/lib/inscription/etapes';
-
-const AVANTAGES: { titre: string; icone: string; textes: React.ReactNode[]; pat?: boolean }[] = [
-  // Les conseils à table en premier (en haut à gauche des cartes), avec le QR code de démonstration.
-  { titre: 'Des conseils à chaque table', icone: 'pat', pat: true, textes: [
-    'Grâce à un QR code vos clients ont accès à votre carte des vins et à des conseils d’accord. Ils choisissent leur plat et reçoivent les vins de votre carte qui l’accompagnent le mieux. Chaque vin est présenté avec une explication claire.',
-    <><b>Résultat :</b> un service du vin homogène avec ou sans sommelier en salle. Et davantage de bouteilles vendues.</>] },
-  { titre: 'Des accords mets-vins établis pour chaque plat', icone: 'menu', textes: [
-    'Chaque plat de votre menu est associé aux vins de votre carte qui l’accompagnent le mieux. Les accords suivent les principes définis par un expert en vin diplômé du WSET (DipWSET) et spécialiste des accords mets-vins. Vous gardez la main : vous validez les accords et fixez vos propres règles.'] },
-  { titre: 'Une carte des vins rédigée et imprimée pour vous', icone: 'print', textes: [
-    'Vos vins sont classés et décrits de façon claire et homogène. Votre carte s’imprime aux couleurs de votre restaurant avec le QR code qui mène aux conseils à table.'] },
-  { titre: 'Un appui pour votre personnel en salle', icone: 'users', textes: [
-    'Avec ou sans sommelier votre équipe parle du vin avec assurance.',
-    'Au moment de prendre la commande les accords conseillés pour chaque plat sont accessibles en un instant. Votre équipe les retrouve avec leurs explications sur téléphone ou tablette.',
-    'Un vin n’est plus disponible ? Retirez-le de votre carte en un geste : il n’est plus proposé à vos clients.'] },
-];
 
 const EN_BREF = [
   'Des conseils d’accord à chaque table grâce à un simple QR code',
@@ -172,28 +157,8 @@ export async function PageQuidVinum() {
         <p>Le vin est l’une des premières sources de revenus d’un restaurant. Conseiller le vin correctement demande du temps et des connaissances que votre équipe n’a pas toujours. Grâce à Quid Vinum votre restaurant bénéficie des conseils d’un expert en vin, et ceci à chaque table et à chaque instant. Vos clients en profitent, mais votre équipe en salle également.</p>
       </section>
 
-      <section className={`${s.large} ${s.cartes}`} aria-label="La solution">
-        {AVANTAGES.map((a, n) => (
-          <article key={a.titre} className={`${s.carte}${a.pat ? ` ${s.cartePat}` : ''}`}>
-            <span className={s.icone}><Icone nom={a.icone} taille={a.pat ? 40 : 24} /></span>
-            <span className={s.num}>{String(n + 1).padStart(2, '0')}</span>
-            <h3>{a.titre}</h3>
-            {a.textes.map((t, k) => <p key={k}>{t}</p>)}
-            {/* Carte des conseils à table : le QR code de l'app de démonstration, comme sur une table de restaurant (lien sur téléphone). */}
-            {a.pat && (
-              <div className={s.essai}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/api/demo-qr" alt="QR code à scanner pour essayer les conseils Quid Vinum" width={96} height={96} />
-                <span><b>Essayez Quid Vinum</b> comme vos clients : scannez ce QR code avec votre téléphone.
-                  <a href={process.env.NEXT_PUBLIC_DEMO_URL || "/chez-pat"} target="_blank" rel="noopener">Ouvrir l’app de démonstration →</a></span>
-              </div>
-            )}
-          </article>
-        ))}
-      </section>
-
-      {/* Le service en détail, onglet par onglet : à table, mise en place, règles, apparence, impressions, formation. */}
-      <section className={s.pourquoi} aria-labelledby="h-service" id="service">
+      {/* Le service en détail, onglet par onglet : à table (avec le QR code de démonstration), règles, apparence, impressions, formation. */}
+      <section className={`${s.pourquoi} ${s.serviceTete}`} aria-labelledby="h-service" id="service">
         <h2 id="h-service">Le service en détail</h2>
         <p>Tout ce que Quid Vinum met en place pour votre restaurant.</p>
       </section>

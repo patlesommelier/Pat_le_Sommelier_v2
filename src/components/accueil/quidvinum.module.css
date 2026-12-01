@@ -235,3 +235,6 @@
 
 /* « Le service en détail » : sous son titre, avant l'inscription. */
 .detail { padding-bottom: var(--espace-l); }
+/* Titre « Le service en détail » : il suit directement « Pourquoi Quid Vinum », sans second grand espace ni seconde forme. */
+.serviceTete { padding-top: var(--espace-l); }
+.serviceTete::before { display: none; }
