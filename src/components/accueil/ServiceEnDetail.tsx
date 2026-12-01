@@ -41,6 +41,13 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
           <p>Le QR code posé sur la table ouvre une application web sans rien à télécharger. Votre client y choisit son plat. Il découvre les vins de votre carte qui l’accompagnent le mieux. Chaque vin est présenté avec une explication claire.</p>
           <p>Il peut aussi parcourir votre carte des vins et lire la présentation de chaque vin. Il peut encore poser sa question sur le vin.</p>
           <p className={s.note}>Votre menu change ou un nouveau vin arrive sur la carte ? Les accords mets-vins sont réétablis pour les plats et les vins concernés.</p>
+          {/* Le QR code de l'app de démonstration, comme sur une table de restaurant (lien sur téléphone). */}
+          <div className={s.essai}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/api/demo-qr" alt="QR code à scanner pour essayer les conseils Quid Vinum" width={96} height={96} />
+            <span><b>Essayez Quid Vinum comme vos clients</b>Scannez ce QR code avec votre téléphone.
+              <a href={process.env.NEXT_PUBLIC_DEMO_URL || '/chez-pat'} target="_blank" rel="noopener">Ouvrir l’app de démonstration →</a></span>
+          </div>
         </div>
         <Etapes liste={[
           { icone: 'qr', titre: 'Il scanne le QR code', texte: 'L’application s’ouvre aux couleurs de votre restaurant.' },

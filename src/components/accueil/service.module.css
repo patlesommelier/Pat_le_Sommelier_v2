@@ -22,6 +22,14 @@
 .colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: clamp(24px, 4vw, 48px); align-items: start; }
 .pile { display: flex; flex-direction: column; gap: clamp(18px, 2.4vw, 26px); }
 
+/* QR code de l'app de démonstration (onglet « À table »). */
+.essai { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding: 14px; border-radius: var(--rayon); background: var(--encre); color: #FFFFFF; }
+.essai img { flex: none; width: 96px; height: 96px; padding: 6px; border-radius: 12px; background: #FFFFFF; }
+.essai span { display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; line-height: 1.45; }
+.essai b { font: 700 16px Outfit, sans-serif; }
+.essai a { color: #FFFFFF; font-weight: 700; text-underline-offset: 3px; }
+.essai a:focus-visible { outline: 3px solid var(--qv); outline-offset: 3px; }
+
 /* Étapes numérotées : en colonne à côté du texte, en ligne quand elles ont toute la largeur. */
 .etapes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; counter-reset: e; }
 .colonnes .etapes { grid-template-columns: 1fr; }
