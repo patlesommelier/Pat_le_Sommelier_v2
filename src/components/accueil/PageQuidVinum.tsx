@@ -141,8 +141,8 @@ export async function PageQuidVinum() {
           </nav>
         </header>
         <div className={s.centre}>
-          <p className={s.surtitre}>Conçu par un expert en vin diplômé du WSET</p>
-          <h1 id="h-titre">Les conseils d’un expert en vin, <span>à chaque</span> instant.</h1>
+          <p className={s.surtitre}>La solution vin pour les restaurants</p>
+          <h1 id="h-titre">Offrez à votre restaurant les conseils d’un expert en vin, <span>à chaque instant</span>.</h1>
           <a href="#demarrer" className={s.offre}><b>Offre fondateurs</b> 36 mois offerts aux 100 premiers restaurants</a>
         </div>
         {/* Les deux faces du même service : les conseils que voient les clients à table, ce que prépare le restaurateur (repris sur l'aperçu). */}
@@ -166,7 +166,7 @@ export async function PageQuidVinum() {
 
       <section className={s.pourquoi} aria-labelledby="h-pourquoi" id="solution">
         <h2 id="h-pourquoi">Pourquoi Quid Vinum</h2>
-        <p>Le vin est l’une des premières sources de revenus d’un restaurant, mais bien le conseiller demande du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum, votre restaurant bénéficie à chaque instant des conseils d’un expert en vin diplômé du WSET : à table pour vos clients, en salle pour votre équipe, et dans votre espace pour faire vivre votre carte.</p>
+        <p>Le vin est l’une des premières sources de revenus d’un restaurant, mais bien le conseiller demande du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum, votre restaurant bénéficie à chaque instant des conseils d’un expert en vin : à table pour vos clients, en salle pour votre équipe, et dans votre espace pour faire vivre votre carte.</p>
       </section>
 
       <section className={`${s.large} ${s.cartes}`} aria-label="La solution">
