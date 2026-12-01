@@ -37,9 +37,7 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     contenu: (
       <div className={s.colonnes}>
         <div className={s.texte}>
-          <h3>Vos clients sont conseillés à table</h3>
-          <p>Le QR code posé sur la table ouvre une application web sans rien à télécharger. Votre client y choisit son plat. Il découvre les vins de votre carte qui l’accompagnent le mieux. Chaque vin est présenté avec une explication claire.</p>
-          <p>Il peut aussi parcourir votre carte des vins et lire la présentation de chaque vin. Il peut encore poser sa question sur le vin.</p>
+          <p>En scannant le QR code posé sur la table, vos clients sont instantanément conseillés. Ils ouvrent une application web dans laquelle ils peuvent choisir leurs plats et découvrir les vins qui les accompagnent au mieux. Chaque vin est présenté avec une explication succincte ou plus détaillée, les clients pouvant également parcourir toute la carte.</p>
           <p className={s.note}>Votre menu change ou un nouveau vin arrive sur la carte ? Les accords mets-vins sont réétablis pour les plats et les vins concernés.</p>
           {/* Le QR code de l'app de démonstration, comme sur une table de restaurant (lien sur téléphone). */}
           <div className={s.essai}>
