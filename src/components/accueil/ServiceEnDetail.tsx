@@ -130,8 +130,8 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     contenu: (
       <div className={s.pile}>
         <div className={s.texte}>
-          <h3>Votre équipe en salle à l’aise avec le vin</h3>
-          <p>Le pense-bête des accords tient sur une seule page. Pour chaque plat il donne les trois vins proposés en premier avec leur prix. Votre équipe le garde au passe ou en poche pendant le service.</p>
+          <p>Quid Vinum aide à former le personnel en salle sur base des cartes et des menus du restaurant.</p>
+          <p>Nous créons un pense-bête avec tous les accords de base des plats et qui donne les trois meilleurs accords vins avec leur prix. Votre équipe le garde au passe ou en poche pendant le service. Une formation d’une dizaine de diapositives est également prévue pour améliorer et tester les compétences de votre équipe.</p>
         </div>
         <figure className={s.penseBete}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -139,7 +139,7 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
         </figure>
         <div className={s.bientot}>
           <span className={s.etiquette}>Bientôt</span>
-          <span><b>Une formation aux accords mets-vins</b>Quelques diapositives sur les principes d’accord à parcourir avec votre personnel en salle.</span>
+          <span><b>Une formation aux accords mets-vins</b>Une dizaine de diapositives pour améliorer et tester les compétences de votre équipe.</span>
         </div>
       </div>
     ),
