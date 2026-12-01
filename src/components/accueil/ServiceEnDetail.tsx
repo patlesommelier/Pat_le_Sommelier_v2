@@ -60,8 +60,8 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     contenu: (
       <div className={s.colonnes}>
         <div className={s.texte}>
-          <h3>Des conseils qui suivent votre façon de servir le vin</h3>
-          <p>Les accords suivent des réglages établis par notre expert en vin. Vous les ajustez à votre service. Le réglage d’origine se rétablit d’un clic.</p>
+          <h3>Des conseils qui suivent votre approche</h3>
+          <p>Les accords suivent des réglages préétablis par notre expert en vin, mais vous pouvez les ajuster :</p>
           <ul className={s.liste}>
             <li>Le nombre de vins proposés pour chaque plat</li>
             <li>Un vin pour les belles occasions</li>
