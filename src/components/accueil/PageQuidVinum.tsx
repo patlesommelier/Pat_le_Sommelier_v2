@@ -25,34 +25,35 @@ import { resumePublic } from '@/lib/inscription/etapes';
 const AVANTAGES: { titre: string; icone: string; textes: React.ReactNode[]; pat?: boolean }[] = [
   // Les conseils à table en premier (en haut à gauche des cartes), avec le QR code de démonstration.
   { titre: 'Des conseils à chaque table', icone: 'pat', pat: true, textes: [
-    'Grâce à un QR code, vos clients ont accès à votre carte des vins et à des conseils d’accord. Ils choisissent leur plat et reçoivent les vins de votre carte qui l’accompagnent le mieux, avec une explication claire.',
-    <><b>Résultat :</b> un service du vin homogène, avec ou sans sommelier en salle, et davantage de bouteilles vendues.</>] },
+    'Grâce à un QR code vos clients ont accès à votre carte des vins et à des conseils d’accord. Ils choisissent leur plat et reçoivent les vins de votre carte qui l’accompagnent le mieux. Chaque vin est présenté avec une explication claire.',
+    <><b>Résultat :</b> un service du vin homogène avec ou sans sommelier en salle. Et davantage de bouteilles vendues.</>] },
   { titre: 'Des accords mets-vins établis pour chaque plat', icone: 'menu', textes: [
-    'Chaque plat de votre menu est associé aux vins de votre carte qui l’accompagnent le mieux. Les accords suivent les principes définis par un expert en vin diplômé du WSET (DipWSET), spécialiste des accords mets-vins. Vous gardez la main : vous validez, ajustez ou fixez vos propres règles.'] },
+    'Chaque plat de votre menu est associé aux vins de votre carte qui l’accompagnent le mieux. Les accords suivent les principes définis par un expert en vin diplômé du WSET (DipWSET) et spécialiste des accords mets-vins. Vous gardez la main : vous validez les accords et fixez vos propres règles.'] },
   { titre: 'Une carte des vins rédigée et imprimée pour vous', icone: 'print', textes: [
-    'Vos vins sont classés, présentés et décrits de façon claire et homogène. Votre carte s’imprime aux couleurs de votre restaurant, avec le QR code qui mène aux conseils à table.'] },
+    'Vos vins sont classés et décrits de façon claire et homogène. Votre carte s’imprime aux couleurs de votre restaurant avec le QR code qui mène aux conseils à table.'] },
   { titre: 'Un appui pour votre personnel en salle', icone: 'users', textes: [
-    'Avec ou sans sommelier, votre équipe parle du vin avec assurance.',
-    'Au moment de prendre la commande, les accords conseillés pour chaque plat et leurs explications sont accessibles en un instant, sur téléphone ou tablette.',
+    'Avec ou sans sommelier votre équipe parle du vin avec assurance.',
+    'Au moment de prendre la commande les accords conseillés pour chaque plat sont accessibles en un instant. Votre équipe les retrouve avec leurs explications sur téléphone ou tablette.',
     'Un vin n’est plus disponible ? Retirez-le de votre carte en un geste : il n’est plus proposé à vos clients.'] },
 ];
 
 const EN_BREF = [
-  'Des conseils d’accord à chaque table, grâce à un simple QR code',
+  'Des conseils d’accord à chaque table grâce à un simple QR code',
   'Des conseils tirés uniquement des vins de votre carte',
-  'Des accords mets-vins établis par un expert en vin diplômé du WSET, que vous validez',
+  'Des accords mets-vins établis par un expert en vin diplômé du WSET',
+  'Des accords que vous relisez et validez',
   'Une carte des vins rédigée et imprimée aux couleurs de votre restaurant',
-  'Une équipe en salle épaulée, avec ou sans sommelier',
-  'Un service du vin homogène, et davantage de bouteilles vendues',
-  'Prêt en quelques minutes, sans saisie',
+  'Une équipe en salle épaulée avec ou sans sommelier',
+  'Un service du vin homogène et davantage de bouteilles vendues',
+  'Prêt en quelques minutes sans saisie',
   '36 mois offerts aux 100 restaurants fondateurs',
 ];
 
 const ETAPES = [
-  'Déposez votre carte des vins et votre menu, en photo ou en PDF.',
-  'Quid Vinum reconnaît vos vins et prépare les accords pour chaque plat, en quelques minutes.',
+  'Déposez votre carte des vins et votre menu en photo ou en PDF.',
+  'Quid Vinum reconnaît vos vins et prépare les accords de chaque plat en quelques minutes.',
   'Placez le QR code sur vos tables : vos clients sont conseillés dès le service suivant.',
-  'Depuis votre espace, relisez les accords et ajustez votre carte quand vous le souhaitez.',
+  'Depuis votre espace vous relisez les accords et ajustez votre carte quand vous le souhaitez.',
 ];
 
 /**
@@ -87,7 +88,7 @@ function Apercu() {
             <span className={s.menuLien}><Icone nom="palette" taille={14} />Apparence</span>
           </aside>
           <div className={s.caveApp}>
-            <b className={s.caveTitre}>Filet pur, poivre vert</b>
+            <b className={s.caveTitre}>Filet pur au poivre vert</b>
             <div className={s.tuiles}>
               <span><b>24</b>plats accordés</span><span><b>38</b>vins à la carte</span><span><b>2</b>vins proposés pour ce plat</span>
             </div>
@@ -131,7 +132,7 @@ export async function PageQuidVinum() {
     <div className={s.page}>
       <section className={s.bandeau} aria-labelledby="h-titre">
         <header className={s.entete}>
-          <Link href="/" aria-label="Quid Vinum, accueil">
+          <Link href="/" aria-label="Accueil Quid Vinum">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/quidvinum/logo-clair.png" alt="Quid Vinum" height={44} />
           </Link>
@@ -144,22 +145,22 @@ export async function PageQuidVinum() {
         </header>
         <div className={s.centre}>
           <p className={s.surtitre}>La solution vin pour les restaurants</p>
-          <h1 id="h-titre">Offrez à votre restaurant les conseils d’un expert en vin, <span>à chaque instant</span>.</h1>
+          <h1 id="h-titre">Offrez à votre restaurant les conseils d’un expert en vin <span>à chaque instant</span>.</h1>
           <a href="#demarrer" className={s.offre}><b>Offre fondateurs</b> 36 mois offerts aux 100 premiers restaurants</a>
         </div>
         {/* Les deux faces du même service : les conseils que voient les clients à table, ce que prépare le restaurateur (repris sur l'aperçu). */}
         <div className={s.duo}>
           <div className={`${s.duoCarte} ${s.duoPat}`}>
             <span className={s.duoIcone}><Icone nom="pat" taille={30} /></span>
-            <span><b>Pour vos clients à table</b><small>les conseils Quid Vinum</small>
-              Un QR code sur la table : chaque client trouve en quelques secondes le vin de votre carte qui accompagne son plat.</span>
+            <span><b>Pour vos clients</b>
+              Un QR code placé sur la table permet à chaque client d’accéder à des conseils sur les vins de la carte et sur un accord avec un plat.</span>
           </div>
           <span className={s.duoPlus} aria-hidden="true">+</span>
           <div className={s.duoCarte}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/quidvinum/icone.png" alt="" className={s.duoIcone} />
-            <span><b>Pour vous, restaurateur</b><small>votre espace Quid Vinum</small>
-              Vos accords mets-vins et votre carte des vins, préparés en quelques minutes à partir de vos documents.</span>
+            <span><b>Pour le restaurateur</b>
+              Votre espace restaurant permet de régler les accords, de gérer la carte des vins et de l’imprimer.</span>
           </div>
         </div>
       </section>
@@ -168,7 +169,7 @@ export async function PageQuidVinum() {
 
       <section className={s.pourquoi} aria-labelledby="h-pourquoi" id="solution">
         <h2 id="h-pourquoi">Pourquoi Quid Vinum</h2>
-        <p>Le vin est l’une des premières sources de revenus d’un restaurant, mais bien le conseiller demande du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum, votre restaurant bénéficie à chaque instant des conseils d’un expert en vin : à table pour vos clients, en salle pour votre équipe, et dans votre espace pour faire vivre votre carte.</p>
+        <p>Le vin est l’une des premières sources de revenus d’un restaurant. Bien le conseiller demande pourtant du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum votre restaurant bénéficie à chaque instant des conseils d’un expert en vin. Vos clients en profitent à table. Votre équipe en profite en salle. Et vous faites vivre votre carte depuis votre espace.</p>
       </section>
 
       <section className={`${s.large} ${s.cartes}`} aria-label="La solution">
@@ -194,7 +195,7 @@ export async function PageQuidVinum() {
       {/* Le service en détail, onglet par onglet : à table, mise en place, règles, apparence, impressions, formation. */}
       <section className={s.pourquoi} aria-labelledby="h-service" id="service">
         <h2 id="h-service">Le service en détail</h2>
-        <p>Ce que Quid Vinum met en place pour votre restaurant, de la lecture de votre carte jusqu’à la formation de votre équipe.</p>
+        <p>Tout ce que Quid Vinum met en place pour votre restaurant.</p>
       </section>
       <div className={`${s.large} ${s.detail}`}><ServiceEnDetail /></div>
 
@@ -211,8 +212,8 @@ export async function PageQuidVinum() {
             </ul>
             <div className={s.formulaire}><Inscription initial={resume} restaurantCree={suivi?.id ?? null} /></div>
             {/* Conditions de l'offre, dites franchement : places limitées, fin possible à tout moment, prix des restaurants suivants. */}
-            <p className={s.mentionOffre}>Offre de lancement dans la limite de 100 places, pouvant prendre fin à tout moment.
-              Pour les restaurants qui s’inscriront ensuite, Quid Vinum coûtera 29 € par mois.</p>
+            <p className={s.mentionOffre}>Offre de lancement dans la limite de 100 places. Elle peut prendre fin à tout moment.
+              Pour les restaurants qui s’inscriront ensuite Quid Vinum coûtera 29 € par mois.</p>
           </div>
         </div>
       </section>

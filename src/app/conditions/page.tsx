@@ -12,11 +12,11 @@ export default function Conditions() {
       <p><Link href="/" style={{ color: '#680021', fontWeight: 700 }}>← Quid Vinum</Link></p>
       <h1 style={{ fontSize: 32, margin: '16px 0' }}>Conditions d’utilisation</h1>
       <h2 style={{ fontSize: 22, margin: '24px 0 8px' }}>Offre de lancement : restaurants fondateurs</h2>
-      <p>Quid Vinum est offert pendant 36 mois, à compter de leur inscription, aux 100 premiers restaurants inscrits. Cette offre de lancement est limitée à 100 places et peut prendre fin à tout moment.</p>
-      <p>Pour les restaurants qui s’inscrivent après la fin de l’offre de lancement, Quid Vinum coûte 29 € par mois.</p>
+      <p>Quid Vinum est offert pendant 36 mois aux 100 premiers restaurants inscrits. Les 36 mois courent à partir de l’inscription de chaque restaurant. Cette offre de lancement est limitée à 100 places et peut prendre fin à tout moment.</p>
+      <p>Quid Vinum coûte 29 € par mois aux restaurants qui s’inscrivent après la fin de l’offre de lancement.</p>
       <h2 style={{ fontSize: 22, margin: '24px 0 8px' }}>Autres conditions</h2>
       <p>Les autres conditions d’utilisation du service Quid Vinum sont en cours de finalisation.</p>
-      <p>Pour toute question avant de vous inscrire, écrivez-nous : nous vous répondrons rapidement.</p>
+      <p>Pour toute question avant de vous inscrire écrivez-nous : nous vous répondrons rapidement.</p>
     </main>
   );
 }

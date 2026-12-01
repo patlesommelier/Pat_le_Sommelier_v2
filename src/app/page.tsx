@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Quid Vinum — La solution vin pour les restaurants',
-  description: 'Un QR code sur la table : vos clients choisissent leur plat et Quid Vinum leur conseille les vins de votre carte, selon les principes d’un expert en vin diplômé du WSET. Accords mets-vins et carte des vins prêts en quelques minutes. 36 mois offerts aux 100 premiers restaurants.',
+  description: 'Un QR code sur la table : vos clients choisissent leur plat et Quid Vinum leur conseille les vins de votre carte. Accords mets-vins et carte des vins prêts en quelques minutes. 36 mois offerts aux 100 premiers restaurants.',
   // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant (l'icône des conseils à table reste celle des apps des clients).
   icons: { icon: '/quidvinum/icone.png', apple: '/quidvinum/icone.png' },
 };
