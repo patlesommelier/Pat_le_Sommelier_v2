@@ -13,8 +13,8 @@ import { Preparation } from './Preparation';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,application/pdf';
 const TEXTES: Record<TypeAnalyse, { depot: string; lecture: string; unite: string }> = {
-  carte: { depot: 'Déposez votre carte des vins', lecture: 'Pat lit votre carte des vins…', unite: 'vins trouvés' },
-  menu: { depot: 'Déposez votre menu, nous préparons les accords', lecture: 'Pat lit votre menu…', unite: 'plats trouvés' },
+  carte: { depot: 'Déposez votre carte des vins', lecture: 'Quid Vinum lit votre carte des vins…', unite: 'vins trouvés' },
+  menu: { depot: 'Déposez votre menu, nous préparons les accords', lecture: 'Quid Vinum lit votre menu…', unite: 'plats trouvés' },
 };
 
 /** Zone de dépôt et, juste dessous, le bouton « Continuer → » pour passer à l'étape suivante. */
@@ -161,7 +161,7 @@ export function Inscription({ initial, restaurantCree }: { initial: ResumePublic
       </ol>
 
       <div className={s.friseContenu}>
-        {/* Restaurant créé : Pat prépare les accords, puis le QR code s'affiche ici. */}
+        {/* Restaurant créé : Quid Vinum prépare les accords, puis le QR code s'affiche ici. */}
         {cree && <Preparation restaurantId={cree} />}
 
         {!cree && etape === 'carte' && (
