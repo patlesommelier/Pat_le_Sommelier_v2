@@ -102,12 +102,12 @@ const ONGLETS: { id: string; titre: string; contenu: ReactNode }[] = [
     ),
   },
   {
-    id: 'impressions', titre: 'Impressions',
+    id: 'impressions', titre: 'Centre d’impression',
     contenu: (
       <div className={s.pile}>
         <div className={s.texte}>
           <h3>Le centre d’impression</h3>
-          <p>Votre carte des vins est rédigée et mise en page pour vous aux couleurs de votre restaurant. Vous choisissez son design parmi six modèles. Elle s’imprime en A4 ou en A5 avec le QR code de vos conseils à table.</p>
+          <p>Votre carte des vins est rédigée et mise en page pour vous aux couleurs de votre restaurant et vous pouvez choisir son design parmi plusieurs modèles. Elle s’imprime en A4 ou en A5 avec le QR code de vos conseils à table.</p>
         </div>
         <div className={s.cartes}>
           {CARTES.map(([cle, titre]) => (
