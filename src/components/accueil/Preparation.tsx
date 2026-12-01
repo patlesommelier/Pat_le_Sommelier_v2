@@ -1,5 +1,5 @@
 'use client';
-// Fin de l'inscription, dans le cadre doré : Pat prépare les accords (barre d'avancement) ; dès qu'ils sont prêts, on
+// Fin de l'inscription, dans le cadre doré : Quid Vinum prépare les accords (barre d'avancement) ; dès qu'ils sont prêts, on
 // arrive dans le simulateur de l'espace restaurant, sur un de ses plats : ce que ses clients verront (l'effet « waouh »).
 import { useEffect, useState } from 'react';
 import s from './accueil.module.css';
@@ -51,13 +51,13 @@ export function Preparation({ restaurantId }: { restaurantId: string }) {
   }
   return (
     <div className={s.attente} role="status" aria-live="polite" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 14 }}>
-      {/* Pat puis le texte qui défile, l'un sous l'autre, au milieu de la boîte */}
+      {/* Le sommelier puis le texte qui défile, l'un sous l'autre, au milieu de la boîte */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}><PatAttente taille={64} /><AstucesPat className={s.astuces} /></span>
       <span role="progressbar" aria-label="Préparation des accords" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={s.barre}>
         <span style={{ width: `${pct}%` }} />
       </span>
       <span className={s.detail} style={{ textAlign: 'center' }}>
-        {statut === 'bloque' ? `${faits} plats sur ${total} · quelques plats demandent une vérification de Pat ; votre QR code s’affichera ici dès qu’ils auront tous leurs accords.`
+        {statut === 'bloque' ? `${faits} plats sur ${total} · quelques plats demandent une vérification de notre part ; votre QR code s’affichera ici dès qu’ils auront tous leurs accords.`
           : `${total ? `${faits} plats sur ${total}` : 'Démarrage…'} · quelques minutes.`}
       </span>
     </div>
