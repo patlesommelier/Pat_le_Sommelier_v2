@@ -1,4 +1,5 @@
-// Page d'accueil de quidvinum.com : l'expertise des accords mets-vins au service de la carte des vins du restaurant
+// Page d'accueil de quidvinum.com. Discours de fond : avec Quid Vinum, le restaurant bénéficie à chaque instant des conseils
+// d'un expert en vin (à table pour ses clients, en salle pour son équipe, dans son espace pour sa carte)
 // (décision du 1er décembre 2026 : le discours se concentre sur les conseils à table ; la cave, les commandes et les
 // distributeurs ne sont plus présentés). Pas de « sommelier » : Quid Vinum est conçu par un expert en vin (DipWSET),
 // et un restaurant qui a déjà un sommelier doit y voir un appui pour son équipe, pas un concurrent.
@@ -37,7 +38,7 @@ const AVANTAGES: { titre: string; icone: string; textes: React.ReactNode[]; pat?
 const EN_BREF = [
   'Des conseils d’accord à chaque table, grâce à un simple QR code',
   'Des conseils tirés uniquement des vins de votre carte',
-  'Des accords mets-vins établis par un expert en vin DipWSET, que vous validez',
+  'Des accords mets-vins établis par un expert en vin diplômé du WSET, que vous validez',
   'Une carte des vins rédigée et imprimée aux couleurs de votre restaurant',
   'Une équipe en salle épaulée, avec ou sans sommelier',
   'Un service du vin homogène, et davantage de bouteilles vendues',
@@ -140,8 +141,8 @@ export async function PageQuidVinum() {
           </nav>
         </header>
         <div className={s.centre}>
-          <p className={s.surtitre}>Conçu par un expert des accords mets-vins</p>
-          <h1 id="h-titre">L’expertise des accords mets-vins, au service de <span>votre</span> carte.</h1>
+          <p className={s.surtitre}>Conçu par un expert en vin diplômé du WSET</p>
+          <h1 id="h-titre">Les conseils d’un expert en vin, <span>à chaque</span> instant.</h1>
           <a href="#demarrer" className={s.offre}><b>Offre fondateurs</b> 36 mois offerts aux 100 premiers restaurants</a>
         </div>
         {/* Les deux faces du même service : les conseils que voient les clients à table, ce que prépare le restaurateur (repris sur l'aperçu). */}
@@ -165,7 +166,7 @@ export async function PageQuidVinum() {
 
       <section className={s.pourquoi} aria-labelledby="h-pourquoi" id="solution">
         <h2 id="h-pourquoi">Pourquoi Quid Vinum</h2>
-        <p>Le vin est l’une des premières sources de revenus d’un restaurant, mais bien le conseiller demande du temps et des connaissances que votre équipe n’a pas toujours. Quid Vinum apporte à chaque client, à table, des conseils d’accord fondés sur l’expertise d’un spécialiste des accords mets-vins, à partir de votre propre carte des vins.</p>
+        <p>Le vin est l’une des premières sources de revenus d’un restaurant, mais bien le conseiller demande du temps et des connaissances que votre équipe n’a pas toujours. Avec Quid Vinum, votre restaurant bénéficie à chaque instant des conseils d’un expert en vin diplômé du WSET : à table pour vos clients, en salle pour votre équipe, et dans votre espace pour faire vivre votre carte.</p>
       </section>
 
       <section className={`${s.large} ${s.cartes}`} aria-label="La solution">
