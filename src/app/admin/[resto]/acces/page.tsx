@@ -11,14 +11,14 @@ export default async function Acces({ params, searchParams }: { params: Promise<
   await exigerAcces(resto); // chaque page se protège : le layout ne suffit pas (rendu en parallèle)
   const sp = await searchParams;
   const [url, [etat]] = await Promise.all([adresseApp(resto),
-    requete<{ statut: string; manquants: number }>(`select statut, (select count(*)::int from plat pl where pl.restaurant_id = r.id and pl.actif
+    requete<{ statut: string; page_accueil: string | null; manquants: number }>(`select statut, page_accueil, (select count(*)::int from plat pl where pl.restaurant_id = r.id and pl.actif
        and not exists (select 1 from accord a where a.plat_id = pl.id)) as manquants from restaurant r where id = $1`, [resto])]);
   const svg = await qrSvg(url);
   return (
     <>
       <Entete titre="QR code" texte="Le QR code ouvre Pat sur les tables de vos clients. Les utilisateurs de votre espace se gèrent dans Paramètres du restaurant." />
       <Message ok={sp.ok} erreur={sp.erreur} />
-      {etat && etat.statut !== 'en_service' && (
+      {etat && etat.statut !== 'en_service' && !(etat.statut === 'mise_en_place' && etat.page_accueil === 'carte_seule') && (
         <p className="carte-bo" style={{ margin: 0, padding: '14px 20px', borderColor: 'var(--ocre)' }}>
           {etat.statut === 'suspendu'
             ? 'Votre app est suspendue : vos clients qui scannent le QR code voient « momentanément indisponible ».'

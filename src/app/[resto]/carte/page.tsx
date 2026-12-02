@@ -26,6 +26,9 @@ export default async function Carte({ params, searchParams }: { params: Promise<
     .map((v) => ({ ...versOnglet(v), coup_de_coeur: coeur.has(v.id), au_verre: verre.has(v.id), ...titreCarte({ ...v, producteur: v.producteur_nom ?? v.producteur_texte }),
       tarifs: (tarifs.get(v.id) ?? []).map(({ code, prix }) => ({ code, prix })) }));
 
+  const arrivee = restaurant.page_accueil === 'carte' || restaurant.page_accueil === 'carte_seule';
+  const accueil = arrivee && restaurant.accroche ? restaurant.accroche.split('|').map((t) => t.trim().replace(/\s+([!?:;])/g, '\u202F$1')).filter(Boolean) : null;
+
   return (
     <>
       {/* Carte choisie comme page d'arrivée : pas de flèche retour (le bouton « Sommelier » mène au menu). */}
@@ -34,6 +37,11 @@ export default async function Carte({ params, searchParams }: { params: Promise<
       </Entete>
       <main className="defile">
         <div className="titre-page" style={{ padding: '24px 20px 12px' }}>
+          {/* Carte des vins en page d'arrivée : le message d'accueil (Apparence) s'y affiche, au-dessus du titre. */}
+          {accueil && <div style={{ marginBottom: 14 }}>
+            <p style={{ margin: 0, fontSize: 22, fontWeight: 700, color: 'var(--marque-texte)' }}>{accueil[0]}</p>
+            {accueil[1] && <p style={{ margin: '4px 0 0', fontSize: 16, opacity: 0.8 }}>{accueil[1]}</p>}
+          </div>}
           <h1>Carte des vins</h1>
           <div className="filet" />
         </div>
