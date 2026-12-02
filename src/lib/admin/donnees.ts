@@ -6,7 +6,7 @@ import { SQL_LOGO_DISTRIBUTEUR } from '../etiquettes/logo';
 export interface RestaurantBO {
   id: string; nom: string; couleur: string; couleur_claire: string; logo_url: string | null; logo_fonce_url: string | null; logo_choix: string | null;
   accroche: string | null; reglages_selection: Record<string, unknown>; modifie_bo: string | null;
-  statut: string; origine: string; page_accueil: string; demander_pat: boolean; categories_carte: string[]; couleur_impression: string | null; design_app: string | null; logo_impression_url: string | null; design_impression: string | null;
+  statut: string; origine: string; page_accueil: string; demander_pat: boolean; titre_carte: string | null; question_carte: string | null; categories_carte: string[]; couleur_impression: string | null; design_app: string | null; logo_impression_url: string | null; design_impression: string | null;
   /** Gestion des stocks : alerte « stock bas » à ce nombre de bouteilles (ou moins). */
   stock_limite_basse: number;
   /** Mise en route : première ouverture de l'app par un client ; fermeture du bandeau « Suivez vos stocks ». */
@@ -37,7 +37,7 @@ export interface RestaurantBO {
 
 export async function getRestaurantBO(id: string) {
   const [r] = await requete<RestaurantBO>(
-    `select id, nom, couleur, couleur_claire, logo_url, logo_fonce_url, logo_choix, accroche, reglages_selection, modifie_bo, statut, origine, page_accueil, demander_pat, categories_carte, couleur_impression, design_app, logo_impression_url, design_impression, stock_limite_basse, inventaire_le::text as inventaire_le, inventaire_frequence,
+    `select id, nom, couleur, couleur_claire, logo_url, logo_fonce_url, logo_choix, accroche, reglages_selection, modifie_bo, statut, origine, page_accueil, demander_pat, titre_carte, question_carte, categories_carte, couleur_impression, design_app, logo_impression_url, design_impression, stock_limite_basse, inventaire_le::text as inventaire_le, inventaire_frequence,
             premier_client_le::text as premier_client_le, cave_annonce_fermee_le::text as cave_annonce_fermee_le, distributeurs_annonce_fermee_le::text as distributeurs_annonce_fermee_le, accords_annonce_fermee_le::text as accords_annonce_fermee_le, chevalet_annonce_fermee_le::text as chevalet_annonce_fermee_le, pense_bete_annonce_fermee_le::text as pense_bete_annonce_fermee_le, ajout_annonce_fermee_le::text as ajout_annonce_fermee_le, inventaire_annonce_fermee_le::text as inventaire_annonce_fermee_le, commandes_annonce_fermee_le::text as commandes_annonce_fermee_le,
             exists (select 1 from fournisseur f where f.restaurant_id = restaurant.id) as a_distributeur,
             (exists (select 1 from commande c where c.restaurant_id = restaurant.id and c.envoyee_le is not null)

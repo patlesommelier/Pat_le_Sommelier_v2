@@ -20,6 +20,9 @@ export interface Restaurant {
   page_accueil?: string;
   /** Barre « Demandez à Pat… » (questions libres) proposée aux clients. */
   demander_pat?: boolean;
+  /** Textes de la carte des vins de l'app (vides : « Carte des vins », « Que voulez-vous boire ? »). */
+  titre_carte?: string | null;
+  question_carte?: string | null;
   /** Mise en page de l'app des clients, choisie dans « Apparence » : vide ou 'creme' (Crème et courbes), 'classique', 'sombre', 'bento', 'brut' (Néo-brutalisme), 'edito' (Éditorial lumineux), 'relief' (néo-skeuomorphisme), 'greige' (Grège, luxe discret), 'ardoise' (tableau noir à la craie). */
   design_app?: string | null;
   /** Couleur claire : couleur foncée du logo pour les boutons de l'app ('' : aucune trouvée), et ce dont elle a été calculée. */

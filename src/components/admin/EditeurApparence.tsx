@@ -9,7 +9,7 @@ const valide = (h: string) => /^#[0-9a-f]{6}$/i.test(h);
 
 interface Props {
   action: (f: FormData) => Promise<Retour>;
-  nom: string; couleur: string; logo: string | null; logoFonce: string | null; logoChoix: string | null; accroche: string | null;
+  nom: string; couleur: string; logo: string | null; logoFonce: string | null; logoChoix: string | null; accroche: string | null; titreCarte?: string | null; questionCarte?: string | null;
   /** Section « Couleur des impressions », rendue par la page (avec la couleur trouvée dans le logo). */
   impression?: React.ReactNode;
   /** Page d'arrivée de l'app : 'menu' ou 'carte'. */
@@ -21,7 +21,7 @@ interface Props {
   plats: string[];
 }
 
-export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFonce, logoChoix, accroche, pageAccueil = 'menu', demanderPat = true, miseEnPage = 'creme', plats, impression }: Props) {
+export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFonce, logoChoix, accroche, titreCarte, questionCarte, pageAccueil = 'menu', demanderPat = true, miseEnPage = 'creme', plats, impression }: Props) {
   // Carte des vins seulement : pas de sommelier, donc pas de questions à Pat non plus.
   const [seule, setSeule] = useState(pageAccueil === 'carte_seule');
   const [mise, setMise] = useState<MiseEnPage>(miseEnPage);
@@ -100,6 +100,12 @@ export function EditeurApparence({ action, nom, couleur: initiale, logo, logoFon
           <h2>Message d’accueil</h2>
           <div className="champ"><label htmlFor="accroche1">Première ligne</label><input id="accroche1" name="accroche1" value={a1} onChange={(e) => setA1(e.target.value)} maxLength={40} /></div>
           <div className="champ"><label htmlFor="accroche2">Deuxième ligne</label><input id="accroche2" name="accroche2" value={a2} onChange={(e) => setA2(e.target.value)} maxLength={60} /></div>
+        </section>
+        <section className="carte-bo pile">
+          <h2>Carte des vins</h2>
+          <span className="discret">Laissés vides : « Que voulez-vous boire ? » et « Carte des vins ».</span>
+          <div className="champ"><label htmlFor="question_carte">Question dans le bandeau</label><input id="question_carte" name="question_carte" defaultValue={questionCarte ?? ''} placeholder="Que voulez-vous boire ?" maxLength={60} /></div>
+          <div className="champ"><label htmlFor="titre_carte">Titre de la carte</label><input id="titre_carte" name="titre_carte" defaultValue={titreCarte ?? ''} placeholder="Carte des vins" maxLength={40} /></div>
         </section>
         <section className="carte-bo pile">
           <h2>Ce que le client voit en premier</h2>
