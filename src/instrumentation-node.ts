@@ -2,7 +2,7 @@
 // vérifiés toutes les heures.
 import { envoyerRelances } from './lib/inscription/relances';
 import { envoyerRappelsInventaire } from './lib/inscription/rappel-inventaire';
-import { synchroniserFrigos } from './lib/frigos/winems';
+import { catalogueDepuisWineMS, synchroniserFrigos } from './lib/frigos/winems';
 import { traiterFrigos } from './lib/frigos/mouvements';
 
 const passer = () => {
@@ -21,6 +21,10 @@ setInterval(passer, 60 * 60 * 1000);
 const frigos = () => synchroniserFrigos().catch((e) => console.error('[frigos]', (e as Error).message));
 setTimeout(frigos, 60 * 1000);
 setInterval(frigos, 3 * 60 * 1000);
+// Vins ajoutés dans WineMS, même pas encore dans un frigo : dans le catalogue LVQNEP, à valider ; relus toutes les 15 minutes.
+const catalogueWineMS = () => catalogueDepuisWineMS().catch((e) => console.error('[frigos] catalogue', (e as Error).message));
+setTimeout(catalogueWineMS, 90 * 1000);
+setInterval(catalogueWineMS, 15 * 60 * 1000);
 
 // Frigos connectés, toutes les 10 minutes : bons de livraison (bouteilles arrivées), bons d'achat (bouteilles vendues),
 // puis, le mois terminé, la facture des bouteilles vendues.

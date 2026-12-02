@@ -423,6 +423,8 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
     else await requete(`insert into distributeur_vin_prix_restaurant (distributeur_vin_id, restaurant_id, prix, prix_vente) values ($1, $2, $3, $4)
                         on conflict (distributeur_vin_id, restaurant_id) do update set prix = excluded.prix, prix_vente = excluded.prix_vente`, [l.id, r.id, prix, vente]);
   }
+  // Vins ajoutés depuis le frigo, validés : proposés (ils entrent dans la cave et sur la carte des restaurants).
+  for (const l of lignes) if (f.get(`valider_${l.id}`) === 'on') await requete('update distributeur_vin set actif = true where id = $1', [l.id]);
   // Les bouteilles du frigo suivent tout de suite les liens changés.
   for (const r of restos) await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos]', (e as Error).message));
   rafraichir(id);

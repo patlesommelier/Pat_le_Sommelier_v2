@@ -37,6 +37,9 @@ export default async function FicheDistributeur({ params, searchParams }: { para
   const q = sansAccents(sp.q?.trim() ?? '');
   const vins = tous.filter((v) => (sp.tous || v.actif) && (!q || sansAccents(`${v.producteur_texte ?? ''} ${v.libelle} ${v.millesime ?? ''} ${v.producteur_nom ?? ''} ${v.section ?? ''}`).includes(q)));
   const actifs = tous.filter((v) => v.actif);
+  // Frigo connecté : les vins proposés, et ceux ajoutés depuis le frigo qui attendent d'être validés (en premier).
+  const lignesFrigo = [...tous.filter((v) => !v.actif && v.winems_vin_id), ...actifs];
+  const aValider = lignesFrigo.length - actifs.length;
   // Vins proposés sans prix pour les restaurants : ni prix public sur le tarif, ni remise QV pour le retrouver depuis le prix QV.
   const sansPrix = actifs.filter((v) => prixRestaurant(v.prix_catalogue != null ? Number(v.prix_catalogue) : null, v.prix_qv != null ? Number(v.prix_qv) : null, d.remise_qv, 0) == null).length;
   const rattaches = actifs.filter((v) => v.producteur_id).length;
@@ -220,17 +223,20 @@ export default async function FicheDistributeur({ params, searchParams }: { para
 
           {frigo && (
             <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
-              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
+              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
               <p className="sous" style={{ margin: '4px 0 0' }}>Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
               <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 640 }}>
                     <thead><tr><th>Vin</th><th>Producteur</th><th>Vin WineMS</th>{restosFrigo.map((r) => <th key={r.id} className="droite">{r.nom}<div className="petit discret" style={{ fontWeight: 400 }}>achat · vente</div></th>)}</tr></thead>
                     <tbody>
-                      {actifs.map((v) => (
-                        <tr key={v.id}>
+                      {lignesFrigo.map((v) => (
+                        <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
                           <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
                             <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
+                            {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
+                              <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
                             <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
                           <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
                           <td>
@@ -251,7 +257,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                   </table>
                 </div>
                 {!restosFrigo.length && <span className="petit discret">Aucun restaurant relié à WineMS : reliez-le depuis sa fiche (Restaurants → Frigo connecté).</span>}
-                {actifs.length > 0 && <span><button className="btn">Enregistrer</button></span>}
+                {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
               </FormulaireAdmin>
             </details>
           )}
