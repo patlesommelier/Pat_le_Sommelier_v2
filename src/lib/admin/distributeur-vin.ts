@@ -52,6 +52,12 @@ export async function associerAuCatalogue(resto: string, vinIds: string[], fourn
     await requete('update vin_carte set distributeur_vin_id = null where restaurant_id = $1 and id = any($2)', [resto, vinIds]);
     return false;
   }
+  // Déjà relié à un vin de ce distributeur (vin du frigo, vin commandé) : le lien est gardé, même si le nom ou le producteur
+  // a été retouché sur la carte depuis.
+  const relies = await requete<{ id: string }>(
+    `select v.id from vin_carte v join distributeur_vin dv on dv.id = v.distributeur_vin_id
+      where v.restaurant_id = $1 and v.id = any($2) and dv.distributeur_id = $3`, [resto, vinIds, f.distributeur_id]);
+  if (relies.length === vinIds.length) return true;
   const [vin] = await requete<VinCarteComplet>(
     `select v.id, v.libelle, v.millesime, v.format, v.producteur_id, coalesce(p.nom, v.producteur_texte) as producteur, v.couleur::text as couleur, v.cuvee_id
        from vin_carte v left join producteur p on p.id = v.producteur_id where v.restaurant_id = $1 and v.id = $2`, [resto, vinIds[0]]);

@@ -194,6 +194,22 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
   const presents = await requete<{ distributeur_vin_id: string; bouteilles: number }>(
     `select fb.distributeur_vin_id, count(*)::int as bouteilles from frigo_bouteille fb
       where fb.distributeur_vin_id is not null and fb.restaurant_id = $1 and fb.absente_depuis is null group by 1`, [resto]);
+  // Vin du frigo de la carte qui a perdu son lien avec le catalogue (fiche retouchée) : relié de nouveau à sa ligne LVQNEP,
+  // par le nom ; le double créé entre-temps par le frigo est retiré (son prix repris si la ligne n'en a pas).
+  const orphelins = await requete<{ id: string; libelle: string; prix: number | null }>(
+    `select id, libelle, prix::float8 as prix from vin_carte where restaurant_id = $1 and frigo and distributeur_vin_id is null`, [resto]);
+  if (orphelins.length) {
+    const lignes = await requete<{ id: string; libelle: string }>('select id, libelle from distributeur_vin where distributeur_id = $1 and winems_vin_id is not null', [d.id]);
+    for (const o of orphelins) {
+      const l = lignes.find((x) => nomCommun(x.libelle) === nomCommun(o.libelle));
+      if (!l) continue;
+      const doubles = await requete<{ id: string; prix: number | null }>(
+        `select id, prix::float8 as prix from vin_carte where restaurant_id = $1 and distributeur_vin_id = $2 and frigo and id like '%-qv-%'
+          and not exists (select 1 from commande_ligne c where c.vin_id = vin_carte.id)`, [resto, l.id]);
+      await requete('update vin_carte set distributeur_vin_id = $2, prix = coalesce(prix, $3) where id = $1', [o.id, l.id, o.prix ?? doubles.find((x) => x.prix != null)?.prix ?? null]);
+      for (const x of doubles) await requete('delete from vin_carte where id = $1', [x.id]).catch((e) => console.error('[frigos] double', x.id, (e as Error).message));
+    }
+  }
   for (const p of presents) {
     const [deja] = await requete<{ id: string }>('select id from vin_carte where restaurant_id = $1 and distributeur_vin_id = $2 limit 1', [resto, p.distributeur_vin_id]);
     if (deja) { await requete('update vin_carte set frigo = true where id = $1', [deja.id]); continue; }
@@ -208,6 +224,11 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                      nom_vin = coalesce(v.nom_vin, case when dv.appellation is not null and lower(dv.libelle) <> lower(dv.appellation) then dv.libelle end)
                     from distributeur_vin dv where v.id = $1 and dv.id = v.distributeur_vin_id`, [id, prix?.prix_vente ?? null]);
   }
+  // Vins du frigo de la carte encore sans prix : ceux convenus dans la fiche LVQNEP (vente, achat), réglés depuis.
+  await requete(`update vin_carte v set prix = coalesce(v.prix, px.prix_vente), prix_achat = coalesce(v.prix_achat, px.prix)
+                   from distributeur_vin_prix_restaurant px
+                  where v.restaurant_id = $1 and v.frigo and px.distributeur_vin_id = v.distributeur_vin_id and px.restaurant_id = v.restaurant_id
+                    and ((v.prix is null and px.prix_vente is not null) or (v.prix_achat is null and px.prix is not null))`, [resto]);
   // Stock des vins du frigo : les bouteilles présentes ; proposés sur la carte tant qu'il en reste.
   await requete(`update vin_carte v set stock = coalesce(x.n, 0), disponible = coalesce(x.n, 0) > 0
                    from (select v2.id, (select count(*)::int from frigo_bouteille b where b.restaurant_id = v2.restaurant_id and b.distributeur_vin_id = v2.distributeur_vin_id and b.absente_depuis is null) as n
