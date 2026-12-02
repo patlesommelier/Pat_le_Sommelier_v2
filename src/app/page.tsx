@@ -1,17 +1,15 @@
-// Page d'accueil du site (quidvinum.com) : présentation de la solution Quid Vinum et inscription d'un restaurant.
-// Les apps des restaurants restent à leur adresse (/lola…), celle de leurs QR codes.
+// Page d'accueil du site (quidvinum.com) : introduction aux services de Quid Vinum et formulaire de contact (sans inscription).
+// Les apps des restaurants restent à leur adresse (/lola…), celle de leurs QR codes ; l'espace restaurant est sous /admin.
 import type { Metadata } from 'next';
-import { PageQuidVinum } from '@/components/accueil/PageQuidVinum';
-
-export const dynamic = 'force-dynamic';
+import { PageIntroduction } from '@/components/accueil/PageIntroduction';
 
 export const metadata: Metadata = {
-  title: 'Quid Vinum — La solution vin pour les restaurants',
-  description: 'Un QR code sur la table : vos clients choisissent leur plat et Quid Vinum leur conseille les vins de votre carte. Accords mets-vins et carte des vins prêts en quelques minutes. 36 mois offerts aux 100 premiers restaurants.',
-  // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant (l'icône des conseils à table reste celle des apps des clients).
+  title: 'Quid Vinum — Gagnez plus avec votre vin',
+  description: 'Quid Vinum aide les restaurateurs à réduire leurs coûts et à mieux vendre leur vin : conseil en vin à chaque instant, gestion de stock et commandes automatiques, frigo connecté avec vins en consignation.',
+  // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant.
   icons: { icon: '/quidvinum/icone.png', apple: '/quidvinum/icone.png' },
 };
 
 export default function Page() {
-  return <PageQuidVinum />;
+  return <PageIntroduction />;
 }
