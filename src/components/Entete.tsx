@@ -19,9 +19,11 @@ export function Entete({ restaurant, retour, grand = false, surLaCarte = false, 
   restaurant: Restaurant; retour?: string; grand?: boolean; surLaCarte?: boolean; children?: ReactNode;
 }) {
   const logo = logoAffiche(restaurant);
+  // Carte des vins seule (sans sommelier) : ni « Sommelier » ni « Carte des vins » en haut à droite ; le logo au milieu.
+  const seule = restaurant.page_accueil === 'carte_seule';
   return (
     <header className={`bandeau${grand ? ' grand' : ''}`}>
-      <div className="bandeau-haut">
+      <div className={`bandeau-haut${seule ? ' centre' : ''}`}>
         {retour && (
           <Link href={retour} className="retour" aria-label="Retour">
             <Chevron />
@@ -31,17 +33,17 @@ export function Entete({ restaurant, retour, grand = false, surLaCarte = false, 
           {logo
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={logo.url} alt={restaurant.nom}
-                style={{ height: hauteurLogo(logo.ratio, grand), maxWidth: '100%', objectFit: 'contain', objectPosition: 'left center',
+                style={{ height: hauteurLogo(logo.ratio, grand), maxWidth: '100%', objectFit: 'contain', objectPosition: seule ? 'center' : 'left center',
                   // bandeau d'accueil replié : la taille du logo des autres pages (carte des vins)
                   ['--logo-grand' as string]: `${hauteurLogo(logo.ratio, true)}px`, ['--logo-replie' as string]: `${hauteurLogo(logo.ratio, false)}px` }} />
             : <LogoPat nom={restaurant.nom} />}
         </Link>
-        {surLaCarte ? (restaurant.page_accueil === 'carte_seule' ? null : (
+        {seule ? null : surLaCarte ? (
           <Link href={`/${restaurant.id}?menu=1` /* choix des plats sans le grand bandeau d'accueil */} className="bouton-carte">
             <Couverts />
             <span>Sommelier</span>
           </Link>
-        )) : (
+        ) : (
           <Link href={`/${restaurant.id}/carte`} className="bouton-carte">
             <Livre />
             <span>Carte des vins</span>

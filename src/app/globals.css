@@ -24,6 +24,10 @@ button { font: inherit; }
 .bandeau-haut { display: flex; align-items: center; gap: 12px; padding: 18px 20px 18px; }
 .bandeau-haut .logo { flex-grow: 1; min-width: 0; display: flex; align-items: center; } /* un logo très large rétrécit, le bouton « Carte des vins » reste visible */
 .bandeau-haut .logo img { display: block; height: 50px; width: auto; }
+/* Carte des vins seule : le logo au milieu du bandeau (la flèche de retour reste à gauche, sans le décaler). */
+.bandeau-haut.centre { position: relative; }
+.bandeau-haut.centre .logo { justify-content: center; }
+.bandeau-haut.centre .retour { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 1; }
 .bandeau.grand .bandeau-haut { padding-bottom: 12px; }
 .bandeau.grand .bandeau-haut .logo img { height: 73px; }
 .retour {
