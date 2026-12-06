@@ -1,0 +1,131 @@
+/* Page d'introduction de quidvinum.com : bandeau anthracite, orange du logo Quid Vinum, blocs crème. */
+.page { --qv: #EB4A1F; --qvFonce: #C93A12; --encre: #2E2E2E; --fond: #FAF7F2; --creme: #F2ECE3; --ligne: #E3DBD0; --doux: #5F5954;
+  --gouttiere: clamp(16px, 4vw, 32px); --espace-m: clamp(20px, 2.6vw, 32px); --espace-l: clamp(40px, 6vw, 72px); --espace-xl: clamp(64px, 9vw, 112px);
+  --rayon: clamp(16px, 2vw, 22px); --rayon-l: clamp(24px, 3vw, 32px);
+  --ombre-douce: 0 1px 2px rgba(36, 21, 26, .04), 0 8px 24px -12px rgba(36, 21, 26, .18);
+  --ombre-levee: 0 2px 4px rgba(36, 21, 26, .05), 0 22px 44px -18px rgba(36, 21, 26, .28);
+  background: #FFFFFF; color: var(--encre); font-family: Lato, 'Helvetica Neue', Helvetica, sans-serif; font-size: 17px; line-height: 1.55; overflow-x: clip;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.page h1, .page h2, .page h3, .btn, .liens, .num { font-family: Outfit, 'Helvetica Neue', sans-serif; font-weight: 700; }
+.page h1, .page h2, .page h3 { margin: 0; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+.page p { margin: 0; text-wrap: pretty; }
+.large { max-width: 1120px; margin: 0 auto; padding-inline: var(--gouttiere); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 28px; border-radius: 999px; border: 1.5px solid var(--qv);
+  background: var(--qv); color: #FFFFFF; font-size: 17px; text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(235, 74, 31, .55);
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), background-color .2s, border-color .2s; }
+.btn:hover { background: var(--qvFonce); border-color: var(--qvFonce); transform: translateY(-2px); }
+.btn:active { transform: none; }
+.btn:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(235, 74, 31, .55); }
+.btn:disabled { opacity: .7; cursor: progress; transform: none; }
+.btnPetit { min-height: 44px; padding: 10px 20px; font-size: 15px; }
+
+/* 1. Bandeau */
+.bandeau { background: var(--encre); color: #FFFFFF; padding-bottom: clamp(96px, 12vw, 150px); }
+.entete { max-width: 1120px; margin: 0 auto; padding: 18px var(--gouttiere); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.entete img { display: block; height: clamp(34px, 4vw, 44px); width: auto; }
+.liens { display: flex; align-items: center; gap: clamp(12px, 2.2vw, 28px); font-size: 15px; }
+.liens a { color: #FFFFFF; text-decoration: none; }
+.lienSecondaire { opacity: .85; }
+.lienSecondaire:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+/* « Espace restaurant » : toujours visible, même sur téléphone. */
+.espace { min-height: 44px; display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .7); white-space: nowrap; }
+.espace:hover { background: rgba(255, 255, 255, .1); border-color: #FFFFFF; }
+.liens a:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+.centre { max-width: 860px; margin: 0 auto; padding: clamp(48px, 8vw, 96px) var(--gouttiere) 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.surtitre { margin-bottom: 14px !important; font: 700 clamp(13px, 1.2vw, 15px) Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--qv); }
+.centre h1 { font-size: clamp(42px, 7.4vw, 84px); }
+.centre h1 span { color: var(--qv); }
+.accroche { max-width: 620px; margin: clamp(18px, 2.4vw, 26px) 0 clamp(26px, 3.4vw, 38px) !important; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; opacity: .92; }
+
+/* 2. Le constat : trois cartes qui chevauchent le bas du bandeau. */
+.constat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--espace-m); margin-top: clamp(-90px, -7vw, -56px); }
+.carteConstat { background: #FFFFFF; border: 1px solid var(--ligne); border-radius: var(--rayon); padding: clamp(22px, 2.6vw, 30px); box-shadow: var(--ombre-levee); }
+.carteConstat h2 { font-size: clamp(20px, 2vw, 24px); margin-bottom: 8px; }
+.carteConstat p { color: var(--doux); }
+
+/* Sections */
+.section { padding-top: var(--espace-xl); }
+.sectionCreme { margin-top: var(--espace-xl); padding-block: var(--espace-xl); background: var(--fond); }
+.tete { max-width: 720px; margin: 0 auto var(--espace-l); padding-inline: var(--gouttiere); text-align: center; }
+.tete h2 { font-size: clamp(30px, 4vw, 46px); }
+.tete p { margin-top: 12px; color: var(--doux); font-size: clamp(17px, 1.6vw, 19px); }
+
+/* 3. Les services : texte et visuel côte à côte, en alternance. */
+.service { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.service + .service { margin-top: var(--espace-l); padding-top: var(--espace-l); border-top: 1px solid var(--ligne); }
+@media (min-width: 780px) { .inverse .texte { order: 2; } }
+.num { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 16px; border-radius: 50%; background: var(--qv); color: #FFFFFF; font-size: 18px; }
+.texte h3 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 14px; }
+.texte p { color: #4A4542; font-size: clamp(17px, 1.5vw, 18px); }
+.puces { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.puces li { padding: 7px 14px; border-radius: 999px; background: var(--creme); font: 600 14.5px Outfit, sans-serif; }
+
+.visuel { display: flex; justify-content: center; align-items: center; min-height: 300px; padding: clamp(20px, 3vw, 36px); border-radius: var(--rayon-l); background: var(--fond); border: 1px solid var(--ligne); }
+/* Téléphone : l'aperçu de l'espace restaurant (340 × 640) réduit. */
+/* On ne montre que le haut de l'écran : le bas (vide dans l'aperçu) s'efface en fondu. */
+.reduction { width: 238px; height: 336px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.reduction :global(.buste-pat) { display: none; }
+.reduction > * { width: 340px !important; max-width: none !important; transform: scale(.7); transform-origin: top left; }
+.visuelFrigo { background: #FFFFFF; }
+.visuelFrigo img { display: block; height: clamp(320px, 38vw, 440px); width: auto; }
+
+/* Écran illustré du stock. */
+.ecran { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid var(--ligne); border-radius: 14px; box-shadow: var(--ombre-levee); overflow: hidden; }
+.ecranBarre { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: var(--creme); font: 600 12.5px Outfit, sans-serif; color: var(--doux); }
+.ecranBarre i { width: 9px; height: 9px; border-radius: 50%; background: #D5CBBE; }
+.ecranBarre span { margin-left: 8px; }
+.lignes { display: flex; flex-direction: column; }
+.ligne { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 13px 14px; font-size: 14.5px; }
+.ligne + .ligne { border-top: 1px solid var(--ligne); }
+.vin { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--encre); }
+.vin svg { flex: none; color: var(--qv); }
+.ligne b { font: 700 16px Outfit, sans-serif; min-width: 24px; text-align: right; }
+.ligne i { font-style: normal; font-weight: 700; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--creme); color: var(--doux); white-space: nowrap; }
+.ligne i.alerte { background: rgba(235, 74, 31, .12); color: var(--qvFonce); }
+
+/* 4. Ce que vous y gagnez */
+.gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--espace-m); }
+.gain { background: #FFFFFF; border: 1px solid var(--ligne); border-radius: var(--rayon-l); padding: clamp(24px, 3.4vw, 40px); box-shadow: var(--ombre-douce); }
+.icone { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 16px; border-radius: 14px; background: rgba(235, 74, 31, .1); color: var(--qv); }
+.gain h3 { font-size: clamp(24px, 2.6vw, 30px); margin-bottom: 14px; }
+.gain ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.gain li { position: relative; padding-left: 28px; font-size: 17px; }
+.gain li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--qv); font-weight: 700; }
+
+/* 5. Pourquoi Quid Vinum */
+.raisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--espace-m); }
+.raison { padding: clamp(22px, 2.6vw, 30px); border-radius: var(--rayon); border: 1px solid var(--ligne); border-top: 4px solid var(--qv); background: #FFFFFF; }
+.raison h3 { font-size: clamp(20px, 2vw, 23px); margin-bottom: 8px; }
+.raison p { color: var(--doux); }
+
+/* 6. Contact */
+.contact { margin-top: var(--espace-xl); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: clamp(24px, 4vw, 56px); align-items: center;
+  padding: clamp(28px, 5vw, 64px); border-radius: var(--rayon-l); background: var(--encre); color: #FFFFFF; scroll-margin-top: 24px; }
+.contactTexte h2 { font-size: clamp(30px, 4vw, 46px); margin-bottom: 14px; }
+.contactTexte p { font-size: clamp(17px, 1.6vw, 19px); opacity: .9; }
+.formulaire { display: flex; flex-direction: column; gap: 14px; padding: clamp(20px, 3vw, 32px); border-radius: var(--rayon); background: #FFFFFF; color: var(--encre); }
+.champ { display: flex; flex-direction: column; gap: 6px; font: 600 14.5px Outfit, sans-serif; }
+.champ input { min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--ligne); background: var(--fond); color: var(--encre); font: 400 16px Lato, sans-serif; }
+.champ input:focus-visible { outline: 3px solid rgba(235, 74, 31, .35); border-color: var(--qv); background: #FFFFFF; }
+.piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.erreur { padding: 10px 14px; border-radius: 12px; background: rgba(201, 58, 18, .1); color: #9E2B0C; font-size: 15px; }
+.formulaire .btn { margin-top: 4px; }
+.formulaire .btn:focus-visible { outline-color: var(--encre); }
+.mention { font-size: 13.5px; color: var(--doux); text-align: center; }
+.merci { display: flex; flex-direction: column; gap: 6px; padding: clamp(24px, 4vw, 40px); border-radius: var(--rayon); background: #FFFFFF; color: var(--encre); font-size: 18px; }
+.merci b { font: 700 28px Outfit, sans-serif; color: var(--qv); }
+
+.pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: var(--espace-l); }
+.pied img { display: block; height: 30px; width: auto; }
+.pied nav { display: flex; flex-wrap: wrap; gap: 20px; font: 600 15px Outfit, sans-serif; }
+.pied a { color: var(--encre); text-underline-offset: 4px; }
+.pied a:focus-visible { outline: 3px solid var(--qv); outline-offset: 3px; }
+
+/* Téléphone : la navigation garde « Espace restaurant » et le bouton de contact. */
+@media (max-width: 720px) {
+  .lienSecondaire { display: none; }
+  .liens .btnPetit { display: none; }
+  .espace { padding: 8px 14px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
