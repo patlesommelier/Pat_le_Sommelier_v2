@@ -59,7 +59,8 @@
 .texte h3 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 14px; }
 .texte p { color: #4A4542; font-size: clamp(17px, 1.5vw, 18px); }
 .puces { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.puces li { padding: 7px 14px; border-radius: 999px; background: var(--creme); font: 600 14.5px Outfit, sans-serif; }
+.puces li { padding: 7px 14px; border-radius: 999px; background: var(--creme); display: inline-flex; align-items: center; gap: 8px; font: 600 14.5px Outfit, sans-serif; }
+.bulle { padding: 2px 9px; border-radius: 999px; background: var(--qv); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
 
 .visuel { display: flex; justify-content: center; align-items: center; min-height: 300px; padding: clamp(20px, 3vw, 36px); border-radius: var(--rayon-l); background: var(--fond); border: 1px solid var(--ligne); }
 /* Téléphone : l'aperçu de l'espace restaurant (340 × 640) réduit. */
