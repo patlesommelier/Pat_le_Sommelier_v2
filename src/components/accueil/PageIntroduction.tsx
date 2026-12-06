@@ -1,6 +1,6 @@
 // Page d'accueil de quidvinum.com (décision du 2 décembre 2026) : une introduction à l'ensemble des services, sans détails,
 // sans prix et sans inscription, à montrer à des partenaires et aux premiers restaurants.
-//   1. bandeau : la promesse (transformer la gestion du vin) ; 2. le constat ; 3. les trois services ;
+//   1. bandeau : la promesse (la solution vin pour les restaurants) ; 2. le constat ; 3. les trois services ;
 //   4. ce que le restaurant y gagne ; 5. pourquoi Quid Vinum ; 6. formulaire de contact.
 // Le lien « Espace restaurant » reste toujours visible : c'est là que le restaurant gère son frigo, ses mises en dépôt
 // et sa facturation. Message simple, adressé aux restaurateurs : ni nom du fondateur, ni LVQNEP, ni « sommelier ».
@@ -34,7 +34,7 @@ const GAINS: { titre: string; icone: string; points: string[] }[] = [
 ];
 
 const RAISONS: { titre: string; texte: string }[] = [
-  { titre: 'Trois expertises réunies', texte: 'Le vin. La technologie. La gestion d’entreprise.' },
+  { titre: 'Trois expertises réunies', texte: 'Le vin avec un expert diplômé du WSET (DipWSET). La technologie. La gestion d’entreprise.' },
   { titre: 'Un conseil adapté à votre restaurant', texte: 'Il tient compte de votre équipe et de vos plats. Il fonctionne avec ou sans sommelier.' },
   { titre: 'Vous gardez la main', texte: 'Vous décidez de ce qui est conseillé à vos clients.' },
 ];
@@ -60,8 +60,7 @@ export function PageIntroduction() {
           </nav>
         </header>
         <div className={s.centre}>
-          <p className={s.surtitre}>La solution vin pour les restaurants</p>
-          <h1 id="h-titre">Transformez la gestion du vin de <span>votre restaurant</span>.</h1>
+          <h1 id="h-titre">La solution vin pour les restaurants<span>.</span></h1>
           <p className={s.accroche}>Votre carte des vins est une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
           <a href="#contact" className={s.btn}>Prendre contact</a>
         </div>

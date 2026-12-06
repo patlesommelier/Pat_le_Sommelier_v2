@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { PageIntroduction } from '@/components/accueil/PageIntroduction';
 
 export const metadata: Metadata = {
-  title: 'Quid Vinum — La plateforme vin pour les restaurateurs',
+  title: 'Quid Vinum — La solution vin pour les restaurants',
   description: 'Quid Vinum aide les restaurateurs à réduire leurs coûts et à mieux vendre leur vin : conseil en vin à chaque instant, gestion de stock et commandes automatiques, frigo connecté avec vins en consignation.',
   // Le Q de Quid Vinum dans l'onglet, comme dans l'espace restaurant.
   icons: { icon: '/quidvinum/icone.png', apple: '/quidvinum/icone.png' },
