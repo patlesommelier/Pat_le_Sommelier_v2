@@ -10,16 +10,16 @@ import { categoriesActives, placeDansCarte } from '@/lib/categories';
 
 /** Carte des vins par onglets : on ne voit que les vins de la couleur choisie, groupés par région. */
 export function OngletsCarte({ restaurant, vins, couleur, categories = [] }: { restaurant: string; vins: VinOnglet[]; couleur?: string; categories?: string[] }) {
-  // Quatre onglets principaux ; « Orange » et « Doux » n'apparaissent que si la carte en contient.
+  // Un onglet par couleur qui a des vins (une couleur sans vin n'apparaît pas).
   // Puis les catégories spéciales choisies par le restaurant : un vin n'apparaît que dans l'une d'elles.
   const actives = categoriesActives(categories);
   const place = (v: VinOnglet) => placeDansCarte(v, actives);
-  const couleurs = COULEURS.filter((c) => ['bulles', 'blanc', 'rose', 'rouge'].includes(c.id) || vins.some((v) => place(v) === c.id));
+  const couleurs = COULEURS.filter((c) => vins.some((v) => place(v) === c.id));
   const extras = actives.filter((e) => vins.some((v) => place(v) === e.id));
   const onglets: { id: string; libelle: string }[] = [...couleurs, ...extras];
   const dans = (id: string) => (v: VinOnglet) => place(v) === id;
   // Couleur ouverte : celle de l'adresse (?c=, retour depuis la fiche d'un vin), sinon la première qui a des vins.
-  const [actif, setActif] = useState<string>(onglets.find((o) => o.id === couleur)?.id ?? couleurs.find((o) => vins.some((v) => v.couleur === o.id))?.id ?? 'blanc');
+  const [actif, setActif] = useState<string>(onglets.find((o) => o.id === couleur)?.id ?? onglets[0]?.id ?? 'blanc');
   const choisir = (id: typeof actif, el?: HTMLElement) => {
     setActif(id);
     // Centre l'onglet dans sa barre uniquement : scrollIntoView ferait aussi défiler les cadres parents

@@ -1021,13 +1021,15 @@ export async function enregistrerApparence(resto: string, f: FormData): Promise<
     `update restaurant set couleur = $2, couleur_claire = $3, accroche = $4, logo_url = coalesce($5, logo_url),
             logo_fonce_url = coalesce($6, logo_fonce_url), logo_ratio = case when $5::text is not null then $7 else logo_ratio end,
             logo_fonce_ratio = case when $6::text is not null then $8 else logo_fonce_ratio end, logo_choix = $9,
-            page_accueil = coalesce($10, page_accueil), demander_pat = coalesce($11, demander_pat), modifie_bo = now()
+            page_accueil = coalesce($10, page_accueil), demander_pat = coalesce($11, demander_pat),
+            titre_carte = case when $12 then $13 else titre_carte end, question_carte = case when $12 then $14 else question_carte end, modifie_bo = now()
       where id = $1`,
     [resto, couleur.toUpperCase(), claire(couleur), accroche, logo, logoFonce, ratio, ratioFonce,
       ['clair', 'fonce'].includes(txt(f, 'logo_choix') ?? '') ? txt(f, 'logo_choix') : null,
       ['menu', 'carte', 'carte_seule'].includes(txt(f, 'page_accueil') ?? '') ? txt(f, 'page_accueil') : null,
       // Barre « Demandez à Pat… » : la case n'est envoyée que cochée (champ témoin demander_pat_envoye).
-      f.has('demander_pat_envoye') ? f.get('demander_pat') === 'on' : null],
+      f.has('demander_pat_envoye') ? f.get('demander_pat') === 'on' : null,
+      f.has('titre_carte'), txt(f, 'titre_carte')?.slice(0, 40) ?? null, txt(f, 'question_carte')?.slice(0, 60) ?? null],
   );
   // Logo unique (Apparence) : un nouveau logo remplace aussi l'ancienne version foncée, et c'est lui qui s'affiche partout.
   if (logo && f.get('logo_unique') === '1') {
