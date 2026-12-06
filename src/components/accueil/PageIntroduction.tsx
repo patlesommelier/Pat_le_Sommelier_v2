@@ -39,9 +39,9 @@ const RAISONS: { titre: string; texte: string }[] = [
   { titre: 'Vous gardez la main', texte: 'Vous décidez de ce qui est conseillé à vos clients.' },
 ];
 
-/** Étiquettes d'un service. « accent » ajoute en tête une étiquette orange à part (ex. « Gratuit » : tout le service 1 l'est). */
+/** Étiquettes d'un service. « accent » ajoute à la fin une étiquette orange à part (ex. « Gratuit » : tout le service 1 l'est). */
 function Puces({ liste, accent }: { liste: string[]; accent?: string }) {
-  return <ul className={s.puces}>{accent && <li className={s.puceAccent}>{accent}</li>}{liste.map((p) => <li key={p}>{p}</li>)}</ul>;
+  return <ul className={s.puces}>{liste.map((p) => <li key={p}>{p}</li>)}{accent && <li className={s.puceAccent}>{accent}</li>}</ul>;
 }
 
 export function PageIntroduction() {
