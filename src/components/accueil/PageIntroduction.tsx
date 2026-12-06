@@ -61,7 +61,7 @@ export function PageIntroduction() {
           </nav>
         </header>
         <div className={s.centre}>
-          <h1 id="h-titre">La solution vin pour les restaurants<span>.</span></h1>
+          <h1 id="h-titre">La solution vin pour votre restaurant<span>.</span></h1>
           <p className={s.accroche}>Votre carte des vins est une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
           <a href="#contact" className={s.btn}>Prendre contact</a>
         </div>
