@@ -39,9 +39,9 @@ const RAISONS: { titre: string; texte: string }[] = [
   { titre: 'Vous gardez la main', texte: 'Vous décidez de ce qui est conseillé à vos clients.' },
 ];
 
-/** Étiquettes d'un service. « bulles » ajoute une petite bulle à côté d'une étiquette (ex. « Gratuit »). */
-function Puces({ liste, bulles = {} }: { liste: string[]; bulles?: Record<string, string> }) {
-  return <ul className={s.puces}>{liste.map((p) => <li key={p}>{p}{bulles[p] && <span className={s.bulle}>{bulles[p]}</span>}</li>)}</ul>;
+/** Étiquettes d'un service. « accent » ajoute à la fin une étiquette orange à part (ex. « Gratuit » : tout le service 1 l'est). */
+function Puces({ liste, accent }: { liste: string[]; accent?: string }) {
+  return <ul className={s.puces}>{liste.map((p) => <li key={p}>{p}</li>)}{accent && <li className={s.puceAccent}>{accent}</li>}</ul>;
 }
 
 export function PageIntroduction() {
@@ -87,7 +87,7 @@ export function PageIntroduction() {
             <span className={s.num}>1</span>
             <h3>Le conseil d’un expert à chaque instant</h3>
             <p>Vos clients scannent un QR code à table. Ils sont guidés vers le vin qui accompagne parfaitement leur plat. Votre équipe est formée à votre carte et aux accords. Elle dispose des mêmes conseils pendant le service.</p>
-            <Puces liste={['Conseils à table', 'Accords mets-vins', 'Carte des vins analysée et imprimée', 'Formation de l’équipe']} bulles={{ 'Formation de l’équipe': 'Gratuit' }} />
+            <Puces liste={['Conseils à table', 'Accords mets-vins', 'Carte des vins analysée et imprimée', 'Formation de l’équipe']} accent="Gratuit" />
           </div>
           <div className={`${s.visuel} ${s.visuelTelephone}`} aria-hidden="true">
             <div className={s.reduction}>
