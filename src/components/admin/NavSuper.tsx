@@ -15,6 +15,7 @@ const LIENS = [
   { href: '/admin/super/utilisateurs', libelle: 'Utilisateurs de l’App', icone: 'users' },
   { href: '/admin/super/regles', libelle: 'Règles par défaut', icone: 'sliders' },
   { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
+  { href: '/admin/super/centiloc', libelle: 'Contrôle Centiloc', icone: 'stock' },
   { href: '/admin/super/comparaison', libelle: 'Comparer les modèles', icone: 'sliders' },
   { href: '/admin/super/consommation', libelle: 'Consommation Claude', icone: 'sliders' },
 ];
