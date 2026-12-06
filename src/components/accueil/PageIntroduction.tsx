@@ -1,10 +1,10 @@
 // Page d'accueil de quidvinum.com (décision du 2 décembre 2026) : une introduction à l'ensemble des services, sans détails,
 // sans prix et sans inscription, à montrer à des partenaires et aux premiers restaurants.
-//   1. bandeau : la promesse (gagner plus avec son vin) ; 2. le constat ; 3. les trois services ;
+//   1. bandeau : la promesse (transformer la gestion du vin) ; 2. le constat ; 3. les trois services ;
 //   4. ce que le restaurant y gagne ; 5. pourquoi Quid Vinum ; 6. formulaire de contact.
 // Le lien « Espace restaurant » reste toujours visible : c'est là que le restaurant gère son frigo, ses mises en dépôt
 // et sa facturation. Message simple, adressé aux restaurateurs : ni nom du fondateur, ni LVQNEP, ni « sommelier ».
-// Textes : pas de phrase coupée par une virgule (demande de Pat).
+// Textes : repris tels quels du document « Quid Vinum — textes de la page d’accueil » (version du 6 décembre 2026).
 // L'ancienne page (offre fondateurs, inscription) est archivée dans la branche archive-page-accueil-2026-12-01.
 import Link from 'next/link';
 import s from './introduction.module.css';
@@ -13,9 +13,9 @@ import { Icone } from '@/components/admin/Icone';
 import { ApercuApp } from '@/components/admin/EditeurApparence';
 
 const CONSTAT: { titre: string; texte: string }[] = [
-  { titre: 'Le vin pèse lourd', texte: 'Il représente une part importante du chiffre d’affaires et des coûts d’un restaurant.' },
-  { titre: 'Mal géré il coûte cher', texte: 'Du stock qui dort. De l’argent immobilisé. Des bouteilles qui disparaissent.' },
-  { titre: 'Mal conseillé il rapporte moins', texte: 'Une carte peu lisible et une équipe peu formée font vendre moins de vin.' },
+  { titre: 'Le vin pèse lourd dans vos chiffres.', texte: 'Il représente une part importante du chiffre d’affaires et de la marge d’un restaurant. C’est aussi un énorme levier de rentabilité.' },
+  { titre: 'Un stock mal géré coûte cher.', texte: 'Des bouteilles invendues et un stock dormant immobilisent votre argent. Une partie est parfois perdue.' },
+  { titre: 'Un client mal conseillé dépense moins.', texte: 'Des vins manquants. Une carte peu engageante. Une équipe peu formée. Les ventes peuvent baisser nettement.' },
 ];
 
 const PLATS = ['Croquettes de crevettes', 'Huîtres de Zélande', 'Cabillaud au beurre blanc', 'Volaille rôtie', 'Filet pur au poivre vert', 'Ris de veau'];
@@ -30,7 +30,7 @@ const STOCK: { vin: string; stock: number; etat: string; alerte?: boolean }[] = 
 
 const GAINS: { titre: string; icone: string; points: string[] }[] = [
   { titre: 'Moins de coûts', icone: 'stock', points: ['Une carte des vins mieux construite', 'Moins de stock qui dort', 'Moins d’argent immobilisé', 'Des commandes plus simples'] },
-  { titre: 'Plus de revenus', icone: 'coeur', points: ['Des clients mieux conseillés', 'Une offre mieux présentée', 'Une équipe formée au vin', 'Des vins d’exception à la carte'] },
+  { titre: 'Vos revenus vin qui augmentent', icone: 'coeur', points: ['Des clients mieux conseillés', 'Une offre mieux présentée', 'Une équipe formée au vin', 'Des vins d’exception à la carte'] },
 ];
 
 const RAISONS: { titre: string; texte: string }[] = [
@@ -61,8 +61,8 @@ export function PageIntroduction() {
         </header>
         <div className={s.centre}>
           <p className={s.surtitre}>La solution vin pour les restaurants</p>
-          <h1 id="h-titre">Gagnez plus avec <span>votre vin</span>.</h1>
-          <p className={s.accroche}>Quid Vinum aide les restaurateurs à réduire leurs coûts et à mieux vendre leur vin.</p>
+          <h1 id="h-titre">Transformez la gestion du vin de <span>votre restaurant</span>.</h1>
+          <p className={s.accroche}>Votre carte des vins est une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
           <a href="#contact" className={s.btn}>Prendre contact</a>
         </div>
       </section>
@@ -78,15 +78,15 @@ export function PageIntroduction() {
 
       <section className={s.section} id="services" aria-labelledby="h-services">
         <div className={s.tete}>
-          <h2 id="h-services">Trois services pour votre offre vin</h2>
+          <h2 id="h-services">Nos trois services pour votre offre vin</h2>
           <p>Vous les utilisez ensemble ou séparément.</p>
         </div>
 
         <article className={`${s.large} ${s.service}`}>
           <div className={s.texte}>
             <span className={s.num}>1</span>
-            <h3>Le conseil en vin à chaque instant</h3>
-            <p>Vos clients scannent un QR code à table et trouvent le vin qui accompagne leur plat. Votre équipe dispose des mêmes conseils pendant le service.</p>
+            <h3>Le conseil d’un expert à chaque instant</h3>
+            <p>Vos clients scannent un QR code à table. Ils sont guidés vers le vin qui accompagne parfaitement leur plat. Votre équipe est formée à votre carte et aux accords. Elle dispose des mêmes conseils pendant le service.</p>
             <Puces liste={['Conseils à table', 'Accords mets-vins', 'Carte des vins analysée et imprimée', 'Formation de l’équipe']} />
           </div>
           <div className={`${s.visuel} ${s.visuelTelephone}`} aria-hidden="true">
@@ -99,8 +99,8 @@ export function PageIntroduction() {
         <article className={`${s.large} ${s.service} ${s.inverse}`}>
           <div className={s.texte}>
             <span className={s.num}>2</span>
-            <h3>La gestion de stock et les commandes automatiques</h3>
-            <p>Votre cave est suivie dans un seul outil. Les commandes partent vers des distributeurs partenaires à des prix intéressants. Le réassort se fait automatiquement.</p>
+            <h3>La gestion du stock</h3>
+            <p>Le stock de votre cave est suivi en permanence. Vous êtes alerté quand les stocks sont bas. Vos commandes partent vers vos distributeurs et vers nos partenaires à des prix préférentiels.</p>
             <Puces liste={['Suivi du stock', 'Commandes regroupées', 'Réassort automatique', 'Analyses de votre cave']} />
           </div>
           <div className={s.visuel} aria-hidden="true">
@@ -122,13 +122,13 @@ export function PageIntroduction() {
         <article className={`${s.large} ${s.service}`}>
           <div className={s.texte}>
             <span className={s.num}>3</span>
-            <h3>Le frigo connecté</h3>
-            <p>Un frigo est installé chez vous avec une sélection de vins en consignation. Vous ne payez une bouteille qu’une fois vendue. Le stock est suivi en temps réel.</p>
+            <h3>Le vin en consignation</h3>
+            <p>Quid Vinum installe chez vous une cave à vin connectée avec une sélection de vins exclusifs en consignation. Vous ne payez une bouteille qu’une fois vendue.</p>
             <Puces liste={['Aucun loyer', 'Vins en consignation', 'Suivi en temps réel', 'Réassort et facturation automatiques']} />
           </div>
           <div className={`${s.visuel} ${s.visuelFrigo}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/accueil/intro/frigo.webp" alt="Frigo à vin connecté Quid Vinum" loading="lazy" width={481} height={1200} />
+            <img src="/accueil/intro/frigo.webp" alt="Cave à vin connectée Quid Vinum" loading="lazy" width={481} height={1200} />
           </div>
         </article>
       </section>
@@ -161,7 +161,7 @@ export function PageIntroduction() {
       <section className={s.large} id="contact" aria-labelledby="h-contact">
         <div className={s.contact}>
           <div className={s.contactTexte}>
-            <h2 id="h-contact">Parlons de votre offre vin.</h2>
+            <h2 id="h-contact">Parlons-en</h2>
             <p>Laissez-nous vos coordonnées. Nous vous recontactons rapidement pour vous présenter Quid Vinum.</p>
           </div>
           <FormulaireContact />

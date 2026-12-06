@@ -30,8 +30,7 @@ export function FormulaireContact() {
       {/* Champ piège : invisible et hors tabulation, seul un robot le remplit. */}
       <label className={s.piege} aria-hidden="true">Site web<input name="site" type="text" tabIndex={-1} autoComplete="off" /></label>
       {etat.erreur && <p className={s.erreur} role="alert">{etat.erreur}</p>}
-      <button type="submit" className={s.btn} disabled={enCours}>{enCours ? 'Envoi en cours…' : 'Être recontacté'}</button>
-      <p className={s.mention}>Vos coordonnées servent uniquement à vous recontacter.</p>
+      <button type="submit" className={s.btn} disabled={enCours}>{enCours ? 'Envoi en cours…' : 'Recontactez-moi'}</button>
     </form>
   );
 }
