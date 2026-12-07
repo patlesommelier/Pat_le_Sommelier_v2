@@ -46,6 +46,9 @@
   .duo { grid-template-columns: 1fr; }
   .duo .centre { text-align: center; align-items: center; }
   .illustration { max-height: 220px; margin-top: 0; }
+  /* Sur téléphone, pas de bouton entre le texte et l'illustration (demande de Pat). */
+  .duo .btnBandeau { display: none; }
+  .duo .accroche { margin-bottom: 8px !important; }
 }
 
 /* 2. Le constat : trois cartes qui chevauchent le bas du bandeau. */
