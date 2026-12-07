@@ -35,7 +35,7 @@ const GAINS: { titre: string; icone: string; points: string[] }[] = [
 
 const RAISONS: { titre: string; texte: string }[] = [
   { titre: 'Trois expertises réunies', texte: 'Le vin avec un expert diplômé du WSET (DipWSET). La technologie. La gestion d’entreprise.' },
-  { titre: 'Un conseil adapté à votre restaurant', texte: 'Il tient compte de votre équipe et de vos plats. Il fonctionne avec ou sans sommelier.' },
+  { titre: 'Un conseil adapté à votre restaurant', texte: 'Il tient compte de votre équipe et de vos plats.' },
   { titre: 'Vous gardez la main', texte: 'Vous décidez de ce qui est conseillé à vos clients.' },
 ];
 
