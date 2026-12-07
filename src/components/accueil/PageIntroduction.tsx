@@ -13,7 +13,7 @@ import { Icone } from '@/components/admin/Icone';
 import { ApercuApp } from '@/components/admin/EditeurApparence';
 
 const CONSTAT: { titre: string; texte: string }[] = [
-  { titre: 'Le vin pèse lourd dans vos chiffres.', texte: 'Il représente une part importante du chiffre d’affaires et de la marge d’un restaurant. C’est aussi un énorme levier de rentabilité.' },
+  { titre: 'Le vin pèse pour une part importante de vos chiffres.', texte: 'Il représente une part importante du chiffre d’affaires et de la marge d’un restaurant. C’est aussi un énorme levier de rentabilité.' },
   { titre: 'Un stock mal géré coûte cher.', texte: 'Des bouteilles invendues et un stock dormant immobilisent votre argent. Une partie est parfois perdue.' },
   { titre: 'Un client mal conseillé dépense moins.', texte: 'Des vins manquants. Une carte peu engageante. Une équipe peu formée. Les ventes peuvent baisser nettement.' },
 ];
@@ -75,7 +75,8 @@ export function PageIntroduction({ illustration }: { illustration?: string }) {
       <section className={`${s.large} ${s.constat}`} aria-label="Le constat">
         {CONSTAT.map((c) => (
           <article key={c.titre} className={s.carteConstat}>
-            <h2>{c.titre}</h2>
+            {/* Le point final du titre en orange, un peu plus grand (comme celui du titre principal). */}
+            <h2>{c.titre.replace(/\.$/, '')}<span className={s.point}>.</span></h2>
             <p>{c.texte}</p>
           </article>
         ))}
