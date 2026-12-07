@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <PageIntroduction />;
+  return <PageIntroduction illustration="/accueil/intro/bouteille-personnage.svg" />;
 }

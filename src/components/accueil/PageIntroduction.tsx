@@ -44,7 +44,8 @@ function Puces({ liste, accent }: { liste: string[]; accent?: string }) {
   return <ul className={s.puces}>{liste.map((p) => <li key={p}>{p}</li>)}{accent && <li className={s.puceAccent}>{accent}</li>}</ul>;
 }
 
-export function PageIntroduction() {
+/** « illustration » : image affichée à droite du titre dans le bandeau (une bouteille) ; sans elle, le titre reste centré. */
+export function PageIntroduction({ illustration }: { illustration?: string }) {
   return (
     <main className={s.page}>
       <section className={s.bandeau} aria-labelledby="h-titre">
@@ -60,10 +61,14 @@ export function PageIntroduction() {
             <a href="#contact" className={`${s.btn} ${s.btnPetit}`}>Prendre contact</a>
           </nav>
         </header>
-        <div className={s.centre}>
-          <h1 id="h-titre">La solution vin pour votre restaurant<span>.</span></h1>
-          <p className={s.accroche}>Le vin est un produit d’émotion. C’est aussi une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
-          <a href="#contact" className={s.btn}>Prendre contact</a>
+        <div className={illustration ? s.duo : undefined}>
+          <div className={s.centre}>
+            <h1 id="h-titre">La solution vin pour votre restaurant<span>.</span></h1>
+            <p className={s.accroche}>Le vin est un produit d’émotion. C’est aussi une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
+            <a href="#contact" className={s.btn}>Prendre contact</a>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {illustration && <img src={illustration} alt="" className={s.illustration} />}
         </div>
       </section>
 
