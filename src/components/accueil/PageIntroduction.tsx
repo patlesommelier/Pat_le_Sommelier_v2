@@ -13,7 +13,7 @@ import { Icone } from '@/components/admin/Icone';
 import { ApercuApp } from '@/components/admin/EditeurApparence';
 
 const CONSTAT: { titre: string; texte: string }[] = [
-  { titre: 'Le vin représente une part importante de vos chiffres.', texte: 'Il représente une part importante du chiffre d’affaires et de la marge d’un restaurant. C’est aussi un énorme levier de rentabilité.' },
+  { titre: 'Le vin représente une part importante de vos chiffres.', texte: 'La marge sur le vin constitue un énorme levier de rentabilité.' },
   { titre: 'Un stock mal géré coûte cher.', texte: 'Des bouteilles invendues et un stock dormant immobilisent votre argent. Une partie est parfois perdue.' },
   { titre: 'Un client mal conseillé dépense moins.', texte: 'Des vins manquants. Une carte peu engageante. Une équipe peu formée. Les ventes peuvent baisser nettement.' },
 ];
