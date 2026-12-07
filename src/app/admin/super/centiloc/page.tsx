@@ -7,6 +7,9 @@ import { requete } from '@/lib/db';
 import { centilocConfigure } from '@/lib/centiloc/client';
 import type { Ecart } from '@/lib/centiloc/controle';
 import { lireControle } from '@/lib/centiloc/releve';
+import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
+import { CYCLES_FRIGO, winemsConfigure } from '@/lib/frigos/winems';
+import { changerEtatFrigo } from '../frigos-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +41,9 @@ export default async function ControleCentiloc() {
     return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>{releve?.erreur ? 'Centiloc n’a pas pu être lu.' : 'Le premier relevé n’a pas encore eu lieu.'}</b></p>
       <p className="petit" style={{ margin: 0 }}>{releve?.erreur ?? 'Il a lieu dans les deux minutes qui suivent un déploiement. Rechargez la page.'}</p></section></>);
   }
+  const frigos = await requete<{ id: string; nom: string; restaurant: string; cycle: number | null; presentes: number }>(
+    `select f.id, f.nom, r.nom as restaurant, f.cycle, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
+       from frigo f join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom`);
   const ecarts = blocs.reduce((n, b) => n + b.ecarts, 0);
   const ouverts = journal.filter((e) => !e.fin);
   const fermes = journal.filter((e) => e.fin);
@@ -51,6 +57,28 @@ export default async function ControleCentiloc() {
       </section>
       <p className="petit discret">Dernier relevé réussi le {quand(releve.reussi_le)}. Rechargez la page pour voir le suivant.</p>
       {releve.erreur && <p className="petit" style={{ color: '#B3261E' }}>Le dernier essai du {quand(releve.tente_le)} a échoué : {releve.erreur}</p>}
+      {frigos.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0 }}>État des frigos</h2>
+          <p className="petit" style={{ margin: 0 }}>L’état est enregistré dans WineMS. Seul un frigo « en service » est surveillé. <b>Remis en service, un frigo voit ses bouteilles sorties retirées au relevé suivant, puis comptées comme vendues après 15 minutes.</b></p>
+          {!winemsConfigure() && <p className="petit" style={{ margin: 0, color: '#B3261E' }}>L’accès à WineMS n’est pas réglé : l’état ne peut pas être changé d’ici.</p>}
+          <div className="tableau"><table>
+            <thead><tr><th>Restaurant</th><th>Frigo</th><th>Bouteilles présentes</th><th>État</th></tr></thead>
+            <tbody>{frigos.map((f) => (
+              <tr key={f.id}>
+                <td>{f.restaurant}</td><td>{f.nom}</td><td>{f.presentes}</td>
+                <td>
+                  <FormulaireAdmin action={changerEtatFrigo.bind(null, f.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                    <select name="cycle" defaultValue={f.cycle ?? ''} aria-label={`État du frigo ${f.nom}`}>
+                      {f.cycle == null && <option value="" disabled>Inconnu</option>}
+                      {CYCLES_FRIGO.map(([c, libelle]) => <option key={c} value={c}>{libelle}</option>)}
+                    </select>
+                    <button className="btn fantome petit">Enregistrer</button>
+                  </FormulaireAdmin>
+                </td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>)}
       {!blocs.length && <p className="discret">Aucun frigo relié et aucun tag présent chez Centiloc.</p>}
       {blocs.map((b) => {
         const [etat, couleur] = b.plaque ? ETAT_PLAQUE[b.plaque.etat] ?? [b.plaque.etat, '#9C9491'] : ['Plaque introuvable chez Centiloc', '#9C9491'];
