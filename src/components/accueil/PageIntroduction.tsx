@@ -65,7 +65,7 @@ export function PageIntroduction({ illustration }: { illustration?: string }) {
           <div className={s.centre}>
             <h1 id="h-titre">La solution vin pour votre restaurant<span>.</span></h1>
             <p className={s.accroche}>Le vin est un produit d’émotion. C’est aussi une mine d’or que nous aidons à révéler, en vendant mieux et en réduisant vos coûts.</p>
-            <a href="#contact" className={s.btn}>Prendre contact</a>
+            <a href="#contact" className={`${s.btn} ${s.btnBandeau}`}>Prendre contact</a>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {illustration && <img src={illustration} alt="" className={s.illustration} />}
