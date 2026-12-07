@@ -84,7 +84,6 @@ export function PageIntroduction({ illustration }: { illustration?: string }) {
       <section className={s.section} id="services" aria-labelledby="h-services">
         <div className={s.tete}>
           <h2 id="h-services">Nos trois services pour votre offre vin</h2>
-          <p>Vous les utilisez ensemble ou séparément.</p>
         </div>
 
         <article className={`${s.large} ${s.service}`}>
