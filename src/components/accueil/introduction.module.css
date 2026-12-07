@@ -37,6 +37,16 @@
 .centre h1 { font-size: clamp(42px, 7.4vw, 84px); }
 .centre h1 span { color: var(--qv); }
 .accroche { max-width: 620px; margin: clamp(18px, 2.4vw, 26px) 0 clamp(26px, 3.4vw, 38px) !important; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; opacity: .92; }
+/* Bandeau avec illustration : le texte à gauche, la bouteille à droite ; l'un sous l'autre sur petit écran. */
+.duo { max-width: 1120px; margin: 0 auto; padding: 0 var(--gouttiere); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); align-items: center; gap: clamp(24px, 4vw, 56px); }
+.duo .centre { max-width: none; margin: 0; padding-left: 0; padding-right: 0; text-align: left; align-items: flex-start; }
+.duo .centre h1 { font-size: clamp(40px, 5.6vw, 68px); }
+.illustration { display: block; width: 100%; max-height: clamp(260px, 34vw, 420px); object-fit: contain; margin-top: clamp(24px, 5vw, 64px); }
+@media (max-width: 760px) {
+  .duo { grid-template-columns: 1fr; }
+  .duo .centre { text-align: center; align-items: center; }
+  .illustration { max-height: 220px; margin-top: 0; }
+}
 
 /* 2. Le constat : trois cartes qui chevauchent le bas du bandeau. */
 .constat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--espace-m); margin-top: clamp(-90px, -7vw, -56px); }
