@@ -1,10 +1,15 @@
-// Contrôle Centiloc (super-admin) : pour chaque frigo, ce que la plaque Centiloc voit à l'instant (tag présent ou sorti,
-// dernier mouvement) à côté de ce que Quid Vinum a retenu de WineMS. Lecture seule : rien n'est modifié, ni ici ni chez Centiloc.
+// Contrôle Centiloc (super-admin) : pour chaque frigo, ce que la plaque Centiloc voyait au dernier relevé (toutes les minutes :
+// tag présent ou sorti, dernier mouvement) à côté de ce que Quid Vinum a retenu de WineMS, puis le journal des écarts.
+// Lecture seule : rien n'est modifié chez Centiloc ni dans les ventes.
 import { Entete } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
-import { centilocConfigure, lirePlaques, lireTags, reglagesCentiloc, type PlaqueCentiloc, type TagCentiloc } from '@/lib/centiloc/client';
-import { comparer, type BouteilleQV, type Ecart } from '@/lib/centiloc/controle';
+import { centilocConfigure } from '@/lib/centiloc/client';
+import type { Ecart } from '@/lib/centiloc/controle';
+import { lireControle } from '@/lib/centiloc/releve';
+import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
+import { CYCLES_FRIGO, winemsConfigure } from '@/lib/frigos/winems';
+import { changerEtatFrigo } from '../frigos-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,35 +24,61 @@ const ECART: Record<NonNullable<Ecart>, string> = {
   'inconnue-centiloc': 'Inconnue de Centiloc',
 };
 
+/** Au-delà de ce délai, un écart n'est plus un simple décalage entre deux lectures. */
+const SEUIL_MINUTES = 10;
+const duree = (m: number) => (m < 1 ? 'moins d’une minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h`);
+const requeteControle = () => lireControle(requete);
+
 export default async function ControleCentiloc() {
   await exigerAdmin();
-  const titre = <Entete titre="Contrôle Centiloc" texte="Ce que les plaques Centiloc voient à l’instant, à côté de ce que Quid Vinum a retenu de WineMS. Les écarts sont en tête de chaque frigo. Lecture seule." />;
+  const titre = <Entete titre="Contrôle Centiloc" texte="Ce que les plaques Centiloc voient, relevé toutes les minutes, à côté de ce que Quid Vinum a retenu de WineMS. Les écarts sont en tête de chaque frigo, leur historique en bas de page. Lecture seule." />;
   if (!centilocConfigure()) {
     return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>L’accès à Centiloc n’est pas encore réglé.</b></p>
       <p className="petit" style={{ margin: 0 }}>Ajoutez dans Coolify les variables CENTILOC_URL, CENTILOC_PORT, CENTILOC_AUTH_URL, CENTILOC_USERNAME et CENTILOC_PASSWORD (les mêmes valeurs que dans WineMS), puis redéployez.</p></section></>);
   }
-  let tags: TagCentiloc[], plaques: PlaqueCentiloc[];
-  try {
-    const r = reglagesCentiloc()!;
-    [tags, plaques] = await Promise.all([lireTags(r), lirePlaques(r)]);
-  } catch (e) {
-    return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>Centiloc n’a pas pu être lu.</b></p><p className="petit" style={{ margin: 0 }}>{(e as Error).message}</p></section></>);
+  const { releve, blocs, journal, tagsPresents, bouteillesPresentes } = await requeteControle();
+  if (!releve?.reussi_le) {
+    return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>{releve?.erreur ? 'Centiloc n’a pas pu être lu.' : 'Le premier relevé n’a pas encore eu lieu.'}</b></p>
+      <p className="petit" style={{ margin: 0 }}>{releve?.erreur ?? 'Il a lieu dans les deux minutes qui suivent un déploiement. Rechargez la page.'}</p></section></>);
   }
-  const bouteilles = await requete<BouteilleQV>(
-    `select fb.id, fb.frigo_id, f.nom as frigo, r.nom as restaurant, f.cycle, f.statut, coalesce(dv.libelle, fb.nom) as vin, fb.millesime, fb.absente_depuis::text
-       from frigo_bouteille fb join frigo f on f.id = fb.frigo_id join restaurant r on r.id = fb.restaurant_id
-       left join distributeur_vin dv on dv.id = fb.distributeur_vin_id`);
-  const blocs = comparer(tags, plaques, bouteilles);
+  const frigos = await requete<{ id: string; nom: string; restaurant: string; cycle: number | null; presentes: number }>(
+    `select f.id, f.nom, r.nom as restaurant, f.cycle, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
+       from frigo f join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom`);
   const ecarts = blocs.reduce((n, b) => n + b.ecarts, 0);
+  const ouverts = journal.filter((e) => !e.fin);
+  const fermes = journal.filter((e) => e.fin);
   return (
     <>
       {titre}
       <section className="stats">
-        <div className="stat"><span className="chiffre">{ecarts}</span><span>{ecarts > 1 ? 'écarts' : 'écart'}</span></div>
-        <div className="stat"><span className="chiffre">{tags.filter((t) => t.etat === 'IN').length}</span><span>tags présents pour Centiloc</span></div>
-        <div className="stat"><span className="chiffre">{bouteilles.filter((b) => !b.absente_depuis).length}</span><span>bouteilles présentes dans Quid Vinum</span></div>
+        <div className="stat"><span className="chiffre">{ecarts}</span><span>{ecarts > 1 ? 'écarts en cours' : 'écart en cours'}</span></div>
+        <div className="stat"><span className="chiffre">{tagsPresents}</span><span>tags présents pour Centiloc</span></div>
+        <div className="stat"><span className="chiffre">{bouteillesPresentes}</span><span>bouteilles présentes dans Quid Vinum</span></div>
       </section>
-      <p className="petit discret">Lu chez Centiloc le {quand(new Date().toISOString())}. Rechargez la page pour relire.</p>
+      <p className="petit discret">Dernier relevé réussi le {quand(releve.reussi_le)}. Rechargez la page pour voir le suivant.</p>
+      {releve.erreur && <p className="petit" style={{ color: '#B3261E' }}>Le dernier essai du {quand(releve.tente_le)} a échoué : {releve.erreur}</p>}
+      {frigos.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0 }}>État des frigos</h2>
+          <p className="petit" style={{ margin: 0 }}>L’état est enregistré dans WineMS. Seul un frigo « en service » est surveillé. <b>Remis en service, un frigo voit ses bouteilles sorties retirées au relevé suivant, puis comptées comme vendues après 15 minutes.</b></p>
+          {!winemsConfigure() && <p className="petit" style={{ margin: 0, color: '#B3261E' }}>L’accès à WineMS n’est pas réglé : l’état ne peut pas être changé d’ici.</p>}
+          <div className="tableau"><table>
+            <thead><tr><th>Restaurant</th><th>Frigo</th><th>Bouteilles présentes</th><th>État</th></tr></thead>
+            <tbody>{frigos.map((f) => (
+              <tr key={f.id}>
+                <td>{f.restaurant}</td><td>{f.nom}</td><td>{f.presentes}</td>
+                <td>
+                  <FormulaireAdmin action={changerEtatFrigo.bind(null, f.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                    <select name="cycle" defaultValue={f.cycle ?? ''} aria-label={`État du frigo ${f.nom}`}>
+                      {f.cycle == null && <option value="" disabled>Inconnu</option>}
+                      {CYCLES_FRIGO.map(([c, libelle]) => <option key={c} value={c}>{libelle}</option>)}
+                    </select>
+                    <button className="btn fantome petit">Enregistrer</button>
+                  </FormulaireAdmin>
+                </td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>)}
       {!blocs.length && <p className="discret">Aucun frigo relié et aucun tag présent chez Centiloc.</p>}
       {blocs.map((b) => {
         const [etat, couleur] = b.plaque ? ETAT_PLAQUE[b.plaque.etat] ?? [b.plaque.etat, '#9C9491'] : ['Plaque introuvable chez Centiloc', '#9C9491'];
@@ -78,6 +109,23 @@ export default async function ControleCentiloc() {
             </table></div>
           </section>);
       })}
+      <section className="carte-bo pile" style={{ gap: 8 }}>
+        <h2 style={{ margin: 0 }}>Journal des écarts</h2>
+        <p className="petit" style={{ margin: 0 }}>Les écarts en cours, puis ceux des 14 derniers jours. Un écart de quelques minutes est normal : WineMS est relu toutes les 3 minutes, Centiloc toutes les minutes. Un écart de plus de {SEUIL_MINUTES} minutes est à expliquer.</p>
+        {!journal.length && <p className="discret" style={{ margin: 0 }}>Aucun écart enregistré.</p>}
+        {journal.length > 0 && (
+          <div className="tableau"><table>
+            <thead><tr><th>Bouteille</th><th>Écart</th><th>Début</th><th>Fin</th><th>Durée</th></tr></thead>
+            <tbody>{[...ouverts, ...fermes].map((e) => (
+              <tr key={e.id} style={!e.fin ? { background: '#FBEBEB' } : undefined}>
+                <td>{e.libelle || <span className="discret">{e.tag}</span>}</td>
+                <td className="petit">{ECART[e.nature as NonNullable<Ecart>] ?? e.nature}</td>
+                <td className="petit">{quand(e.debut)}</td>
+                <td className="petit">{e.fin ? quand(e.fin) : <b>En cours</b>}</td>
+                <td className="petit">{e.minutes >= SEUIL_MINUTES ? <b style={{ color: '#B3261E' }}>{duree(e.minutes)}</b> : duree(e.minutes)}</td>
+              </tr>))}</tbody>
+          </table></div>)}
+      </section>
     </>
   );
 }

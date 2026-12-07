@@ -30,6 +30,28 @@ export async function poserRedirectionQr(client: string, url: string | null): Pr
 /** Adresse où le QR code du frigo d'un client WineMS renvoie (l'app du restaurant, côté clients). */
 export const adresseQr = (client: string) => { const base = adressePour('/winems'); return base ? `${base}/winems/${encodeURIComponent(client)}` : null; };
 
+/** Cycles de vie d'un frigo que Quid Vinum peut poser dans WineMS (le retrait définitif du parc reste dans WineMS). */
+export const CYCLES_FRIGO: [number, string][] = [[0, 'En service'], [1, 'Au dépôt'], [2, 'En maintenance']];
+
+/**
+ * Change le cycle de vie d'un frigo dans WineMS, puis ici. Renvoie null si tout s'est bien passé, sinon la raison.
+ * Un frigo remis « en service » redevient surveillé : ses bouteilles sorties sont retirées au relevé suivant, puis vendues.
+ */
+export async function changerCycleFrigo(frigoId: string, cycle: number): Promise<string | null> {
+  if (!winemsConfigure()) return 'L’accès à WineMS n’est pas réglé (WINEMS_API_URL, WINEMS_API_KEY).';
+  if (!CYCLES_FRIGO.some(([c]) => c === cycle)) return 'État inconnu.';
+  let r: Response;
+  try {
+    r = await fetch(`${process.env.WINEMS_API_URL!.trim().replace(/\/$/, '')}/quidvinum/frigos/${encodeURIComponent(frigoId)}/cycle`, {
+      method: 'POST', headers: { 'x-api-key': process.env.WINEMS_API_KEY!.trim(), 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ cycle }), signal: AbortSignal.timeout(15_000) });
+  } catch { return 'WineMS n’a pas répondu.'; }
+  if (r.status === 404) return 'WineMS ne connaît pas encore ce changement d’état (version de WineMS à mettre à jour), ou ce frigo a été retiré du parc.';
+  if (!r.ok) return `WineMS a refusé le changement (réponse ${r.status}).`;
+  await requete('update frigo set cycle = $2 where id = $1', [frigoId, cycle]);
+  return null;
+}
+
 /** Relit WineMS et met à jour les frigos et leurs bouteilles ; renvoie le nombre de frigos mis à jour. */
 export async function synchroniserFrigos(): Promise<number> {
   if (!winemsConfigure()) return 0;

@@ -4,6 +4,7 @@ import { envoyerRelances } from './lib/inscription/relances';
 import { envoyerRappelsInventaire } from './lib/inscription/rappel-inventaire';
 import { catalogueDepuisWineMS, synchroniserFrigos } from './lib/frigos/winems';
 import { traiterFrigos } from './lib/frigos/mouvements';
+import { releverCentiloc } from './lib/centiloc/tache';
 
 const passer = () => {
   envoyerRelances()
@@ -31,3 +32,9 @@ setInterval(catalogueWineMS, 15 * 60 * 1000);
 const bonsFrigos = () => traiterFrigos().catch((e) => console.error('[frigos] bons', (e as Error).message));
 setTimeout(bonsFrigos, 2 * 60 * 1000);
 setInterval(bonsFrigos, 10 * 60 * 1000);
+
+// Relevé direct des plaques Centiloc, toutes les minutes (internalisation des frigos, étape 1) : état des tags et des
+// plaques, journal des écarts avec WineMS. Ne touche pas aux ventes. Sans réglages CENTILOC_* : rien.
+const centiloc = () => releverCentiloc().catch((e) => console.error('[centiloc]', (e as Error).message));
+setTimeout(centiloc, 75 * 1000);
+setInterval(centiloc, 60 * 1000);

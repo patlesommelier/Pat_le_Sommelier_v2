@@ -20,7 +20,7 @@ const ecartDe = (centiloc: TagCentiloc['etat'] | null, ici: LigneControle['ici']
  * Un bloc par frigo de Quid Vinum (sa plaque : celle où Centiloc a vu le plus de ses bouteilles), puis un bloc par plaque
  * que Quid Vinum ne connaît pas et où des tags sont présents. Les tags sortis ou supprimés inconnus ici ne sont pas listés.
  */
-export function comparer(tags: TagCentiloc[], plaques: PlaqueCentiloc[], bouteilles: BouteilleQV[]): FrigoControle[] {
+export function comparer(tags: TagCentiloc[], plaques: PlaqueCentiloc[], bouteilles: BouteilleQV[], liens: Map<string, string> = new Map()): FrigoControle[] {
   const parUid = new Map(tags.map((t) => [t.uid, t]));
   const frigos = new Map<string, BouteilleQV[]>();
   for (const b of bouteilles) frigos.set(b.frigo_id, [...(frigos.get(b.frigo_id) ?? []), b]);
@@ -29,7 +29,8 @@ export function comparer(tags: TagCentiloc[], plaques: PlaqueCentiloc[], bouteil
   for (const [frigoId, siennes] of frigos) {
     const voix = new Map<string, number>();
     for (const b of siennes) { const p = parUid.get(b.id)?.plaque; if (p) voix.set(p, (voix.get(p) ?? 0) + 1); }
-    const plaqueSn = [...voix.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    // Le lien enregistré (fixé à la main, ou déduit lors d'un relevé précédent) passe avant la déduction du moment.
+    const plaqueSn = liens.get(frigoId) ?? [...voix.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     if (plaqueSn) plaquesPrises.add(plaqueSn);
     const connues = new Set(siennes.map((b) => b.id));
     const lignes: LigneControle[] = siennes.map((b) => {
