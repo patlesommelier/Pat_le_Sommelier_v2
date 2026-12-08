@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
+import { randomUUID } from 'node:crypto';
+import { ajouterCuveesManquantes, ajouterProducteurBase, relierProducteur } from '@/lib/distributeurs/rattachement';
+import { cleVin, contenanceTarif } from '@/lib/distributeurs/tarif';
 import { lvqnep } from '@/lib/lvqnep/donnees';
 
 type Retour = { ok?: string; erreur?: string };
@@ -74,4 +77,39 @@ export async function enregistrerInventaireLvqnep(f: FormData) {
   revalidatePath('/admin/super/lvqnep');
   const ok = `Inventaire enregistré : ${lignes.length} vin${lignes.length > 1 ? 's' : ''} compté${lignes.length > 1 ? 's' : ''}, ${changes.length} stock${changes.length > 1 ? 's' : ''} modifié${changes.length > 1 ? 's' : ''}.`;
   redirect(`/admin/super/lvqnep?${new URLSearchParams({ ok })}`);
+}
+
+/**
+ * Nouveau vin de LVQNEP : nom, producteur, millésime, contenance, couleur, prix et stock de départ. Son producteur est relié à
+ * celui de la base qui porte ce nom (sinon ajouté, à valider), et le vin entre dans les Vins de la base, comme depuis la fiche.
+ */
+export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  const libelle = txt(f, 'libelle')?.slice(0, 200);
+  if (!libelle) return { erreur: 'Indiquez le nom du vin (appellation, cuvée).' };
+  const achat = prix(f, 'achat'), resto = prix(f, 'resto'), pub = prix(f, 'public');
+  if (achat === undefined || resto === undefined || pub === undefined) return { erreur: 'Prix illisible : écrivez par exemple 12,50.' };
+  const millesime = txt(f, 'millesime');
+  if (millesime && !/^\d{4}$/.test(millesime)) return { erreur: 'Millésime illisible : écrivez l’année en quatre chiffres, ou laissez vide.' };
+  const couleur = txt(f, 'couleur');
+  const v = { producteur: txt(f, 'producteur')?.slice(0, 200) ?? null, libelle, millesime, contenance: contenanceTarif(txt(f, 'contenance')) };
+  const [{ ordre }] = await requete<{ ordre: number }>('select coalesce(max(ordre), 0) + 1 as ordre from distributeur_vin where distributeur_id = $1', [d.id]);
+  const r = await requete(
+    `insert into distributeur_vin (id, distributeur_id, cle, producteur_texte, libelle, millesime, contenance, couleur, ordre, prix_achat, prix_catalogue, prix_public, stock)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) on conflict (distributeur_id, cle) do nothing returning id`,
+    [randomUUID(), d.id, cleVin(v), v.producteur, v.libelle, v.millesime, v.contenance, couleur, ordre, achat, resto, pub, entier(f, 'stock') ?? 0]);
+  if (!r.length) return { erreur: 'Ce vin est déjà dans la liste (même producteur, nom, millésime et contenance).' };
+  if (v.producteur) {
+    try {
+      const [p] = await requete<{ id: string }>(`select id from producteur where lower(nom) = lower($1) and statut <> 'retire' order by statut = 'valide' desc limit 1`, [v.producteur]);
+      if (p) await relierProducteur(requete, d.id, v.producteur, p.id); else await ajouterProducteurBase(requete, d.id, v.producteur);
+      await ajouterCuveesManquantes(requete, d.id);
+    } catch (e) { console.error('[lvqnep] base', (e as Error).message); }
+  }
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath(`/admin/super/distributeurs/${d.id}`);
+  revalidatePath('/admin/super/vins');
+  return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}.` };
 }

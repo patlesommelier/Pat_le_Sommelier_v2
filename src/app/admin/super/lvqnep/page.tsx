@@ -1,7 +1,7 @@
 // Super-admin — LVQNEP, le distributeur de Pat : son stock et ses prix (achat, restaurants, particuliers).
 // Le stock ne se change que par l'inventaire, comme pour un restaurant.
 import Link from 'next/link';
-import { enregistrerPrixLvqnep } from '../lvqnep-actions';
+import { ajouterVinLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Message, Vignette } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
@@ -24,7 +24,8 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const d = await lvqnep();
   if (!d) return <><Entete titre="LVQNEP" /><Message erreur="Le distributeur LVQNEP est introuvable dans les Distributeurs." /></>;
-  const [tous, inventaires] = await Promise.all([vinsLvqnep(d.id),
+  const [tous, producteurs, inventaires] = await Promise.all([vinsLvqnep(d.id),
+    requete<{ nom: string }>(`select distinct nom from producteur where statut <> 'retire' order by nom`),
     requete<{ id: string; fait_le: string; par: string | null; vins: number; changes: number }>(
       'select id, fait_le::text, par, vins, changes from distributeur_inventaire where distributeur_id = $1 order by fait_le desc limit 5', [d.id])]);
   const q = sansAccents(sp.q?.trim() ?? '');
@@ -85,6 +86,23 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           <span><button className="btn">Enregistrer les prix</button></span>
         </FormulaireAdmin>
       )}
+      <details className="carte-bo">
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Ajouter un vin</summary>
+        <FormulaireAdmin action={ajouterVinLvqnep} className="grille" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))', gap: 12, marginTop: 12, alignItems: 'end' }}>
+          <div className="champ"><label htmlFor="n-prod">Producteur</label><input id="n-prod" name="producteur" list="producteurs-base" /></div>
+          <div className="champ"><label htmlFor="n-lib">Vin (appellation, cuvée)</label><input id="n-lib" name="libelle" required /></div>
+          <div className="champ"><label htmlFor="n-mil">Millésime</label><input id="n-mil" name="millesime" inputMode="numeric" maxLength={4} /></div>
+          <div className="champ"><label htmlFor="n-cl">Contenance</label><input id="n-cl" name="contenance" placeholder="75 cl" /></div>
+          <div className="champ"><label htmlFor="n-coul">Couleur</label><select id="n-coul" name="couleur" defaultValue="rouge">{COULEURS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+          <div className="champ"><label htmlFor="n-achat">Achat HTVA</label><input id="n-achat" name="achat" inputMode="decimal" /></div>
+          <div className="champ"><label htmlFor="n-resto">Restaurant HTVA</label><input id="n-resto" name="resto" inputMode="decimal" /></div>
+          <div className="champ"><label htmlFor="n-public">Public TVAC</label><input id="n-public" name="public" inputMode="decimal" /></div>
+          <div className="champ"><label htmlFor="n-stock">Bouteilles en stock</label><input id="n-stock" name="stock" inputMode="numeric" /></div>
+          <span><button className="btn sec">Ajouter</button></span>
+        </FormulaireAdmin>
+        <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
+        <p className="petit discret" style={{ margin: '10px 0 0' }}>Le vin est proposé aux restaurants dès qu’il a un prix restaurant. Photo, appellation et rattachement à la base se règlent dans la fiche du distributeur.</p>
+      </details>
       {inventaires.length > 0 && (
         <section className="pile" style={{ gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>Derniers inventaires</h2>
