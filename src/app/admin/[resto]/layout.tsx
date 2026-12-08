@@ -72,7 +72,7 @@ function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee
       ...(chemin === 'stocks' && cave === 'nouvelle' ? { nouveau: true } : {}),
       ...grise(MESSAGE_CARTE_A_VALIDER) }));
   // 3. Frigos connectés (WineMS, LVQNEP) : un onglet à droite de la Gestion de cave, seulement pour un restaurant qui en a.
-  const frigo: Etape[] = frigos ? [['frigos', 'Mes frigos', 'bottle'], ['bons-frigo', 'Bons de livraison et d’achat', 'camion'], ['factures-frigo', 'Factures', 'download']]
+  const frigo: Etape[] = frigos ? [['frigos', 'Mes frigos', 'bottle'], ['bons-frigo', 'Bons de consignation et d’achat', 'camion'], ['factures-frigo', 'Factures', 'download']]
     .map(([chemin, libelle, icone]) => ({ href: `${base}/${chemin}`, libelle, etat: 'fait' as const, icone, marque: 'qv' as const, groupe: 'Frigos connectés', ...grise(MESSAGE_CARTE_A_VALIDER) })) : [];
   // Paramètres du restaurant (coordonnées, stock bas, inventaire, utilisateurs) : tout en bas du menu, seul.
   const parametres: Etape = { href: `${base}/parametres`, libelle: 'Paramètres du restaurant', etat: 'fait', icone: 'reglages' };

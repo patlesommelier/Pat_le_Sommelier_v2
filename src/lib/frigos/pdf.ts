@@ -16,7 +16,7 @@ export interface DocumentFrigo {
 }
 
 const BORDEAUX = '#610420', ROUGE_QV = '#F7371C', DISCRET = '#595959', LIGNE = '#E5E5E5';
-const TITRES = { livraison: 'BON DE LIVRAISON', achat: 'BON D’ACHAT', facture: 'FACTURE' } as const;
+const TITRES = { livraison: 'BON DE CONSIGNATION', achat: 'BON D’ACHAT', facture: 'FACTURE' } as const;
 const PIEDS = {
   livraison: 'Bouteilles entrées dans votre frigo connecté, en consignation : elles ne sont facturées qu’une fois vendues.',
   achat: 'Bouteilles sorties de votre frigo connecté (vendues) : elles figureront sur la facture du mois.',
@@ -49,6 +49,8 @@ export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
   y = Math.max(bloc(marge, 'DE', doc.emetteur), bloc(marge + largeurUtile / 2 + 10, doc.type === 'facture' ? 'FACTURÉ À' : 'POUR', doc.client)) + 22;
 
   const avecPrix = doc.lignes.some((l) => l.prix != null);
+  // Bon de consignation : les bouteilles ne sont pas vendues, on indique leur valeur et non un prix.
+  const consigne = doc.type === 'livraison';
   const colTotal = droite - 8, colPrix = droite - 95, colQuantite = avecPrix ? droite - 185 : droite - 8;
   const largeurNom = colQuantite - 70 - marge;
   const entete = () => {
@@ -56,8 +58,8 @@ export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
     d.texte(marge + 8, y + 1, 'VIN', { corps: 8, gras: true, couleur: DISCRET });
     d.texte(colQuantite, y + 1, 'BOUTEILLES', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
     if (avecPrix) {
-      d.texte(colPrix, y + 1, 'PRIX HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
-      d.texte(colTotal, y + 1, 'TOTAL HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
+      d.texte(colPrix, y + 1, consigne ? 'VALEUR HTVA' : 'PRIX HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
+      d.texte(colTotal, y + 1, consigne ? 'VALEUR TOTALE' : 'TOTAL HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
     }
     y += 22;
   };
@@ -82,7 +84,7 @@ export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
     y += 6;
   }
   d.texte(avecPrix ? colQuantite : colTotal, y + 6, `${bouteilles} bouteille${bouteilles > 1 ? 's' : ''}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
-  if (avecPrix) d.texte(colTotal, y + 6, `Total HTVA : ${euros(ht)}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
+  if (avecPrix) d.texte(colTotal, y + 6, `${consigne ? 'Valeur totale HTVA' : 'Total HTVA'} : ${euros(ht)}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
   y += 24;
   if (doc.type === 'facture' && doc.tauxTva != null) {
     const tva = Math.round(ht * doc.tauxTva) / 100;
