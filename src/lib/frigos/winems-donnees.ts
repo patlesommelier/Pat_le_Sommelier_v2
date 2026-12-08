@@ -26,6 +26,10 @@ export async function lireFrigosWineMS(url: string, cle: string, lire: typeof fe
   return d.clients.map((c) => ({ ...c, frigos: (c.frigos ?? []).map((f) => ({ ...f, bouteilles: f.bouteilles ?? [] })) }));
 }
 
-/** Nom comparable d'un vin (catalogue LVQNEP / WineMS) : sans accents, ponctuation ni lettres doublées (« Mascallese » = « Mascalese »). */
+/**
+ * Nom comparable d'un vin (catalogue LVQNEP / WineMS) : sans accents, ponctuation, lettres doublées (« Mascallese » = « Mascalese »)
+ * ni petits mots (« Rasteau Les Marnes Bleues » = « Rasteau Marnes bleues »).
+ */
 export const nomCommun = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/[^a-z0-9]+/g, '').replace(/(.)\1+/g, '$1');
+  .replace(/[^a-z0-9]+/g, ' ').split(' ').filter((mot) => mot && !['le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'di', 'del', 'della', 'il', 'el'].includes(mot)).join('')
+  .replace(/(.)\1+/g, '$1');
