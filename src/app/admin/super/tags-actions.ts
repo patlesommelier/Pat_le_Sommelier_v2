@@ -11,6 +11,7 @@ import { COOKIE_APPAIRAGE, lireSeance } from '@/lib/centiloc/seance';
 import { poserLienTag, reglagesCentiloc } from '@/lib/centiloc/client';
 import { cheminTag, lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { adresseSite } from '@/lib/comptes/comptes';
+import { creerAcces, retirerAcces } from '@/lib/app-iphone/acces';
 
 const MESSAGES = {
   invalide: 'Identifiant illisible : un UID se compose de 8 à 32 chiffres et lettres de A à F.',
@@ -83,4 +84,22 @@ export async function lierTousLesTags(): Promise<Retour> {
   revalidatePath('/admin/tags');
   revalidatePath('/admin/super/centiloc');
   return { ok: poses ? `${poses} tag(s) mènent maintenant à Quid Vinum.` : 'Tous les tags connus mènent déjà à Quid Vinum.' };
+}
+
+/** Cookie qui porte, deux minutes, le code d'accès qui vient d'être créé : il n'est montré qu'une fois. */
+const COOKIE_CODE_APP = 'qv_code_app';
+
+/** Crée un code d'accès pour l'app iPhone. Il s'affiche une seule fois, juste après. */
+export async function creerAccesApp(f: FormData): Promise<Retour> {
+  const u = await exigerAdmin();
+  const code = await creerAcces(requete, String(f.get('nom') ?? ''), u.email);
+  (await cookies()).set(COOKIE_CODE_APP, code, { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/admin/tags', maxAge: 120 });
+  revalidatePath('/admin/tags');
+}
+
+export async function retirerAccesApp(id: number): Promise<Retour> {
+  await exigerAdmin();
+  await retirerAcces(requete, id);
+  revalidatePath('/admin/tags');
+  return { ok: 'Accès retiré : cette app ne peut plus se relier.' };
 }

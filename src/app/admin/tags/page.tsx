@@ -8,7 +8,10 @@ import { nomVin, tagsDeLaSeance, vinsDuFrigo } from '@/lib/centiloc/appairage';
 import { lireSeance } from '@/lib/centiloc/seance';
 import { lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { centilocConfigure } from '@/lib/centiloc/client';
-import { associerSaisie, commencerSeance, lierTousLesTags, retirerAssociation, terminerSeance } from '../super/tags-actions';
+import { cookies } from 'next/headers';
+import { listerAcces } from '@/lib/app-iphone/acces';
+import { adresseSite } from '@/lib/comptes/comptes';
+import { associerSaisie, commencerSeance, creerAccesApp, lierTousLesTags, retirerAccesApp, retirerAssociation, terminerSeance } from '../super/tags-actions';
 import { Scanner } from './Scanner';
 import { ChoixVin } from './ChoixVin';
 
@@ -26,6 +29,8 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
   const vin = seance ? vins.find((v) => v.lignes.some((l) => l.id === seance.vin)) : undefined;
   const associes = seance && vin ? await tagsDeLaSeance(requete, u.email, seance.depuis) : [];
   const tagScanne = (await searchParams).tag;
+  // App iPhone : ses accès, et le code qui vient d'être créé (montré une seule fois, deux minutes).
+  const [acces, codeNeuf, adresse] = [await listerAcces(requete), (await cookies()).get('qv_code_app')?.value ?? null, await adresseSite('/admin')];
   return (
     <div className="bo" style={{ justifyContent: 'center' }}>
     <main className="bo-main" style={{ flex: '0 1 600px', padding: '20px 16px 48px', gap: 16 }}>
@@ -80,6 +85,25 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
         {centilocConfigure()
           ? <FormulaireAdmin action={lierTousLesTags}><button className="btn fantome petit">Lier à Quid Vinum tous les tags connus de Centiloc</button></FormulaireAdmin>
           : <span className="petit" style={{ color: '#B3261E' }}>L’accès à Centiloc n’est pas réglé.</span>}
+      </section>
+      <section className="carte-bo pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0 }}>App iPhone</h2>
+        <p className="petit" style={{ margin: 0 }}>L’app de scan se relie à Quid Vinum avec un code d’accès. Créez-en un, puis collez-le dans l’app (écran Scan, « Quid Vinum »). Adresse à indiquer dans l’app : <b>{adresse}</b></p>
+        {codeNeuf && (
+          <div style={{ padding: '12px 14px', borderRadius: 10, background: '#E0F0FB', color: '#0B5C8A' }}>
+            <b>Code à coller dans l’app, affiché cette seule fois :</b>
+            <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15, wordBreak: 'break-all', userSelect: 'all', margin: '6px 0' }}>{codeNeuf}</div>
+            <span className="petit">Il disparaît de cette page dans deux minutes. Perdu : retirez l’accès et créez-en un autre.</span>
+          </div>)}
+        {acces.map((a) => (
+          <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', borderTop: '1px solid var(--separation)', paddingTop: 8 }}>
+            <span><b>{a.nom}</b><br /><span className="petit discret">créé le {new Date(a.cree_le).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })} · {a.utilise_le ? `utilisé le ${new Date(a.utilise_le).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` : 'jamais utilisé'}</span></span>
+            <FormulaireAdmin action={retirerAccesApp.bind(null, a.id)}><button className="btn fantome petit">Retirer</button></FormulaireAdmin>
+          </div>))}
+        <FormulaireAdmin action={creerAccesApp} className="ligne-actions" style={{ alignItems: 'center' }}>
+          <input name="nom" placeholder="Nom de l’appareil (iPhone de Pat)" aria-label="Nom de l’appareil" maxLength={80} style={{ fontSize: 16, flex: '1 1 180px' }} />
+          <button className="btn fantome petit">Créer un code</button>
+        </FormulaireAdmin>
       </section>
     </main>
     </div>
