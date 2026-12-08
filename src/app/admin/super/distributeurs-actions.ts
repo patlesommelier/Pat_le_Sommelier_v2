@@ -371,6 +371,7 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
   for (const l of lignes) if (f.has(`winems_${l.id}`)) choix.set(l.id, (txt(f, `winems_${l.id}`) ?? '').trim() || null);
   // Un vin WineMS choisi sur une nouvelle ligne la quitte l'ancienne : le choix qui vient de changer l'emporte.
   const fusions = new Map<string, string>(); // vin gardé → doublon fondu dedans
+  const autres = new Map<string, string>(); // doublon → son numéro WineMS, à retenir sur le vin gardé qui a déjà le sien
   for (const l of lignes) {
     const w = choix.get(l.id);
     if (!w || w === l.winems_vin_id) continue;
@@ -385,7 +386,10 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
   for (const k of lignes) {
     const garde = txt(f, `fondre_${k.id}`);
     if (!garde || garde === k.id || !k.winems_vin_id || !lignes.some((l) => l.id === garde) || [...fusions.values()].includes(k.id)) continue;
-    choix.set(garde, k.winems_vin_id);
+    // Le vin gardé a déjà son vin WineMS (WineMS porte deux fiches du même vin) : il le garde, et retient le numéro du doublon
+    // à côté. Sans cela, l'un des deux numéros se retrouvait sans ligne et son doublon revenait à la synchronisation suivante.
+    const dejaLie = choix.has(garde) ? choix.get(garde) : lignes.find((l) => l.id === garde)?.winems_vin_id;
+    if (dejaLie && dejaLie !== k.winems_vin_id) autres.set(k.id, k.winems_vin_id); else choix.set(garde, k.winems_vin_id);
     choix.set(k.id, null);
     fusions.set(garde, k.id);
   }
@@ -407,6 +411,9 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
     await requete(`update distributeur_vin g set frigo = g.frigo or d.frigo, millesimes_frigo = array(select distinct m from unnest(g.millesimes_frigo || d.millesimes_frigo) as m order by m)
                      from distributeur_vin d where g.id = $1 and d.id = $2`, [garde, doublon]);
     await requete('update commande_ligne set distributeur_vin_id = $1 where distributeur_vin_id = $2', [garde, doublon]);
+    await requete(`update distributeur_vin g set winems_vins_lies = array(select distinct n from unnest(g.winems_vins_lies || d.winems_vins_lies || $3::text[]) as n
+                                                                            where n is distinct from g.winems_vin_id order by n)
+                     from distributeur_vin d where g.id = $1 and d.id = $2`, [garde, doublon, autres.has(doublon) ? [autres.get(doublon)] : []]);
     await requete('delete from vin_carte where distributeur_vin_id = $1 and frigo', [doublon]);
     await requete('delete from distributeur_vin where id = $1', [doublon]);
   }

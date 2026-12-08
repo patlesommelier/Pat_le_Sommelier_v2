@@ -4,7 +4,7 @@ import 'server-only';
 // l'état de ses frigos et les bouteilles présentes. Sans configuration, rien ne se passe.
 import { requete } from '../db';
 import { randomUUID } from 'node:crypto';
-import { lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
+import { ligneDuVinWineMS, lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
 import { ajouterVinCommande } from '../admin/distributeur-vin';
 import { adressePour } from '../domaines';
 import { enregistrerVentes } from './mouvements';
@@ -122,10 +122,10 @@ export async function synchroniserFrigos(): Promise<number> {
 /** Couleur d'un vin WineMS (red, white…) en couleur de Quid Vinum. */
 const COULEURS_WINEMS: Record<string, string> = { red: 'rouge', rouge: 'rouge', white: 'blanc', blanc: 'blanc', rose: 'rose', rosé: 'rose', sparkling: 'bulles', bulles: 'bulles', sweet: 'doux', doux: 'doux', orange: 'orange' };
 
-type LigneCatalogue = { id: string; libelle: string; winems_vin_id: string | null; producteur_texte: string | null; actif: boolean };
+type LigneCatalogue = { id: string; libelle: string; winems_vin_id: string | null; winems_vins_lies: string[]; producteur_texte: string | null; actif: boolean };
 const lireCatalogue = (distributeur: string) => requete<LigneCatalogue>(
   // Lignes proposées, et celles ajoutées depuis WineMS qui attendent d'être validées (pas encore proposées).
-  'select id, libelle, winems_vin_id, producteur_texte, actif from distributeur_vin where distributeur_id = $1 and (actif or winems_vin_id is not null)', [distributeur]);
+  'select id, libelle, winems_vin_id, winems_vins_lies, producteur_texte, actif from distributeur_vin where distributeur_id = $1 and (actif or winems_vin_id is not null)', [distributeur]);
 const lvqnep = async () => (await requete<{ id: string; nom: string }>(`select id, nom from distributeur where lower(nom) like '%lvqnep%' order by cree_le limit 1`))[0];
 
 /**
@@ -137,14 +137,16 @@ const lvqnep = async () => (await requete<{ id: string; nom: string }>(`select i
 async function ligneDuCatalogue(distributeur: string, catalogue: LigneCatalogue[], vin: { winems_vin_id: string | null; nom: string;
   producteur: string | null; appellation: string | null; couleur: string | null; millesime?: number | null; image: string | null }, actif: boolean): Promise<LigneCatalogue | undefined> {
   const w = vin.winems_vin_id;
-  let ligne = w ? catalogue.find((c) => c.winems_vin_id === w) : undefined;
-  if (!ligne) {
-    ligne = catalogue.find((c) => c.actif && !c.winems_vin_id && nomCommun(c.libelle) === nomCommun(vin.nom));
-    if (ligne && w) {
-      await requete(`update distributeur_vin set winems_vin_id = $2, producteur_texte = coalesce(nullif(producteur_texte, ''), $3)
-                      where id = $1 and winems_vin_id is null`, [ligne.id, w, vin.producteur]);
-      ligne.winems_vin_id = w;
-    }
+  const trouve = ligneDuVinWineMS(catalogue, w, vin.nom);
+  let ligne = trouve?.ligne;
+  if (ligne && w && trouve?.lien === 'principal') {
+    await requete(`update distributeur_vin set winems_vin_id = $2, producteur_texte = coalesce(nullif(producteur_texte, ''), $3)
+                    where id = $1 and winems_vin_id is null`, [ligne.id, w, vin.producteur]);
+    ligne.winems_vin_id = w;
+  } else if (ligne && w && trouve?.lien === 'autre') {
+    // Le même vin sous un autre numéro WineMS : gardé sur la ligne, pas de doublon.
+    await requete('update distributeur_vin set winems_vins_lies = array_append(winems_vins_lies, $2) where id = $1 and not ($2 = any(winems_vins_lies))', [ligne.id, w]);
+    ligne.winems_vins_lies = [...ligne.winems_vins_lies, w];
   }
   if (ligne || !w) return ligne;
   const couleur = COULEURS_WINEMS[(vin.couleur ?? '').toLowerCase()] ?? null;
@@ -156,7 +158,7 @@ async function ligneDuCatalogue(distributeur: string, catalogue: LigneCatalogue[
       vin.image && /^https:\/\//i.test(vin.image) ? vin.image : null, actif]);
   const [x] = await requete<{ id: string }>('select id from distributeur_vin where distributeur_id = $1 and cle = $2', [distributeur, `frigo|winems|${w}`]);
   if (!x) return undefined;
-  ligne = { id: x.id, libelle: vin.nom, winems_vin_id: w, producteur_texte: vin.producteur, actif };
+  ligne = { id: x.id, libelle: vin.nom, winems_vin_id: w, winems_vins_lies: [], producteur_texte: vin.producteur, actif };
   catalogue.push(ligne);
   return ligne;
 }
