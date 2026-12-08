@@ -269,6 +269,12 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
               where fb.restaurant_id = $1 group by 1) x
       where v.restaurant_id = $1 and v.frigo and v.distributeur_vin_id = x.distributeur_vin_id
         and v.etiquette_url is distinct from x.url and v.etiquette_source is distinct from 'restaurant' and x.url ~* '^https://'`, [resto]);
+  // Vin du frigo de la carte sans rubrique (sa fiche de la base n'était pas encore reliée à son arrivée) : la région de son
+  // appellation, comme les autres vins. Sans cela il reste seul en tête de sa couleur, à l'écart des vins de la même région.
+  await requete(
+    `update vin_carte v set section = coalesce(t.sous_region, t.region)
+       from vin_carte w left join cuvee c on c.id = w.cuvee_id join terroir t on t.id = coalesce(w.appellation_id, c.appellation_id)
+      where w.id = v.id and v.restaurant_id = $1 and v.frigo and coalesce(v.section, '') = '' and coalesce(t.sous_region, t.region) is not null`, [resto]);
   // Vins du frigo de la carte encore sans prix : ceux convenus dans la fiche LVQNEP (vente, achat), réglés depuis.
   await requete(`update vin_carte v set prix = coalesce(v.prix, px.prix_vente), prix_achat = coalesce(v.prix_achat, px.prix)
                    from distributeur_vin_prix_restaurant px
