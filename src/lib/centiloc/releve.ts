@@ -37,8 +37,9 @@ export async function enregistrerReleve(q: Base, tags: TagCentiloc[], plaques: P
            on conflict (sn) do update set etat = excluded.etat, derniere_connexion = excluded.derniere_connexion, derniere_deconnexion = excluded.derniere_deconnexion,
              dernier_evenement = excluded.dernier_evenement, derniere_erreur = excluded.derniere_erreur, lu_le = now()`, [JSON.stringify(plaques)]);
   // 3. Le lien tag–vin, repris de WineMS pour les tags qu'il connaît (jamais effacé s'il ne les envoie plus).
+  //    Un tag associé à la main dans Quid Vinum garde son vin.
   await q(`update centiloc_tag t set distributeur_vin_id = fb.distributeur_vin_id, millesime = fb.millesime
-             from frigo_bouteille fb where fb.id = t.uid and fb.distributeur_vin_id is not null
+             from frigo_bouteille fb where fb.id = t.uid and fb.distributeur_vin_id is not null and t.appaire_le is null
               and (t.distributeur_vin_id is distinct from fb.distributeur_vin_id or t.millesime is distinct from fb.millesime)`);
   // 4. Le lien plaque–frigo : déduit des tags communs, sauf s'il a été fixé à la main.
   const bouteilles = await q<BouteilleQV>(BOUTEILLES_SQL);

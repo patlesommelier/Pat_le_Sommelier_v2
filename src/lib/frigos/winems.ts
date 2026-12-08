@@ -38,8 +38,11 @@ export const CYCLES_FRIGO: [number, string][] = [[0, 'En service'], [1, 'Au dép
  * Un frigo remis « en service » redevient surveillé : ses bouteilles sorties sont retirées au relevé suivant, puis vendues.
  */
 export async function changerCycleFrigo(frigoId: string, cycle: number): Promise<string | null> {
-  if (!winemsConfigure()) return 'L’accès à WineMS n’est pas réglé (WINEMS_API_URL, WINEMS_API_KEY).';
   if (!CYCLES_FRIGO.some(([c]) => c === cycle)) return 'État inconnu.';
+  // Frigo passé à Quid Vinum : son état se règle ici, WineMS n'est plus consulté.
+  const [f] = await requete<{ source: string }>('select source from frigo where id = $1', [frigoId]);
+  if (f?.source === 'quidvinum') { await requete('update frigo set cycle = $2 where id = $1', [frigoId, cycle]); return null; }
+  if (!winemsConfigure()) return 'L’accès à WineMS n’est pas réglé (WINEMS_API_URL, WINEMS_API_KEY).';
   let r: Response;
   try {
     r = await fetch(`${process.env.WINEMS_API_URL!.trim().replace(/\/$/, '')}/quidvinum/frigos/${encodeURIComponent(frigoId)}/cycle`, {
@@ -65,9 +68,12 @@ export async function synchroniserFrigos(): Promise<number> {
     const qr = adresseQr(String(client.id));
     if (qr) await poserRedirectionQr(String(client.id), qr);
     const vus: string[] = [];
+    // Frigos passés à Quid Vinum (bascule faite) : WineMS n'y écrit plus rien, le relevé Centiloc s'en charge.
+    const aQuidVinum = new Set((await requete<{ id: string }>(`select id from frigo where restaurant_id = $1 and source = 'quidvinum'`, [r.id])).map((x) => x.id));
     for (const f of client.frigos) {
       const id = String(f.id);
       vus.push(id);
+      if (aQuidVinum.has(id)) continue;
       await requete(
         `insert into frigo (id, restaurant_id, nom, emplacement, capacite, statut, statut_depuis, temperature, temperature_le, cycle, synchro_le)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
@@ -99,7 +105,7 @@ export async function synchroniserFrigos(): Promise<number> {
       n++;
     }
     // Frigos qui ne sont plus chez ce client (retirés, réaffectés) : effacés, avec leurs bouteilles.
-    await requete('delete from frigo where restaurant_id = $1 and not (id = any($2))', [r.id, vus]);
+    await requete(`delete from frigo where restaurant_id = $1 and source = 'winems' and not (id = any($2))`, [r.id, vus]);
     // Liens avec la base d'abord (prix du restaurant), puis les bouteilles sorties depuis plus de 15 minutes : vendues.
     await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos] cave', r.id, (e as Error).message));
     await enregistrerVentes(r.id).catch((e) => console.error('[frigos] ventes', r.id, (e as Error).message));
@@ -193,7 +199,9 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
   const catalogue = await lireCatalogue(d.id);
   const bouteilles = await requete<{ id: string; winems_vin_id: string | null; nom: string; producteur: string | null; appellation: string | null;
     couleur: string | null; millesime: number | null; image_url: string | null }>(
-    'select id, winems_vin_id, nom, producteur, appellation, couleur, millesime, image_url from frigo_bouteille where restaurant_id = $1', [resto]);
+    // Seulement les bouteilles reçues de WineMS : celles d'un frigo passé à Quid Vinum portent déjà le vin associé à leur tag.
+    `select fb.id, fb.winems_vin_id, fb.nom, fb.producteur, fb.appellation, fb.couleur, fb.millesime, fb.image_url from frigo_bouteille fb
+       left join frigo f on f.id = fb.frigo_id where fb.restaurant_id = $1 and coalesce(f.source, 'winems') = 'winems'`, [resto]);
   for (const b of bouteilles) {
     const ligne = await ligneDuCatalogue(d.id, catalogue, { ...b, image: b.image_url }, true);
     await requete('update frigo_bouteille set distributeur_vin_id = $2 where id = $1', [b.id, ligne?.id ?? null]);

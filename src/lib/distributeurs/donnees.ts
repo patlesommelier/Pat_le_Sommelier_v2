@@ -29,6 +29,8 @@ export interface VinDistributeur {
   cuvee_id: string | null; cuvee_nom: string | null; cuvee_statut: string | null;
   /** Vin du frigo connecté (LVQNEP) : identifiant du vin dans WineMS. */
   winems_vin_id: string | null;
+  /** Peut aller dans le frigo connecté : proposé dans « Tags et bouteilles » pour y associer des tags. */
+  frigo: boolean;
   reference: string | null; prix_catalogue: number | null; etiquette_url: string | null;
 }
 
@@ -70,7 +72,7 @@ export async function getVinsDistributeur(id: string) {
   return requete<VinDistributeur>(
     `select v.id, v.section, v.producteur_texte, v.libelle, v.millesime, v.contenance, v.couleur, v.certification, v.prix_qv, v.prix_restaurant,
             v.epuise, v.maximum, v.producteur_id, p.nom as producteur_nom, v.producteur_manuel, v.actif,
-            v.cuvee_id, c.nom as cuvee_nom, c.statut::text as cuvee_statut, v.reference, v.prix_catalogue, coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.winems_vin_id
+            v.cuvee_id, c.nom as cuvee_nom, c.statut::text as cuvee_statut, v.reference, v.prix_catalogue, coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.winems_vin_id, v.frigo
        from distributeur_vin v left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id
       where v.distributeur_id = $1 order by v.actif desc, v.ordre, v.libelle`, [id]);
 }
