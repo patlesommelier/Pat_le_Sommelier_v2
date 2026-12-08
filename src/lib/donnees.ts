@@ -45,7 +45,8 @@ const SELECT_VIN = `
          v.prix::float as prix, v.prix_verre::float as prix_verre, v.cepages, v.profil_degustation,
          v.descriptif, v.vin_texte, v.appellation_texte, v.nom_vin,
          -- Texte montré au client : celui du restaurant, sinon la présentation de la base, sinon celle écrite par Pat
-         coalesce(v.presentation_carte_perso, v.presentation, v.presentation_carte) as presentation, v.resume_court, v.etiquette_url,
+         -- (vin du frigo : son texte long, avec le millésime, passe avant celui de la base)
+         coalesce(v.presentation_carte_perso, case when v.frigo and v.presentation_frigo_pour is not null then v.presentation_carte end, v.presentation, v.presentation_carte) as presentation, v.resume_court, v.etiquette_url,
          -- Logo du distributeur : montré si l'étiquette manque, ne se charge pas ou est vide
          ${SQL_LOGO_DISTRIBUTEUR('v')} as logo_distributeur,
          -- notes de la base de Pat : celle du vin, sinon celle du producteur ; celle du terroir
