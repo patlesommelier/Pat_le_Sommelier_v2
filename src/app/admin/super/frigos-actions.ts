@@ -8,6 +8,7 @@ import { changerCycleFrigo, CYCLES_FRIGO } from '@/lib/frigos/winems';
 import { poserLienTag, reglagesCentiloc } from '@/lib/centiloc/client';
 import { cheminTag, lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { adresseSite } from '@/lib/comptes/comptes';
+import { obstaclesBascule } from '@/lib/frigos/source-quidvinum';
 
 export async function changerEtatFrigo(frigoId: string, f: FormData): Promise<Retour> {
   await exigerAdmin();
@@ -51,4 +52,26 @@ export async function remettreLienTag(uid: string): Promise<Retour> {
   await requete('update centiloc_tag set lien = nullif(lien_precedent, \'\'), lien_precedent = null where uid = $1', [uid]);
   revalidatePath('/admin/super/centiloc');
   return { ok: 'Ancien lien remis.' };
+}
+
+/**
+ * Bascule d'un frigo : ses bouteilles, ses ventes et sa facturation suivent le relevé Centiloc et les tags associés dans
+ * Quid Vinum, au lieu de WineMS. Refusée tant qu'une bouteille présente serait perdue de vue (elle serait vendue à tort).
+ * Le retour à WineMS est toujours possible.
+ */
+export async function changerSourceFrigo(frigoId: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const source = String(f.get('source') ?? '');
+  if (source !== 'winems' && source !== 'quidvinum') return { erreur: 'Source inconnue.' };
+  const [frigo] = await requete<{ restaurant_id: string; source: string }>('select restaurant_id, source from frigo where id = $1', [frigoId]);
+  if (!frigo) return { erreur: 'Frigo introuvable.' };
+  if (frigo.source === source) return { ok: 'Rien à changer.' };
+  if (source === 'quidvinum') {
+    const obstacles = await obstaclesBascule(requete, frigoId);
+    if (obstacles.length) return { erreur: `Bascule refusée. ${obstacles.join(' ')}` };
+  }
+  await requete('update frigo set source = $2 where id = $1', [frigoId, source]);
+  revalidatePath('/admin/super/centiloc');
+  revalidatePath(`/admin/${frigo.restaurant_id}/frigos`);
+  return { ok: source === 'quidvinum' ? 'Ce frigo est maintenant suivi et facturé par Quid Vinum.' : 'Ce frigo est de nouveau suivi par WineMS.' };
 }

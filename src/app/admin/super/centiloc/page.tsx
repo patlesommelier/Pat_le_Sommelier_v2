@@ -9,7 +9,7 @@ import type { Ecart } from '@/lib/centiloc/controle';
 import { lireControle } from '@/lib/centiloc/releve';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { CYCLES_FRIGO, winemsConfigure } from '@/lib/frigos/winems';
-import { changerEtatFrigo, lierTagAQuidVinum, remettreLienTag } from '../frigos-actions';
+import { changerEtatFrigo, changerSourceFrigo, lierTagAQuidVinum, remettreLienTag } from '../frigos-actions';
 import { lienVersQuidVinum } from '@/lib/centiloc/lien';
 
 export const dynamic = 'force-dynamic';
@@ -43,8 +43,8 @@ export default async function ControleCentiloc() {
     return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>{releve?.erreur ? 'Centiloc n’a pas pu être lu.' : 'Le premier relevé n’a pas encore eu lieu.'}</b></p>
       <p className="petit" style={{ margin: 0 }}>{releve?.erreur ?? 'Il a lieu dans les deux minutes qui suivent un déploiement. Rechargez la page.'}</p></section></>);
   }
-  const frigos = await requete<{ id: string; nom: string; restaurant: string; cycle: number | null; presentes: number }>(
-    `select f.id, f.nom, r.nom as restaurant, f.cycle, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
+  const frigos = await requete<{ id: string; nom: string; restaurant: string; cycle: number | null; presentes: number; source: string }>(
+    `select f.id, f.nom, r.nom as restaurant, f.cycle, f.source, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
        from frigo f join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom`);
   const ecarts = blocs.reduce((n, b) => n + b.ecarts, 0);
   const ouverts = journal.filter((e) => !e.fin);
@@ -62,10 +62,10 @@ export default async function ControleCentiloc() {
       {frigos.length > 0 && (
         <section className="carte-bo pile" style={{ gap: 8 }}>
           <h2 style={{ margin: 0 }}>État des frigos</h2>
-          <p className="petit" style={{ margin: 0 }}>L’état est enregistré dans WineMS. Seul un frigo « en service » est surveillé. <b>Remis en service, un frigo voit ses bouteilles sorties retirées au relevé suivant, puis comptées comme vendues après 15 minutes.</b></p>
+          <p className="petit" style={{ margin: 0 }}>L’état est enregistré dans WineMS (ou ici, pour un frigo suivi par Quid Vinum). Seul un frigo « en service » est surveillé. <b>Remis en service, un frigo voit ses bouteilles sorties retirées au relevé suivant, puis comptées comme vendues après 15 minutes.</b></p>
           {!winemsConfigure() && <p className="petit" style={{ margin: 0, color: '#B3261E' }}>L’accès à WineMS n’est pas réglé : l’état ne peut pas être changé d’ici.</p>}
           <div className="tableau"><table>
-            <thead><tr><th>Restaurant</th><th>Frigo</th><th>Bouteilles présentes</th><th>État</th></tr></thead>
+            <thead><tr><th>Restaurant</th><th>Frigo</th><th>Bouteilles présentes</th><th>État</th><th>Suivi et ventes</th></tr></thead>
             <tbody>{frigos.map((f) => (
               <tr key={f.id}>
                 <td>{f.restaurant}</td><td>{f.nom}</td><td>{f.presentes}</td>
@@ -78,8 +78,18 @@ export default async function ControleCentiloc() {
                     <button className="btn fantome petit">Enregistrer</button>
                   </FormulaireAdmin>
                 </td>
+                <td>
+                  <FormulaireAdmin action={changerSourceFrigo.bind(null, f.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                    <select name="source" defaultValue={f.source} aria-label={`Suivi et ventes du frigo ${f.nom}`}>
+                      <option value="winems">WineMS</option>
+                      <option value="quidvinum">Quid Vinum</option>
+                    </select>
+                    <button className="btn fantome petit">Enregistrer</button>
+                  </FormulaireAdmin>
+                </td>
               </tr>))}</tbody>
           </table></div>
+          <p className="petit" style={{ margin: 0 }}><b>Suivi et ventes :</b> avec « Quid Vinum », les bouteilles du frigo viennent du relevé Centiloc et des tags associés ici, et WineMS n’est plus lu pour ce frigo. Le passage est refusé tant qu’une bouteille présente n’est pas vue par Centiloc avec un vin associé. On peut revenir à WineMS.</p>
         </section>)}
       {!blocs.length && <p className="discret">Aucun frigo relié et aucun tag présent chez Centiloc.</p>}
       {blocs.map((b) => {
@@ -96,7 +106,7 @@ export default async function ControleCentiloc() {
               {b.frigoId && <> · dans WineMS : <b>{b.cycle == null ? 'cycle inconnu' : CYCLE[b.cycle] ?? `cycle ${b.cycle}`}</b></>}
             </p>
             {b.frigoId && b.cycle != null && b.cycle !== 0 && (
-              <p className="petit" style={{ margin: 0, color: '#B3261E' }}>Ce frigo n’est pas « en service » dans WineMS : Quid Vinum ne retire aucune bouteille sortie tant que ce statut n’est pas corrigé.</p>)}
+              <p className="petit" style={{ margin: 0, color: '#B3261E' }}>Ce frigo n’est pas « en service » : Quid Vinum ne retire aucune bouteille sortie tant que ce statut n’est pas corrigé.</p>)}
             <div className="tableau"><table>
               <thead><tr><th>Vin</th><th>Lien au scan</th><th>Tag</th><th>Centiloc</th><th>Dernier mouvement</th><th>Quid Vinum</th><th>Écart</th></tr></thead>
               <tbody>{b.lignes.map((l) => (
