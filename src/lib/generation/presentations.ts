@@ -9,6 +9,9 @@ import { MOTS_INTERDITS as INTERDITS_ACCORDS } from './controle';
 
 export const LONGUEUR_MIN = 230; // caractères : 3 lignes en A4
 export const LONGUEUR_MAX = 380; // caractères : 4 lignes en A4
+/** Vins du frigo (vins d'exception) : un texte plus long, avec un mot sur le millésime. */
+export const LONGUEUR_MIN_FRIGO = 520;
+export const LONGUEUR_MAX_FRIGO = 900;
 
 const sansAccents = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’]/g, ' ');
 
@@ -36,26 +39,37 @@ const ficheVin = (v: VinPresentation) => ({
 /** Vin sans descriptif ni commentaire dans la base de Pat : sa présentation s'appuie sur une recherche web. */
 export const aChercher = (v: VinPresentation) => !v.descriptif?.trim() && !v.commentaires?.trim();
 
-export function construirePrompt(vins: VinPresentation[], nomRestaurant: string, dejaEcrits: string[] = []) {
-  return `Tu es Pat le sommelier. Rédige la présentation de chaque vin pour la carte des vins imprimée du restaurant ${nomRestaurant}.
-
-Pour chaque vin, 3 phrases en français, de 40 à 60 mots, entre ${LONGUEUR_MIN} et ${LONGUEUR_MAX} caractères :
+export function construirePrompt(vins: VinPresentation[], nomRestaurant: string, dejaEcrits: string[] = [], frigo = false) {
+  const plan = frigo
+    ? `Ce sont les vins d'exception du restaurant : chacun mérite un texte plus développé.
+Pour chaque vin, 5 à 7 phrases en français, de 90 à 140 mots, entre ${LONGUEUR_MIN_FRIGO} et ${LONGUEUR_MAX_FRIGO} caractères :
+1. le lieu et le vigneron (terroir, sol, altitude, histoire du domaine) ;
+2. le style du vin, expliqué par sa cause (pourquoi il est frais, souple, tendu), avec ses arômes ;
+3. le millésime indiqué dans « millesime » : le caractère de cette année dans la région (météo, maturité, style des vins) et où en
+   est le vin aujourd'hui (à boire, à carafer, encore sur la réserve). Cherche ce millésime avec web_search (consortium ou
+   interprofession de l'appellation, producteur, critiques reconnus) et n'écris que ce que tu y lis. Si « millesime » est vide, ou
+   si tu ne trouves rien de fiable sur cette année, ne dis rien du millésime plutôt que d'inventer ;
+4. ce avec quoi il brille à table :`
+    : `Pour chaque vin, 3 phrases en français, de 40 à 60 mots, entre ${LONGUEUR_MIN} et ${LONGUEUR_MAX} caractères :
 1. le lieu ou le vigneron (terroir, sol, altitude, histoire du domaine) ;
 2. le style du vin, expliqué par sa cause (pourquoi il est frais, souple, tendu), avec ses arômes ;
-3. ce avec quoi il brille à table : cite un ou deux plats du restaurant pris dans « plats_du_restaurant » (sous un nom simple,
+3. ce avec quoi il brille à table :`;
+  return `Tu es Pat le sommelier. Rédige la présentation de chaque vin pour la carte des vins ${frigo ? '' : 'imprimée '}du restaurant ${nomRestaurant}.
+
+${plan} cite un ou deux plats du restaurant pris dans « plats_du_restaurant » (sous un nom simple,
    « le bar rôti », « les ris de veau ») ; si ce champ est vide, une association précise et propre à ce vin.
 Règles :
 - la phrase de table ne se répète jamais d'un vin à l'autre : jamais la même liste générique (« poissons, crustacés et fromages
   de chèvre », « poissons, fruits de mer et fromages de chèvre »…), jamais les mêmes plats pour deux vins quand d'autres sont possibles ;
 - varie aussi la construction des phrases : pas toujours « signe ce… », « À table, il… », « Il s'invite… » ;
-- appuie-toi uniquement sur les champs fournis (descriptif, commentaires, cépages) ; n'invente aucun fait,
+- appuie-toi uniquement sur les champs fournis (descriptif, commentaires, cépages)${frigo ? ' et sur ce que tu lis en cherchant le millésime' : ''} ; n'invente aucun fait,
   aucune date, aucun classement officiel absent des données ; si un champ manque, reste général ;
 - pour un vin marqué « a_chercher_sur_le_web » (rien dans la base de Pat), cherche d'abord sa fiche avec web_search,
   de préférence sur le site du producteur, puis chez un caviste ou un importateur ; appuie-toi sur ce que tu y lis
   (terroir, vinification, cépages), sans rien inventer ; si tu ne trouves rien de fiable, reste général ;
 - reformule le descriptif dans la voix de Pat, ne le recopie jamais mot pour mot ;
 - toujours positif : dis ce que le vin a de beau, jamais ce qui lui manque ;
-- aucune note, aucun classement de Pat, aucun score, aucune comparaison de prix ;
+- aucune note, aucun classement de Pat, aucun score${frigo ? ' (pas de note de millésime non plus)' : ''}, aucune comparaison de prix ;
 - ne parle jamais du contenant (bouteille, demi-bouteille, magnum, verre) : les contenances sont indiquées à part ;
 - pas de clichés de dégustation (« bouche ample », « belle longueur », « nez complexe ») ;
 - deux vins de la même couleur ne commencent pas par les mêmes mots.
@@ -68,12 +82,12 @@ ${JSON.stringify(vins.map(ficheVin), null, 1)}`;
 }
 
 /** Problèmes d'une présentation (vide si elle est valide). */
-export function verifierPresentation(texte: string | null | undefined): string[] {
+export function verifierPresentation(texte: string | null | undefined, frigo = false): string[] {
   const t = (texte ?? '').trim();
   if (!t) return ['vide'];
   const problemes: string[] = [];
-  if (t.length < LONGUEUR_MIN) problemes.push(`trop courte (${t.length} caractères)`);
-  if (t.length > LONGUEUR_MAX) problemes.push(`trop longue (${t.length} caractères)`);
+  if (t.length < (frigo ? LONGUEUR_MIN_FRIGO : LONGUEUR_MIN)) problemes.push(`trop courte (${t.length} caractères)`);
+  if (t.length > (frigo ? LONGUEUR_MAX_FRIGO : LONGUEUR_MAX)) problemes.push(`trop longue (${t.length} caractères)`);
   const bas = sansAccents(t);
   for (const [m, re] of MOTS_INTERDITS) if (re.test(bas)) problemes.push(`mot interdit : ${m}`);
   return problemes;
@@ -121,7 +135,7 @@ function lireJson(texte: string): { id: string; texte: string }[] {
  * existants : présentations déjà sur la carte, montrées au modèle pour qu'il ne les répète pas.
  */
 export async function genererPresentations(vins: VinPresentation[], nomRestaurant: string, client: Anthropic, modele: string,
-  { essaisMax = 2, existants = [] }: { essaisMax?: number; existants?: { couleur: string; texte: string }[] } = {}) {
+  { essaisMax = 2, existants = [], frigo = false }: { essaisMax?: number; existants?: { couleur: string; texte: string }[]; /** Vins du frigo : texte long, avec le millésime. */ frigo?: boolean } = {}) {
   const resultat: Record<string, string> = {};
   for (const couleur of [...new Set(vins.map((v) => v.couleur))]) {
     const deCetteCouleur = vins.filter((v) => v.couleur === couleur);
@@ -130,10 +144,12 @@ export async function genererPresentations(vins: VinPresentation[], nomRestauran
       // Déjà écrits : ceux de ce passage et ceux déjà sur la carte (pour ne pas les répéter).
       const dejaEcrits = [...existants.filter((e) => e.couleur === couleur).map((e) => e.texte), ...deCetteCouleur.filter((v) => resultat[v.id]).map((v) => resultat[v.id])];
       // Des vins inconnus de la base de Pat : recherche web autorisée (outil côté serveur, tours en pause repris).
-      const outils = aFaire.some(aChercher) ? [{ type: 'web_search_20260209', name: 'web_search', max_uses: Math.min(3 * aFaire.filter(aChercher).length, 12) }] : undefined;
-      const messages: Anthropic.MessageParam[] = [{ role: 'user', content: construirePrompt(aFaire, nomRestaurant, dejaEcrits) }];
+      // Vins du frigo : recherche toujours autorisée, pour le millésime.
+      const recherches = frigo ? 3 * aFaire.length : 3 * aFaire.filter(aChercher).length;
+      const outils = recherches ? [{ type: 'web_search_20260209', name: 'web_search', max_uses: Math.min(recherches, 12) }] : undefined;
+      const messages: Anthropic.MessageParam[] = [{ role: 'user', content: construirePrompt(aFaire, nomRestaurant, dejaEcrits, frigo) }];
       let texte = '';
-      for (let tour = 0; tour < 4; tour++) {
+      for (let tour = 0; tour < (frigo ? 6 : 4); tour++) {
         const m = await client.messages.stream({ model: modele, max_tokens: 32000, messages, ...(outils ? { tools: outils } : {}) } as unknown as Anthropic.MessageStreamParams).finalMessage();
         texte = m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
         if ((m.stop_reason as string) !== 'pause_turn') break;
@@ -141,7 +157,7 @@ export async function genererPresentations(vins: VinPresentation[], nomRestauran
       }
       const ids = new Set(aFaire.map((v) => v.id));
       for (const x of lireJson(texte)) {
-        if (ids.has(x.id) && !verifierPresentation(x.texte).length) resultat[x.id] = x.texte;
+        if (ids.has(x.id) && !verifierPresentation(x.texte, frigo).length) resultat[x.id] = x.texte;
       }
       // Quasi-doublons dans la couleur : le second de chaque paire est refait.
       const ecrits = deCetteCouleur.filter((v) => resultat[v.id]).map((v) => ({ id: v.id, texte: resultat[v.id] }));
