@@ -115,7 +115,7 @@ export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
     y += 14;
     if (y + hauteur > d.hauteurPage - 56) { d.nouvellePage(); y = 64; }
     d.trait(marge, y, droite, y, LIGNE); y += 16;
-    d.texte(marge, y, 'CONDITIONS GÉNÉRALES DE LA CONSIGNATION', { corps: 8, gras: true, couleur: DISCRET }); y += 14;
+    d.texte(marge, y, 'CONDITIONS GÉNÉRALES', { corps: 8, gras: true, couleur: DISCRET }); y += 14;
     for (const b of blocs) { for (const l of b) { d.texte(marge, y, l, { corps: 8, couleur: DISCRET }); y += 10.5; } y += 4; }
     for (const l of fin) { d.texte(marge, y, l, { corps: 8, gras: true, couleur: DISCRET }); y += 10.5; }
   }
