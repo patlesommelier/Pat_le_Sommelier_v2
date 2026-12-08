@@ -1,19 +1,19 @@
 // Frigos connectés : ce que font les bouteilles, entre deux lectures de WineMS.
 // - Bouteilles entrées : regroupées sur un seul bon de livraison, une fois qu'aucune nouvelle bouteille n'est arrivée
 //   depuis 10 minutes (une dizaine de bouteilles posées d'un coup = un bon), au plus tard 30 minutes après la première.
-// - Bouteille sortie depuis plus de 15 minutes : vendue, au prix d'achat du restaurant (prix convenu pour LVQNEP) ;
+// - Bouteille sortie depuis plus de 30 minutes (délai du contrat de consignation) : vendue, au prix d'achat du restaurant (prix convenu pour LVQNEP) ;
 //   les bouteilles vendues sont regroupées sur un bon d'achat toutes les 10 minutes.
 // - Le mois terminé : une facture de toutes les bouteilles vendues pendant le mois (Quid Vinum, HTVA + TVA 21 %).
 import { randomUUID } from 'node:crypto';
 import { requete } from '../db';
 
-export const ATTENTE_LIVRAISON_MIN = 10, LIVRAISON_AU_PLUS_TARD_MIN = 30, SORTIE_VENDUE_MIN = 15, TAUX_TVA = 21;
+export const ATTENTE_LIVRAISON_MIN = 10, LIVRAISON_AU_PLUS_TARD_MIN = 30, SORTIE_VENDUE_MIN = 30, TAUX_TVA = 21;
 
 const prochainNumero = async (resto: string, type: 'livraison' | 'achat') =>
   (await requete<{ n: number }>('select coalesce(max(numero), 0) + 1 as n from frigo_bon where restaurant_id = $1 and type = $2', [resto, type]))[0].n;
 
 /**
- * Bouteilles sorties depuis plus de 15 minutes (et déjà livrées) : vendues. Elles quittent le frigo et rejoignent les
+ * Bouteilles sorties depuis plus de 30 minutes (et déjà livrées) : vendues. Elles quittent le frigo et rejoignent les
  * ventes, au prix d'achat du restaurant. Appelé après chaque lecture de WineMS.
  */
 export async function enregistrerVentes(resto: string): Promise<number> {

@@ -8,7 +8,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ resto: str
   await exigerAcces(resto);
   const doc = await documentFrigo(resto, 'facture', id);
   if (!doc) return new Response('Document introuvable', { status: 404 });
-  const nom = { livraison: 'bon-de-livraison', achat: 'bon-d-achat', facture: 'facture' }[doc.type];
+  const nom = { livraison: 'bon-de-consignation', achat: 'bon-d-achat', facture: 'facture' }[doc.type];
   return new Response(Buffer.from(genererDocumentFrigo(doc)), {
     headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${nom}-${doc.numero}.pdf"`, 'cache-control': 'no-store' },
   });

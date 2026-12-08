@@ -1,6 +1,6 @@
 // Frigos dont Quid Vinum est la source (bascule faite) : leurs bouteilles ne viennent plus de WineMS mais du relevé
 // Centiloc (tag présent sur la plaque du frigo) et de l'association tag–vin faite dans Quid Vinum. Le reste est inchangé :
-// une bouteille absente depuis 15 minutes est vendue, les bons et la facture suivent (mouvements.ts).
+// une bouteille absente depuis 30 minutes est vendue, les bons et la facture suivent (mouvements.ts).
 // Sans « server-only » : la base est passée en paramètre, testé seul.
 import type { Base } from '../centiloc/releve';
 
