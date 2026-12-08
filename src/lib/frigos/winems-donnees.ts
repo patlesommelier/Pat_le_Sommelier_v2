@@ -33,3 +33,17 @@ export async function lireFrigosWineMS(url: string, cle: string, lire: typeof fe
 export const nomCommun = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, ' ').split(' ').filter((mot) => mot && !['le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'di', 'del', 'della', 'il', 'el'].includes(mot)).join('')
   .replace(/(.)\1+/g, '$1');
+
+/**
+ * La ligne du catalogue d'un vin WineMS (numéro `w`, nom `nom`) : celle reliée à ce numéro, ou qui le garde parmi ses autres numéros
+ * (WineMS porte parfois deux fiches du même vin) ; sinon une ligne proposée du même nom. `lien` dit quoi noter sur cette ligne :
+ * « principal » si elle n'a pas encore de vin WineMS, « autre » si elle en a déjà un (ce numéro s'y ajoute, sans créer de doublon).
+ */
+export function ligneDuVinWineMS<L extends { libelle: string; winems_vin_id: string | null; winems_vins_lies: string[]; actif: boolean }>(
+  catalogue: L[], w: string | null, nom: string): { ligne: L; lien: 'principal' | 'autre' | null } | undefined {
+  const liee = w ? catalogue.find((c) => c.winems_vin_id === w) ?? catalogue.find((c) => c.winems_vins_lies.includes(w)) : undefined;
+  if (liee) return { ligne: liee, lien: null };
+  const memes = catalogue.filter((c) => c.actif && nomCommun(c.libelle) === nomCommun(nom));
+  const ligne = memes.find((c) => !c.winems_vin_id) ?? memes[0];
+  return ligne ? { ligne, lien: !w ? null : ligne.winems_vin_id ? 'autre' : 'principal' } : undefined;
+}

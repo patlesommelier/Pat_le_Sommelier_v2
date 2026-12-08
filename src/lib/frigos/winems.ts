@@ -4,7 +4,7 @@ import 'server-only';
 // l'état de ses frigos et les bouteilles présentes. Sans configuration, rien ne se passe.
 import { requete } from '../db';
 import { randomUUID } from 'node:crypto';
-import { lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
+import { ligneDuVinWineMS, lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
 import { ajouterVinCommande } from '../admin/distributeur-vin';
 import { adressePour } from '../domaines';
 import { enregistrerVentes } from './mouvements';
@@ -122,10 +122,10 @@ export async function synchroniserFrigos(): Promise<number> {
 /** Couleur d'un vin WineMS (red, white…) en couleur de Quid Vinum. */
 const COULEURS_WINEMS: Record<string, string> = { red: 'rouge', rouge: 'rouge', white: 'blanc', blanc: 'blanc', rose: 'rose', rosé: 'rose', sparkling: 'bulles', bulles: 'bulles', sweet: 'doux', doux: 'doux', orange: 'orange' };
 
-type LigneCatalogue = { id: string; libelle: string; winems_vin_id: string | null; producteur_texte: string | null; actif: boolean };
+type LigneCatalogue = { id: string; libelle: string; winems_vin_id: string | null; winems_vins_lies: string[]; producteur_texte: string | null; actif: boolean };
 const lireCatalogue = (distributeur: string) => requete<LigneCatalogue>(
   // Lignes proposées, et celles ajoutées depuis WineMS qui attendent d'être validées (pas encore proposées).
-  'select id, libelle, winems_vin_id, producteur_texte, actif from distributeur_vin where distributeur_id = $1 and (actif or winems_vin_id is not null)', [distributeur]);
+  'select id, libelle, winems_vin_id, winems_vins_lies, producteur_texte, actif from distributeur_vin where distributeur_id = $1 and (actif or winems_vin_id is not null)', [distributeur]);
 const lvqnep = async () => (await requete<{ id: string; nom: string }>(`select id, nom from distributeur where lower(nom) like '%lvqnep%' order by cree_le limit 1`))[0];
 
 /**
@@ -137,14 +137,16 @@ const lvqnep = async () => (await requete<{ id: string; nom: string }>(`select i
 async function ligneDuCatalogue(distributeur: string, catalogue: LigneCatalogue[], vin: { winems_vin_id: string | null; nom: string;
   producteur: string | null; appellation: string | null; couleur: string | null; millesime?: number | null; image: string | null }, actif: boolean): Promise<LigneCatalogue | undefined> {
   const w = vin.winems_vin_id;
-  let ligne = w ? catalogue.find((c) => c.winems_vin_id === w) : undefined;
-  if (!ligne) {
-    ligne = catalogue.find((c) => c.actif && !c.winems_vin_id && nomCommun(c.libelle) === nomCommun(vin.nom));
-    if (ligne && w) {
-      await requete(`update distributeur_vin set winems_vin_id = $2, producteur_texte = coalesce(nullif(producteur_texte, ''), $3)
-                      where id = $1 and winems_vin_id is null`, [ligne.id, w, vin.producteur]);
-      ligne.winems_vin_id = w;
-    }
+  const trouve = ligneDuVinWineMS(catalogue, w, vin.nom);
+  let ligne = trouve?.ligne;
+  if (ligne && w && trouve?.lien === 'principal') {
+    await requete(`update distributeur_vin set winems_vin_id = $2, producteur_texte = coalesce(nullif(producteur_texte, ''), $3)
+                    where id = $1 and winems_vin_id is null`, [ligne.id, w, vin.producteur]);
+    ligne.winems_vin_id = w;
+  } else if (ligne && w && trouve?.lien === 'autre') {
+    // Le même vin sous un autre numéro WineMS : gardé sur la ligne, pas de doublon.
+    await requete('update distributeur_vin set winems_vins_lies = array_append(winems_vins_lies, $2) where id = $1 and not ($2 = any(winems_vins_lies))', [ligne.id, w]);
+    ligne.winems_vins_lies = [...ligne.winems_vins_lies, w];
   }
   if (ligne || !w) return ligne;
   const couleur = COULEURS_WINEMS[(vin.couleur ?? '').toLowerCase()] ?? null;
@@ -156,7 +158,7 @@ async function ligneDuCatalogue(distributeur: string, catalogue: LigneCatalogue[
       vin.image && /^https:\/\//i.test(vin.image) ? vin.image : null, actif]);
   const [x] = await requete<{ id: string }>('select id from distributeur_vin where distributeur_id = $1 and cle = $2', [distributeur, `frigo|winems|${w}`]);
   if (!x) return undefined;
-  ligne = { id: x.id, libelle: vin.nom, winems_vin_id: w, producteur_texte: vin.producteur, actif };
+  ligne = { id: x.id, libelle: vin.nom, winems_vin_id: w, winems_vins_lies: [], producteur_texte: vin.producteur, actif };
   catalogue.push(ligne);
   return ligne;
 }
@@ -258,6 +260,15 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                      nom_vin = coalesce(v.nom_vin, case when dv.appellation is not null and lower(dv.libelle) <> lower(dv.appellation) then dv.libelle end)
                     from distributeur_vin dv where v.id = $1 and dv.id = v.distributeur_vin_id`, [id, prix?.prix_vente ?? null]);
   }
+  // Photo d'un vin du frigo sur la carte : d'abord celle du frigo (ligne LVQNEP, sinon WineMS), ensuite celle de la base des vins.
+  // Une photo mise par le restaurant lui-même est gardée.
+  await requete(
+    `update vin_carte v set etiquette_url = x.url, etiquette_source = 'fichier', etiquette_statut = 'trouvee'
+       from (select fb.distributeur_vin_id, max(coalesce(dv.etiquette_url, fb.image_url, c.etiquette_url)) as url
+               from frigo_bouteille fb join distributeur_vin dv on dv.id = fb.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
+              where fb.restaurant_id = $1 group by 1) x
+      where v.restaurant_id = $1 and v.frigo and v.distributeur_vin_id = x.distributeur_vin_id
+        and v.etiquette_url is distinct from x.url and v.etiquette_source is distinct from 'restaurant' and x.url ~* '^https://'`, [resto]);
   // Vins du frigo de la carte encore sans prix : ceux convenus dans la fiche LVQNEP (vente, achat), réglés depuis.
   await requete(`update vin_carte v set prix = coalesce(v.prix, px.prix_vente), prix_achat = coalesce(v.prix_achat, px.prix)
                    from distributeur_vin_prix_restaurant px
@@ -284,13 +295,13 @@ export async function getFrigos(resto: string): Promise<FrigoRestaurant[]> {
        from frigo where restaurant_id = $1 order by nom`, [resto]);
   if (!frigos.length) return [];
   const vins = await requete<FrigoRestaurant['vins'][number] & { frigo_id: string }>(
-    // Nom, photo et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS.
+    // Nom et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS. Photo : ligne LVQNEP, WineMS, puis base des vins.
     `select fb.frigo_id, coalesce(dv.libelle, fb.nom) as nom, coalesce(fb.producteur, dv.producteur_texte) as producteur,
             coalesce(dv.appellation, fb.appellation) as appellation, coalesce(dv.couleur, fb.couleur) as couleur,
             -- Millésime de la bouteille. Reçue de WineMS sans millésime : celui du catalogue. Associée dans Quid Vinum : le sien, même vide.
             case when f.source = 'quidvinum' then fb.millesime else coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) end as millesime, count(*)::int as bouteilles,
             max(coalesce(px.prix, fb.prix_achat))::float8 as prix_achat, max(coalesce(px.prix_vente, fb.prix_conseille))::float8 as prix_conseille,
-            max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as image_url
+            max(coalesce(dv.etiquette_url, fb.image_url, c.etiquette_url)) as image_url
        from frigo_bouteille fb
        left join frigo f on f.id = fb.frigo_id
        left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
