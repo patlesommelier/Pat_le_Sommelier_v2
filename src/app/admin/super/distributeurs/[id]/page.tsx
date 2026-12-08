@@ -39,7 +39,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
   const vins = tous.filter((v) => (sp.tous || v.actif) && (!q || sansAccents(`${v.producteur_texte ?? ''} ${v.libelle} ${v.millesime ?? ''} ${v.producteur_nom ?? ''} ${v.section ?? ''}`).includes(q)));
   const actifs = tous.filter((v) => v.actif);
   // Frigo connecté : les vins proposés, et ceux ajoutés depuis le frigo qui attendent d'être validés (en premier).
-  const lignesFrigo = [...tous.filter((v) => !v.actif && v.winems_vin_id), ...actifs];
+  const lignesFrigo = [...tous.filter((v) => !v.actif && v.winems_vin_id && !v.hors_vente_restaurant), ...actifs];
   const aValider = lignesFrigo.length - actifs.length;
   // Vins proposés sans prix pour les restaurants : ni prix public sur le tarif, ni remise QV pour le retrouver depuis le prix QV.
   const sansPrix = actifs.filter((v) => prixRestaurant(v.prix_catalogue != null ? Number(v.prix_catalogue) : null, v.prix_qv != null ? Number(v.prix_qv) : null, d.remise_qv, 0) == null).length;

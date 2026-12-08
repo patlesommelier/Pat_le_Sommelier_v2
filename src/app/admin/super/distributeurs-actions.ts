@@ -227,7 +227,7 @@ export async function enregistrerVins(id: string, f: FormData): Promise<Retour> 
   const lisibles = (i: number) => prix[i] !== undefined && publies[i] !== undefined;
   const illisibles = ids.filter((_, i) => !lisibles(i)).length;
   await requete(
-    `update distributeur_vin v set prix_qv = x.prix, prix_catalogue = x.publie, actif = x.actif, maj_le = now()
+    `update distributeur_vin v set prix_qv = x.prix, prix_catalogue = x.publie, actif = x.actif, hors_vente_restaurant = not x.actif, maj_le = now()
        from unnest($2::text[], $3::numeric[], $4::bool[], $5::numeric[]) as x(id, prix, actif, publie)
       where v.distributeur_id = $1 and v.id = x.id`,
     [id, ids.filter((_, i) => lisibles(i)), prix.filter((_, i) => lisibles(i)),

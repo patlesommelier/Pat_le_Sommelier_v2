@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
+import { randomUUID } from 'node:crypto';
+import { ajouterCuveesManquantes, ajouterProducteurBase, relierProducteur } from '@/lib/distributeurs/rattachement';
+import { cleVin, contenanceTarif } from '@/lib/distributeurs/tarif';
 import { lvqnep } from '@/lib/lvqnep/donnees';
 
 type Retour = { ok?: string; erreur?: string };
@@ -22,26 +25,35 @@ const entier = (f: FormData, k: string) => {
   return Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
 };
 
-/** Prix d'achat, prix restaurant (tarif) et prix public de chaque vin affiché. Le stock ne se change que par l'inventaire. */
+/**
+ * Prix d'achat, prix restaurant (tarif) et prix public de chaque vin affiché, et ses deux cases : proposé aux restaurants (il est
+ * alors dans la liste de prix du distributeur), proposé aux particuliers. Retiré des restaurants, le vin reste ici, en stock.
+ * Le stock ne se change que par l'inventaire.
+ */
 export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const d = await lvqnep();
   if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
   const ids = [...f.keys()].filter((k) => k.startsWith('vu_')).map((k) => k.slice(3));
-  const lignes = ids.map((id) => ({ id, achat: prix(f, `achat_${id}`), resto: prix(f, `resto_${id}`), pub: prix(f, `public_${id}`) }));
+  const lignes = ids.map((id) => ({ id, achat: prix(f, `achat_${id}`), resto: prix(f, `resto_${id}`), pub: prix(f, `public_${id}`),
+    restaurants: f.get(`vr_${id}`) === 'on', particuliers: f.get(`vp_${id}`) === 'on', frigo: f.get(`vf_${id}`) === 'on' }));
   const lisibles = lignes.filter((l) => l.achat !== undefined && l.resto !== undefined && l.pub !== undefined);
   if (lisibles.length) {
     await requete(
-      `update distributeur_vin v set prix_achat = x.achat, prix_catalogue = x.resto, prix_public = x.pub, maj_le = now()
-         from unnest($2::text[], $3::numeric[], $4::numeric[], $5::numeric[]) as x(id, achat, resto, pub)
+      `update distributeur_vin v set prix_achat = x.achat, prix_catalogue = x.resto, prix_public = x.pub, maj_le = now(),
+                actif = x.restaurants, hors_vente_restaurant = not x.restaurants, vente_particuliers = x.particuliers, frigo = x.frigo
+         from unnest($2::text[], $3::numeric[], $4::numeric[], $5::numeric[], $6::bool[], $7::bool[], $8::bool[]) as x(id, achat, resto, pub, restaurants, particuliers, frigo)
         where v.distributeur_id = $1 and v.id = x.id
-          and (v.prix_achat is distinct from x.achat or v.prix_catalogue is distinct from x.resto or v.prix_public is distinct from x.pub)`,
-      [d.id, lisibles.map((l) => l.id), lisibles.map((l) => l.achat), lisibles.map((l) => l.resto), lisibles.map((l) => l.pub)]);
+          and (v.prix_achat is distinct from x.achat or v.prix_catalogue is distinct from x.resto or v.prix_public is distinct from x.pub
+               or v.actif is distinct from x.restaurants or v.hors_vente_restaurant is distinct from not x.restaurants or v.vente_particuliers is distinct from x.particuliers or v.frigo is distinct from x.frigo)`,
+      [d.id, lisibles.map((l) => l.id), lisibles.map((l) => l.achat), lisibles.map((l) => l.resto), lisibles.map((l) => l.pub),
+        lisibles.map((l) => l.restaurants), lisibles.map((l) => l.particuliers), lisibles.map((l) => l.frigo)]);
   }
   revalidatePath('/admin/super/lvqnep');
   revalidatePath(`/admin/super/distributeurs/${d.id}`);
+  revalidatePath('/admin/tags');
   const illisibles = lignes.length - lisibles.length;
-  return illisibles ? { erreur: `Enregistré, sauf ${illisibles} vin${illisibles > 1 ? 's' : ''} au prix illisible (écrivez par exemple 12,50).` } : { ok: 'Prix enregistrés.' };
+  return illisibles ? { erreur: `Enregistré, sauf ${illisibles} vin${illisibles > 1 ? 's' : ''} au prix illisible (écrivez par exemple 12,50).` } : { ok: 'Vins enregistrés.' };
 }
 
 /** Inventaire : seuls les vins dont le nombre a été changé changent de stock ; l'inventaire est gardé, avant et après par vin. */
@@ -74,4 +86,41 @@ export async function enregistrerInventaireLvqnep(f: FormData) {
   revalidatePath('/admin/super/lvqnep');
   const ok = `Inventaire enregistré : ${lignes.length} vin${lignes.length > 1 ? 's' : ''} compté${lignes.length > 1 ? 's' : ''}, ${changes.length} stock${changes.length > 1 ? 's' : ''} modifié${changes.length > 1 ? 's' : ''}.`;
   redirect(`/admin/super/lvqnep?${new URLSearchParams({ ok })}`);
+}
+
+/**
+ * Nouveau vin de LVQNEP : nom, producteur, millésime, contenance, couleur, prix et stock de départ. Son producteur est relié à
+ * celui de la base qui porte ce nom (sinon ajouté, à valider), et le vin entre dans les Vins de la base, comme depuis la fiche.
+ */
+export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  const libelle = txt(f, 'libelle')?.slice(0, 200);
+  if (!libelle) return { erreur: 'Indiquez le nom du vin (appellation, cuvée).' };
+  const achat = prix(f, 'achat'), resto = prix(f, 'resto'), pub = prix(f, 'public');
+  if (achat === undefined || resto === undefined || pub === undefined) return { erreur: 'Prix illisible : écrivez par exemple 12,50.' };
+  const millesime = txt(f, 'millesime');
+  if (millesime && !/^\d{4}$/.test(millesime)) return { erreur: 'Millésime illisible : écrivez l’année en quatre chiffres, ou laissez vide.' };
+  const couleur = txt(f, 'couleur');
+  const v = { producteur: txt(f, 'producteur')?.slice(0, 200) ?? null, libelle, millesime, contenance: contenanceTarif(txt(f, 'contenance')) };
+  const [{ ordre }] = await requete<{ ordre: number }>('select coalesce(max(ordre), 0) + 1 as ordre from distributeur_vin where distributeur_id = $1', [d.id]);
+  const r = await requete(
+    `insert into distributeur_vin (id, distributeur_id, cle, producteur_texte, libelle, millesime, contenance, couleur, ordre, prix_achat, prix_catalogue, prix_public, stock,
+                                   actif, hors_vente_restaurant, vente_particuliers, frigo)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, not $14, $15, $16) on conflict (distributeur_id, cle) do nothing returning id`,
+    [randomUUID(), d.id, cleVin(v), v.producteur, v.libelle, v.millesime, v.contenance, couleur, ordre, achat, resto, pub, entier(f, 'stock') ?? 0,
+      f.get('vente_restaurant') === 'on', f.get('vente_particuliers') === 'on', f.get('frigo') === 'on']);
+  if (!r.length) return { erreur: 'Ce vin est déjà dans la liste (même producteur, nom, millésime et contenance).' };
+  if (v.producteur) {
+    try {
+      const [p] = await requete<{ id: string }>(`select id from producteur where lower(nom) = lower($1) and statut <> 'retire' order by statut = 'valide' desc limit 1`, [v.producteur]);
+      if (p) await relierProducteur(requete, d.id, v.producteur, p.id); else await ajouterProducteurBase(requete, d.id, v.producteur);
+      await ajouterCuveesManquantes(requete, d.id);
+    } catch (e) { console.error('[lvqnep] base', (e as Error).message); }
+  }
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath(`/admin/super/distributeurs/${d.id}`);
+  revalidatePath('/admin/super/vins');
+  return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}.` };
 }
