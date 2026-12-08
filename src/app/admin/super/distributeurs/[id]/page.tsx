@@ -1,4 +1,5 @@
 // Super-admin — fiche d’un distributeur : coordonnées et remise, tarif lu par Claude, vins (prix publics, prix QV, prix restaurant), remises des restaurants.
+import { nomCommun } from '@/lib/frigos/winems-donnees';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ajouterProducteur, ajouterProducteursSansProposition, ajouterVinDistributeur, ajouterVinsBase, associerProducteur, collerTarif, enregistrerRemises, completerVins, deposerTarif, recadrerPhotos, retirerLienProducteur, enregistrerApi, enregistrerDistributeur, enregistrerFrigoDistributeur, enregistrerVins, relireTarif, supprimerDistributeur, synchroniserApi } from '../../distributeurs-actions';
@@ -224,7 +225,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
           {frigo && (
             <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
               <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
-              <p className="sous" style={{ margin: '4px 0 0' }}>Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
+              <p className="sous" style={{ margin: '4px 0 0' }}>Un vin sur fond orangé a été ajouté depuis WineMS : s’il existe déjà dans la liste, choisissez-le dans « C’est le même vin que » puis enregistrez, il y sera fondu. Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
               <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 640 }}>
@@ -237,6 +238,12 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                             {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
                             {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
                               <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
+                            {/* Doublon d'un vin que le catalogue a déjà : on le fond dedans, d'ici, sans chercher l'autre ligne. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>C’est le même vin que
+                              <select name={`fondre_${v.id}`} defaultValue={actifs.find((x) => nomCommun(x.libelle) === nomCommun(v.libelle))?.id ?? ''} className="champ-liste" style={{ maxWidth: 260 }} aria-label={`Même vin que : ${v.libelle}`}>
+                                <option value="">— aucun, c’est un nouveau vin —</option>
+                                {actifs.map((x) => <option key={x.id} value={x.id}>{x.libelle}{x.millesime ? ` ${x.millesime}` : ''}{x.producteur_texte ? ` — ${x.producteur_texte}` : ''}</option>)}
+                              </select></label>}
                             <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
                           <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
                           <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
