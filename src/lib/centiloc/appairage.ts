@@ -23,7 +23,7 @@ export async function vinsDuFrigo(q: Base): Promise<VinFrigo[]> {
             array(select distinct m from unnest(v.millesimes_frigo || array(select t.millesime from centiloc_tag t where t.distributeur_vin_id = v.id and t.millesime is not null)
                                                 || array(select fb.millesime from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.millesime is not null)) as m) as connus
        from distributeur_vin v join distributeur d on d.id = v.distributeur_id left join producteur p on p.id = v.producteur_id
-      where lower(d.nom) like '%lvqnep%' and v.frigo and v.actif order by v.libelle, v.millesime`);
+      where lower(d.nom) like '%lvqnep%' and v.frigo and (v.actif or v.hors_vente_restaurant) order by v.libelle, v.millesime`);
   const vins = new Map<string, VinFrigo>();
   for (const l of lignes) {
     const cle = `${l.libelle.trim().toLowerCase()}|${(l.producteur ?? '').trim().toLowerCase()}`;

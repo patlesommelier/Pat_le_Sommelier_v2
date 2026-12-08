@@ -44,7 +44,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
       <p className="petit" style={{ margin: 0 }}>
-        <b>{tous.length}</b> vin{tous.length > 1 ? 's' : ''} ({tous.filter((v) => v.vente_restaurant).length} proposé{tous.filter((v) => v.vente_restaurant).length > 1 ? 's' : ''} aux restaurants, {tous.filter((v) => v.vente_particuliers).length} aux particuliers) · <b>{bouteilles}</b> bouteille{bouteilles > 1 ? 's' : ''} en stock, pour <b>{euros(valeurStock(tous))}</b> au prix d’achat
+        <b>{tous.length}</b> vin{tous.length > 1 ? 's' : ''} ({tous.filter((v) => v.vente_restaurant).length} proposé{tous.filter((v) => v.vente_restaurant).length > 1 ? 's' : ''} aux restaurants, {tous.filter((v) => v.vente_particuliers).length} aux particuliers, {tous.filter((v) => v.frigo).length} en frigo) · <b>{bouteilles}</b> bouteille{bouteilles > 1 ? 's' : ''} en stock, pour <b>{euros(valeurStock(tous))}</b> au prix d’achat
         {enFrigo > 0 && <> · <b>{enFrigo}</b> en consignation dans les frigos</>}
         {' · '}{d.inventaire_le ? <>dernier inventaire : <b>{ilYA(d.inventaire_le)}</b></> : <b>aucun inventaire pour l’instant</b>}.
         {sansAchat > 0 && <> <span style={{ color: 'var(--rouge)' }}>{sansAchat} vin{sansAchat > 1 ? 's' : ''} en stock sans prix d’achat : {sansAchat > 1 ? 'ils ne comptent' : 'il ne compte'} pas dans la valeur.</span></>}
@@ -59,14 +59,14 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
         <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }}>
           <p className="petit discret" style={{ margin: 0 }}>Achat et prix restaurant : hors TVA. Prix public : TVA comprise ({'21 %'}). La marge est calculée sur le prix de vente hors TVA.
             Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change par l’inventaire.
-            « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue.</p>
+            « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue. « Frigo » : le vin peut aller dans un frigo connecté, il est proposé dans « Tags et bouteilles ».</p>
           <div className="tableau">
-            <table style={{ minWidth: 1020 }}>
+            <table style={{ minWidth: 1090 }}>
               <thead><tr><th>Vin</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
-                <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th></tr></thead>
+                <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th><th title="Proposé en frigo connecté : il peut être choisi dans Tags et bouteilles">Frigo</th></tr></thead>
               {groupes.map((g) => (
                 <tbody key={g.titre}>
-                  <tr className="rubrique"><td colSpan={9}><b className="rubrique-carte">{g.titre}</b></td></tr>
+                  <tr className="rubrique"><td colSpan={10}><b className="rubrique-carte">{g.titre}</b></td></tr>
                   {g.vins.map((v) => (
                     <tr key={v.id}>
                       <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
@@ -81,6 +81,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                       <td className="droite petit">{pourcent(marge(v.prix_achat, htva(v.prix_public)))}</td>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vr_${v.id}`} defaultChecked={v.vente_restaurant} aria-label={`Proposé aux restaurants : ${v.libelle}`} /></td>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vp_${v.id}`} defaultChecked={v.vente_particuliers} aria-label={`Proposé aux particuliers : ${v.libelle}`} /></td>
+                      <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vf_${v.id}`} defaultChecked={v.frigo} aria-label={`Proposé en frigo : ${v.libelle}`} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -104,6 +105,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           <div className="champ"><label htmlFor="n-stock">Bouteilles en stock</label><input id="n-stock" name="stock" inputMode="numeric" /></div>
           <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="vente_restaurant" defaultChecked /> Proposé aux restaurants</label>
           <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="vente_particuliers" /> Proposé aux particuliers</label>
+          <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="frigo" /> Proposé en frigo</label>
           <span><button className="btn sec">Ajouter</button></span>
         </FormulaireAdmin>
         <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
