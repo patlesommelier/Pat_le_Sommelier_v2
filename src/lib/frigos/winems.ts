@@ -260,14 +260,15 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                      nom_vin = coalesce(v.nom_vin, case when dv.appellation is not null and lower(dv.libelle) <> lower(dv.appellation) then dv.libelle end)
                     from distributeur_vin dv where v.id = $1 and dv.id = v.distributeur_vin_id`, [id, prix?.prix_vente ?? null]);
   }
-  // Vin du frigo de la carte sans photo : celle montrée dans le frigo (ligne LVQNEP, sinon sa cuvée, sinon WineMS).
+  // Photo d'un vin du frigo sur la carte : d'abord celle du frigo (ligne LVQNEP, sinon WineMS), ensuite celle de la base des vins.
+  // Une photo mise par le restaurant lui-même est gardée.
   await requete(
     `update vin_carte v set etiquette_url = x.url, etiquette_source = 'fichier', etiquette_statut = 'trouvee'
-       from (select fb.distributeur_vin_id, max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as url
+       from (select fb.distributeur_vin_id, max(coalesce(dv.etiquette_url, fb.image_url, c.etiquette_url)) as url
                from frigo_bouteille fb join distributeur_vin dv on dv.id = fb.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
               where fb.restaurant_id = $1 group by 1) x
       where v.restaurant_id = $1 and v.frigo and v.distributeur_vin_id = x.distributeur_vin_id
-        and coalesce(v.etiquette_url, '') = '' and x.url ~* '^https://'`, [resto]);
+        and v.etiquette_url is distinct from x.url and v.etiquette_source is distinct from 'restaurant' and x.url ~* '^https://'`, [resto]);
   // Vins du frigo de la carte encore sans prix : ceux convenus dans la fiche LVQNEP (vente, achat), réglés depuis.
   await requete(`update vin_carte v set prix = coalesce(v.prix, px.prix_vente), prix_achat = coalesce(v.prix_achat, px.prix)
                    from distributeur_vin_prix_restaurant px
@@ -294,13 +295,13 @@ export async function getFrigos(resto: string): Promise<FrigoRestaurant[]> {
        from frigo where restaurant_id = $1 order by nom`, [resto]);
   if (!frigos.length) return [];
   const vins = await requete<FrigoRestaurant['vins'][number] & { frigo_id: string }>(
-    // Nom, photo et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS.
+    // Nom et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS. Photo : ligne LVQNEP, WineMS, puis base des vins.
     `select fb.frigo_id, coalesce(dv.libelle, fb.nom) as nom, coalesce(fb.producteur, dv.producteur_texte) as producteur,
             coalesce(dv.appellation, fb.appellation) as appellation, coalesce(dv.couleur, fb.couleur) as couleur,
             -- Millésime de la bouteille. Reçue de WineMS sans millésime : celui du catalogue. Associée dans Quid Vinum : le sien, même vide.
             case when f.source = 'quidvinum' then fb.millesime else coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) end as millesime, count(*)::int as bouteilles,
             max(coalesce(px.prix, fb.prix_achat))::float8 as prix_achat, max(coalesce(px.prix_vente, fb.prix_conseille))::float8 as prix_conseille,
-            max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as image_url
+            max(coalesce(dv.etiquette_url, fb.image_url, c.etiquette_url)) as image_url
        from frigo_bouteille fb
        left join frigo f on f.id = fb.frigo_id
        left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
