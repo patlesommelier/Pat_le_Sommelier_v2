@@ -381,6 +381,14 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
       if (k.cle.startsWith('frigo|')) fusions.set(l.id, k.id);
     }
   }
+  // « C'est le même vin que… » choisi sur un vin ajouté depuis WineMS : fondu dans ce vin du catalogue, qui reprend son lien WineMS.
+  for (const k of lignes) {
+    const garde = txt(f, `fondre_${k.id}`);
+    if (!garde || garde === k.id || !k.winems_vin_id || !lignes.some((l) => l.id === garde) || [...fusions.values()].includes(k.id)) continue;
+    choix.set(garde, k.winems_vin_id);
+    choix.set(k.id, null);
+    fusions.set(garde, k.id);
+  }
   // Case « Frigo » : le vin peut aller dans le frigo (proposé dans « Tags et bouteilles »). Seulement les lignes affichées.
   const affichees = lignes.filter((l) => f.has(`frigo_vu_${l.id}`)).map((l) => l.id);
   if (affichees.length) await requete(`update distributeur_vin v set frigo = x.frigo from unnest($1::text[], $2::bool[]) as x(id, frigo) where v.id = x.id and v.frigo is distinct from x.frigo`,
