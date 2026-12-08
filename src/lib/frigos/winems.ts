@@ -214,7 +214,7 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
     await requete('update frigo_bouteille set distributeur_vin_id = $2 where id = $1', [b.id, ligne?.id ?? null]);
   }
   // Un vin arrivé dans un frigo est chez le restaurant : sa ligne ajoutée depuis WineMS, encore à valider, devient proposée.
-  await requete(`update distributeur_vin set actif = true where not actif and cle like 'frigo|winems|%'
+  await requete(`update distributeur_vin set actif = true where not actif and not hors_vente_restaurant and cle like 'frigo|winems|%'
                   and id in (select distributeur_vin_id from frigo_bouteille where restaurant_id = $1)`, [resto]);
   // Prix de ce restaurant pour chaque vin du frigo pas encore réglé : ceux de WineMS (achat, prix final conseillé), modifiables
   // ensuite dans la fiche LVQNEP. Un prix déjà réglé n'est jamais remplacé.
