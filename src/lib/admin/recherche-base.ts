@@ -62,7 +62,7 @@ export async function chercherVinsBase(texte: string, resto?: string): Promise<V
          from cuvee c join producteur p on p.id = c.producteur_id left join terroir t on t.id = c.appellation_id
          left join lateral (select x.couleur::text as couleur, x.section, x.appellation_texte, x.nom_vin, x.cepages from vin_carte x where x.cuvee_id = c.id
                              order by (x.nom_vin is not null)::int + (x.cepages is not null)::int + (x.appellation_texte is not null)::int desc limit 1) v on true
-        where ${SQL_NORM("c.nom || ' ' || p.nom || ' ' || coalesce(c.appellation_texte, t.nom, '')")} like any($1)
+        where c.statut::text <> 'retire' and ${SQL_NORM("c.nom || ' ' || p.nom || ' ' || coalesce(c.appellation_texte, t.nom, '')")} like any($1)
        union all
        select distinct on (lower(x.libelle), x.couleur) 'carte' as source, x.id, x.libelle, x.couleur::text, x.section,
               coalesce(x.appellation_texte, t.nom), x.nom_vin, x.cepages, coalesce(p.nom, x.producteur_texte), x.etiquette_url
