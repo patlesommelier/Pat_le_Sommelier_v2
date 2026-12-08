@@ -28,9 +28,9 @@ export async function enregistrerReleve(q: Base, tags: TagCentiloc[], plaques: P
             returning 1)
      select count(*)::int as n from neufs`, [JSON.stringify(tags)]);
   // 2. L'état courant des tags et des plaques.
-  await q(`insert into centiloc_tag (uid, etat, plaque_sn, dernier_mouvement, lu_le)
-           select uid, etat, plaque, "dernierMouvement", now() from jsonb_to_recordset($1::jsonb) as t(uid text, etat text, plaque text, "dernierMouvement" timestamptz)
-           on conflict (uid) do update set etat = excluded.etat, plaque_sn = excluded.plaque_sn, dernier_mouvement = excluded.dernier_mouvement, lu_le = now()`, [JSON.stringify(tags)]);
+  await q(`insert into centiloc_tag (uid, etat, plaque_sn, dernier_mouvement, lien, lu_le)
+           select uid, etat, plaque, "dernierMouvement", lien, now() from jsonb_to_recordset($1::jsonb) as t(uid text, etat text, plaque text, "dernierMouvement" timestamptz, lien text)
+           on conflict (uid) do update set etat = excluded.etat, plaque_sn = excluded.plaque_sn, dernier_mouvement = excluded.dernier_mouvement, lien = excluded.lien, lu_le = now()`, [JSON.stringify(tags)]);
   await q(`insert into centiloc_plaque (sn, etat, derniere_connexion, derniere_deconnexion, dernier_evenement, derniere_erreur, lu_le)
            select sn, etat, "derniereConnexion", "derniereDeconnexion", "dernierEvenement", "derniereErreur", now()
              from jsonb_to_recordset($1::jsonb) as p(sn text, etat text, "derniereConnexion" timestamptz, "derniereDeconnexion" timestamptz, "dernierEvenement" timestamptz, "derniereErreur" timestamptz)
@@ -70,7 +70,7 @@ export interface EcartJournal { id: number; tag: string; nature: string; libelle
 /** Ce que l'écran de contrôle affiche : le dernier relevé enregistré, la comparaison frigo par frigo et le journal des écarts. */
 export async function lireControle(q: Base): Promise<{ releve: EtatReleve | null; blocs: FrigoControle[]; journal: EcartJournal[]; tagsPresents: number; bouteillesPresentes: number }> {
   const [releve] = await q<EtatReleve>(`select tente_le::text, reussi_le::text, erreur, tags, plaques from centiloc_releve where id = 1`);
-  const tags = await q<TagCentiloc>(`select uid, etat, plaque_sn as plaque, dernier_mouvement::text as "dernierMouvement" from centiloc_tag`);
+  const tags = await q<TagCentiloc>(`select uid, etat, plaque_sn as plaque, dernier_mouvement::text as "dernierMouvement", lien from centiloc_tag`);
   const plaques = await q<PlaqueCentiloc & { frigo_id: string | null; lien: string }>(
     `select sn, etat, derniere_connexion::text as "derniereConnexion", derniere_deconnexion::text as "derniereDeconnexion",
             dernier_evenement::text as "dernierEvenement", derniere_erreur::text as "derniereErreur", frigo_id, lien from centiloc_plaque`);
