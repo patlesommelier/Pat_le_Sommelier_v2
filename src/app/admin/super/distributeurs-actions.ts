@@ -381,6 +381,10 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
       if (k.cle.startsWith('frigo|')) fusions.set(l.id, k.id);
     }
   }
+  // Case « Frigo » : le vin peut aller dans le frigo (proposé dans « Tags et bouteilles »). Seulement les lignes affichées.
+  const affichees = lignes.filter((l) => f.has(`frigo_vu_${l.id}`)).map((l) => l.id);
+  if (affichees.length) await requete(`update distributeur_vin v set frigo = x.frigo from unnest($1::text[], $2::bool[]) as x(id, frigo) where v.id = x.id and v.frigo is distinct from x.frigo`,
+    [affichees, affichees.map((l) => f.get(`frigo_${l}`) === 'on')]);
   const vus = new Set<string>();
   for (const w of choix.values()) { if (w && vus.has(w)) return { erreur: 'Un même vin WineMS est choisi sur deux lignes : gardez-le sur une seule.' }; if (w) vus.add(w); }
   for (const [l] of choix) await requete('update distributeur_vin set winems_vin_id = null where id = $1', [l]);

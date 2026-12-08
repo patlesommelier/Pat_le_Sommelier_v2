@@ -228,7 +228,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 640 }}>
-                    <thead><tr><th>Vin</th><th>Producteur</th><th>Vin WineMS</th>{restosFrigo.map((r) => <th key={r.id} className="droite">{r.nom}<div className="petit discret" style={{ fontWeight: 400 }}>achat · vente</div></th>)}</tr></thead>
+                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th>{restosFrigo.map((r) => <th key={r.id} className="droite">{r.nom}<div className="petit discret" style={{ fontWeight: 400 }}>achat · vente</div></th>)}</tr></thead>
                     <tbody>
                       {lignesFrigo.map((v) => (
                         <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
@@ -238,6 +238,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                             {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
                               <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
                             <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
+                          <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
                           <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
                           <td>
                             <select name={`winems_${v.id}`} defaultValue={v.winems_vin_id ?? ''} className="champ-liste" aria-label={`Vin WineMS : ${v.libelle}`}>
