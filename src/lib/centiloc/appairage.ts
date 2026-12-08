@@ -9,14 +9,32 @@ export function normaliserUid(brut: string): string | null {
   return /^[0-9A-F]{8,32}$/.test(uid) ? uid : null;
 }
 
-export interface VinFrigo { id: string; libelle: string; millesime: string | null; producteur: string | null }
+/** Un vin du frigo, sans millésime : ses lignes du catalogue (une par millésime s'il y en a plusieurs) et ses millésimes connus. */
+export interface VinFrigo { cle: string; libelle: string; producteur: string | null; lignes: { id: string; millesime: number | null }[]; millesimes: number[] }
 export const nomVin = (v: { libelle: string; millesime?: string | number | null }) => `${v.libelle}${v.millesime ? ` ${v.millesime}` : ''}`;
 
-/** Les vins du catalogue LVQNEP qui peuvent aller dans le frigo (case cochée, vin proposé). */
-export const vinsDuFrigo = (q: Base) => q<VinFrigo>(
-  `select v.id, v.libelle, v.millesime, coalesce(p.nom, v.producteur_texte) as producteur
-     from distributeur_vin v join distributeur d on d.id = v.distributeur_id left join producteur p on p.id = v.producteur_id
-    where lower(d.nom) like '%lvqnep%' and v.frigo and v.actif order by v.libelle, v.millesime`);
+/**
+ * Les vins du catalogue LVQNEP qui peuvent aller dans le frigo (case cochée, vin proposé), un par vin quel que soit le
+ * millésime. Millésimes proposés : ceux du catalogue, ceux que WineMS connaît, et ceux déjà donnés à des bouteilles.
+ */
+export async function vinsDuFrigo(q: Base): Promise<VinFrigo[]> {
+  const lignes = await q<{ id: string; libelle: string; millesime: string | null; producteur: string | null; connus: number[] }>(
+    `select v.id, v.libelle, v.millesime, coalesce(p.nom, v.producteur_texte) as producteur,
+            array(select distinct m from unnest(v.millesimes_frigo || array(select t.millesime from centiloc_tag t where t.distributeur_vin_id = v.id and t.millesime is not null)
+                                                || array(select fb.millesime from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.millesime is not null)) as m) as connus
+       from distributeur_vin v join distributeur d on d.id = v.distributeur_id left join producteur p on p.id = v.producteur_id
+      where lower(d.nom) like '%lvqnep%' and v.frigo and v.actif order by v.libelle, v.millesime`);
+  const vins = new Map<string, VinFrigo>();
+  for (const l of lignes) {
+    const cle = `${l.libelle.trim().toLowerCase()}|${(l.producteur ?? '').trim().toLowerCase()}`;
+    const vin = vins.get(cle) ?? { cle, libelle: l.libelle, producteur: l.producteur, lignes: [], millesimes: [] };
+    const annee = /^\d{4}$/.test(l.millesime ?? '') ? Number(l.millesime) : null;
+    vin.lignes.push({ id: l.id, millesime: annee });
+    vin.millesimes = [...new Set([...vin.millesimes, ...(annee ? [annee] : []), ...l.connus.map(Number)])].sort((a, b) => b - a);
+    vins.set(cle, vin);
+  }
+  return [...vins.values()];
+}
 
 export type Resultat =
   | { statut: 'invalide' }
@@ -25,15 +43,16 @@ export type Resultat =
   | { statut: 'autre-vin'; uid: string; vin: string; ancien: string };
 
 /**
- * Associe un tag à un vin. Un tag déjà associé à un autre vin n'est pas changé sans « remplacer ».
+ * Associe un tag à un vin et à un millésime. Un tag déjà associé à un autre vin n'est pas changé sans « remplacer ».
  * Un tag que Centiloc n'a encore jamais vu est créé (état NEW) : il sera complété au premier relevé où il apparaît.
  */
 export async function associerTag(q: Base, uidBrut: string, vinId: string, millesime: number | null, par: string, remplacer = false): Promise<Resultat> {
   const uid = normaliserUid(uidBrut);
   if (!uid) return { statut: 'invalide' };
-  const [vin] = await q<{ libelle: string; millesime: string | null }>(`select libelle, millesime from distributeur_vin where id = $1 and frigo`, [vinId]);
+  const [vin] = await q<{ libelle: string }>(`select libelle from distributeur_vin where id = $1 and frigo`, [vinId]);
   if (!vin) return { statut: 'vin-inconnu' };
-  const annee = millesime ?? (/^\d{4}$/.test(vin.millesime ?? '') ? Number(vin.millesime) : null);
+  // Le millésime est celui choisi pour les bouteilles scannées (null : sans millésime), jamais celui de la ligne du catalogue.
+  const annee = millesime;
   const nom = nomVin({ libelle: vin.libelle, millesime: annee });
   // Le tag tel que Centiloc ou WineMS l'écrit déjà (la casse peut différer).
   const [existant] = await q<{ uid: string; distributeur_vin_id: string | null; millesime: number | null; ancien: string | null }>(

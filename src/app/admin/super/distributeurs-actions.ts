@@ -394,6 +394,10 @@ export async function enregistrerFrigoDistributeur(id: string, f: FormData): Pro
                    select $1, restaurant_id, prix, prix_vente from distributeur_vin_prix_restaurant where distributeur_vin_id = $2
                    on conflict (distributeur_vin_id, restaurant_id) do nothing`, [garde, doublon]);
     await requete('update frigo_bouteille set distributeur_vin_id = $1 where distributeur_vin_id = $2', [garde, doublon]);
+    // Les tags associés au doublon suivent le vin gardé (sinon ils perdraient leur vin), avec ses millésimes connus et sa case « Frigo ».
+    await requete('update centiloc_tag set distributeur_vin_id = $1 where distributeur_vin_id = $2', [garde, doublon]);
+    await requete(`update distributeur_vin g set frigo = g.frigo or d.frigo, millesimes_frigo = array(select distinct m from unnest(g.millesimes_frigo || d.millesimes_frigo) as m order by m)
+                     from distributeur_vin d where g.id = $1 and d.id = $2`, [garde, doublon]);
     await requete('update commande_ligne set distributeur_vin_id = $1 where distributeur_vin_id = $2', [garde, doublon]);
     await requete('delete from vin_carte where distributeur_vin_id = $1 and frigo', [doublon]);
     await requete('delete from distributeur_vin where id = $1', [doublon]);

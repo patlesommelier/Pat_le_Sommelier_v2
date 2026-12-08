@@ -174,7 +174,7 @@ export async function catalogueDepuisWineMS(): Promise<number> {
   if (r.status === 404) return 0; // WineMS pas encore à jour
   if (!r.ok) throw new Error(`WineMS a répondu ${r.status}.`);
   const { vins } = await r.json() as { vins?: { id: number | string; nom: string; producteur: string | null; appellation: string | null; couleur: string | null;
-    image: string | null; prix?: { client: number | string; prixClient: number | null; prixFinal: number | null }[] }[] };
+    image: string | null; millesimes?: (number | string)[]; prix?: { client: number | string; prixClient: number | null; prixFinal: number | null }[] }[] };
   if (!Array.isArray(vins)) throw new Error('Réponse de WineMS illisible.');
   const catalogue = await lireCatalogue(d.id);
   const avant = catalogue.length;
@@ -183,6 +183,10 @@ export async function catalogueDepuisWineMS(): Promise<number> {
     if (!v?.id || !v.nom) continue;
     const ligne = await ligneDuCatalogue(d.id, catalogue, { ...v, winems_vin_id: String(v.id) }, false);
     if (!ligne) continue;
+    // Les millésimes que WineMS connaît pour ce vin : proposés au moment d'associer des tags (« Tags et bouteilles »).
+    const annees = [...new Set((v.millesimes ?? []).map(Number).filter((m) => Number.isInteger(m) && m > 1900 && m < 2100))];
+    if (annees.length) await requete(`update distributeur_vin set millesimes_frigo = array(select distinct m from unnest(millesimes_frigo || $2::int[]) as m order by m)
+                                       where id = $1 and not (millesimes_frigo @> $2::int[])`, [ligne.id, annees]);
     for (const p of v.prix ?? []) {
       const resto = restos.find((x) => x.winems_client_id.trim() === String(p.client));
       if (!resto || (p.prixClient == null && p.prixFinal == null)) continue;
@@ -283,10 +287,12 @@ export async function getFrigos(resto: string): Promise<FrigoRestaurant[]> {
     // Nom, photo et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS.
     `select fb.frigo_id, coalesce(dv.libelle, fb.nom) as nom, coalesce(fb.producteur, dv.producteur_texte) as producteur,
             coalesce(dv.appellation, fb.appellation) as appellation, coalesce(dv.couleur, fb.couleur) as couleur,
-            coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) as millesime, count(*)::int as bouteilles,
+            -- Millésime de la bouteille. Reçue de WineMS sans millésime : celui du catalogue. Associée dans Quid Vinum : le sien, même vide.
+            case when f.source = 'quidvinum' then fb.millesime else coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) end as millesime, count(*)::int as bouteilles,
             max(coalesce(px.prix, fb.prix_achat))::float8 as prix_achat, max(coalesce(px.prix_vente, fb.prix_conseille))::float8 as prix_conseille,
             max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as image_url
        from frigo_bouteille fb
+       left join frigo f on f.id = fb.frigo_id
        left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
        left join cuvee c on c.id = dv.cuvee_id
        left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = fb.restaurant_id

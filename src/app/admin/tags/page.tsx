@@ -23,7 +23,7 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
       `select count(*)::int as total, count(*) filter (where lien like '%/t/%')::int as lies, count(*) filter (where distributeur_vin_id is not null)::int as associes
          from centiloc_tag where etat <> 'DELETED'`),
     requete<{ id: string }>(`select id from distributeur where lower(nom) like '%lvqnep%' order by cree_le limit 1`)]);
-  const vin = seance ? vins.find((v) => v.id === seance.vin) : undefined;
+  const vin = seance ? vins.find((v) => v.lignes.some((l) => l.id === seance.vin)) : undefined;
   const associes = seance && vin ? await tagsDeLaSeance(requete, u.email, seance.depuis) : [];
   const tagScanne = (await searchParams).tag;
   return (
@@ -48,7 +48,7 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
         <>
           <section className="carte-bo pile" style={{ gap: 10 }}>
             <span className="petit" style={{ color: '#EB4A1F', fontWeight: 700 }}>Vin sélectionné</span>
-            <h2 style={{ margin: 0 }}>{nomVin({ libelle: vin.libelle, millesime: seance.millesime ?? vin.millesime })}</h2>
+            <h2 style={{ margin: 0 }}>{nomVin({ libelle: vin.libelle, millesime: seance.millesime })}{seance.millesime == null ? ' (sans millésime)' : ''}</h2>
             {vin.producteur && <span className="discret">{vin.producteur}</span>}
             <FormulaireAdmin action={terminerSeance}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>Terminer et choisir un autre vin</button></FormulaireAdmin>
           </section>

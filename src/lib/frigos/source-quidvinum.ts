@@ -29,7 +29,8 @@ export async function majFrigosQuidVinum(q: Base): Promise<string[]> {
     }
     await q(
       `insert into frigo_bouteille (id, frigo_id, restaurant_id, entree_le, millesime, winems_vin_id, nom, producteur, appellation, couleur, prix_achat, prix_conseille, image_url, distributeur_vin_id)
-       select t.uid, $1, $2, coalesce(t.dernier_mouvement, now()), coalesce(t.millesime, case when dv.millesime ~ '^[0-9]{4}$' then dv.millesime::int end),
+       -- Le millésime est celui donné à la bouteille au scan (vide : sans millésime), jamais celui de la ligne du catalogue.
+       select t.uid, $1, $2, coalesce(t.dernier_mouvement, now()), t.millesime,
               dv.winems_vin_id, dv.libelle, coalesce(p.nom, dv.producteur_texte), dv.appellation, dv.couleur, px.prix, px.prix_vente, dv.etiquette_url, dv.id
          from centiloc_tag t join distributeur_vin dv on dv.id = t.distributeur_vin_id left join producteur p on p.id = dv.producteur_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = $2

@@ -22,10 +22,11 @@ export async function commencerSeance(f: FormData): Promise<Retour> {
   const vin = String(f.get('vin') ?? '');
   const annee = String(f.get('millesime') ?? '').trim();
   if (!vin) return { erreur: 'Choisissez un vin.' };
-  if (annee && !/^(19|20)\d{2}$/.test(annee)) return { erreur: 'Le millésime s’écrit en quatre chiffres, par exemple 2019.' };
+  // Le millésime se précise toujours : une année, ou « sans » pour un vin non millésimé.
+  if (annee !== 'sans' && !/^(19|20)\d{2}$/.test(annee)) return { erreur: 'Choisissez le millésime des bouteilles (quatre chiffres, par exemple 2019), ou « Sans millésime ».' };
   const [connu] = await requete<{ id: string }>('select id from distributeur_vin where id = $1 and frigo', [vin]);
   if (!connu) return { erreur: MESSAGES['vin-inconnu'] };
-  (await cookies()).set(COOKIE_APPAIRAGE, JSON.stringify({ vin, millesime: annee ? Number(annee) : null, depuis: new Date().toISOString() }),
+  (await cookies()).set(COOKIE_APPAIRAGE, JSON.stringify({ vin, millesime: annee === 'sans' ? null : Number(annee), depuis: new Date().toISOString() }),
     { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 4 * 3600 });
   revalidatePath('/admin/tags');
 }
