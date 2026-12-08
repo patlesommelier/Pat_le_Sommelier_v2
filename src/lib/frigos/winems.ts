@@ -4,6 +4,7 @@ import 'server-only';
 // l'état de ses frigos et les bouteilles présentes. Sans configuration, rien ne se passe.
 import { requete } from '../db';
 import { randomUUID } from 'node:crypto';
+import { presenterVinsDuFrigo } from './presentations';
 import { ligneDuVinWineMS, lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
 import { ajouterVinCommande } from '../admin/distributeur-vin';
 import { adressePour } from '../domaines';
@@ -285,6 +286,8 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                    from (select v2.id, (select count(*)::int from frigo_bouteille b where b.restaurant_id = v2.restaurant_id and b.distributeur_vin_id = v2.distributeur_vin_id and b.absente_depuis is null) as n
                            from vin_carte v2 where v2.restaurant_id = $1 and v2.frigo) x
                   where v.id = x.id and (v.stock is distinct from coalesce(x.n, 0) or v.disponible is distinct from (coalesce(x.n, 0) > 0))`, [resto]);
+  // Vin du frigo affiché sans commentaire : Pat l'écrit, comme pour les autres vins (en arrière-plan, sans retarder la synchronisation).
+  void presenterVinsDuFrigo(resto).catch((e) => console.error('[frigos] présentations', resto, (e as Error).message));
 }
 
 export interface FrigoRestaurant {
