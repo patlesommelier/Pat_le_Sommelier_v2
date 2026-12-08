@@ -260,6 +260,14 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                      nom_vin = coalesce(v.nom_vin, case when dv.appellation is not null and lower(dv.libelle) <> lower(dv.appellation) then dv.libelle end)
                     from distributeur_vin dv where v.id = $1 and dv.id = v.distributeur_vin_id`, [id, prix?.prix_vente ?? null]);
   }
+  // Vin du frigo de la carte sans photo : celle montrée dans le frigo (ligne LVQNEP, sinon sa cuvée, sinon WineMS).
+  await requete(
+    `update vin_carte v set etiquette_url = x.url, etiquette_source = 'fichier', etiquette_statut = 'trouvee'
+       from (select fb.distributeur_vin_id, max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as url
+               from frigo_bouteille fb join distributeur_vin dv on dv.id = fb.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
+              where fb.restaurant_id = $1 group by 1) x
+      where v.restaurant_id = $1 and v.frigo and v.distributeur_vin_id = x.distributeur_vin_id
+        and coalesce(v.etiquette_url, '') = '' and x.url ~* '^https://'`, [resto]);
   // Vins du frigo de la carte encore sans prix : ceux convenus dans la fiche LVQNEP (vente, achat), réglés depuis.
   await requete(`update vin_carte v set prix = coalesce(v.prix, px.prix_vente), prix_achat = coalesce(v.prix_achat, px.prix)
                    from distributeur_vin_prix_restaurant px
