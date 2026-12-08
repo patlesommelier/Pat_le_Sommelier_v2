@@ -23,6 +23,19 @@ const PIEDS = {
   facture: 'Bouteilles vendues pendant la période, d’après les sorties de votre frigo connecté.',
 } as const;
 
+/**
+ * Conditions rappelées au bas de chaque bon de consignation : la responsabilité du restaurateur et les clauses du contrat de
+ * fourniture de vin en consignation (LVQNEP) qui portent sur la mise à disposition — articles 2, 3, 4, 5 et 6.
+ */
+export const CONDITIONS_CONSIGNATION: [string, string][] = [
+  ['Propriété', 'Le frigo à vin et les bouteilles non vendues qu’il contient restent la propriété exclusive de LVQNEP.'],
+  ['Bouteille vendue', 'Une bouteille sortie du frigo pendant plus de 30 minutes est considérée comme vendue et facturée au restaurateur, sauf bouteille bouchonnée ou défectueuse. Aucun loyer ni charge mensuelle n’est dû pour le frigo.'],
+  ['Facturation', 'Les bouteilles vendues sont facturées en fin de mois, sur la base d’un décompte. Les factures sont payables dans les quinze (15) jours suivant leur réception.'],
+  ['Responsabilité du restaurateur', 'Si le frigo disparaît ou ne fonctionne plus pour des raisons indépendantes de LVQNEP, le restaurateur paie à LVQNEP une indemnité forfaitaire de 1.500 €. Toute bouteille perdue est également payée.'],
+  ['Bouteille bouchonnée ou défectueuse', 'Elle n’est pas facturée. La bouteille et son bouchon sont restitués à LVQNEP, qui remplace la bouteille le cas échéant.'],
+  ['Défaut de paiement', 'En cas de facture impayée dans le délai, LVQNEP peut retirer le frigo et les bouteilles, sans préavis ni indemnité.'],
+];
+
 export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
   const d = new DocumentPdf();
   const marge = 50, droite = d.largeurPage - marge, largeurUtile = droite - marge;
@@ -94,6 +107,18 @@ export function genererDocumentFrigo(doc: DocumentFrigo): Uint8Array {
   y += 24;
   if (y > d.hauteurPage - 110) { d.nouvellePage(); y = 64; }
   for (const l of couper(PIEDS[doc.type], largeurUtile, 10)) { d.texte(marge, y, l, { corps: 10 }); y += 14; }
+  if (consigne) {
+    // Conditions générales de la consignation, en petit, au bas du bon (sur une nouvelle page si la place manque).
+    const blocs = CONDITIONS_CONSIGNATION.map(([titre, texte], i) => couper(`${i + 1}. ${titre}. ${texte}`, largeurUtile, 8));
+    const fin = couper('Extrait du contrat de fourniture de vin en consignation conclu avec LVQNEP, qui seul fait foi.', largeurUtile, 8);
+    const hauteur = 30 + blocs.reduce((n, b) => n + b.length * 10.5 + 4, 0) + fin.length * 10.5;
+    y += 14;
+    if (y + hauteur > d.hauteurPage - 56) { d.nouvellePage(); y = 64; }
+    d.trait(marge, y, droite, y, LIGNE); y += 16;
+    d.texte(marge, y, 'CONDITIONS GÉNÉRALES DE LA CONSIGNATION', { corps: 8, gras: true, couleur: DISCRET }); y += 14;
+    for (const b of blocs) { for (const l of b) { d.texte(marge, y, l, { corps: 8, couleur: DISCRET }); y += 10.5; } y += 4; }
+    for (const l of fin) { d.texte(marge, y, l, { corps: 8, gras: true, couleur: DISCRET }); y += 10.5; }
+  }
   d.texte(marge, d.hauteurPage - 40, `${TITRES[doc.type].charAt(0)}${TITRES[doc.type].slice(1).toLowerCase()} — Quid Vinum, frigo connecté`, { corps: 8, couleur: DISCRET });
   return d.octets();
 }
