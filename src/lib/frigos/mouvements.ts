@@ -3,9 +3,14 @@
 //   depuis 10 minutes (une dizaine de bouteilles posées d'un coup = un bon), au plus tard 30 minutes après la première.
 // - Bouteille sortie depuis plus de 30 minutes (délai du contrat de consignation) : vendue, au prix d'achat du restaurant (prix convenu pour LVQNEP) ;
 //   les bouteilles vendues sont regroupées sur un bon d'achat toutes les 10 minutes.
+// - Seulement pour un frigo en service : au dépôt ou en maintenance, ses bouteilles n'ont ni bon de consignation ni vente ;
+//   remis en service, le bon de consignation de ses bouteilles est émis au passage suivant.
 // - Le mois terminé : une facture de toutes les bouteilles vendues pendant le mois (Quid Vinum, HTVA + TVA 21 %).
 import { randomUUID } from 'node:crypto';
 import { requete } from '../db';
+
+/** Frigo pas en service (au dépôt, en maintenance) : ni bon de consignation ni vente pour ses bouteilles. */
+const EN_SERVICE = (fb: string) => `not exists (select 1 from frigo hs where hs.id = ${fb}.frigo_id and coalesce(hs.cycle, 0) <> 0)`;
 
 export const ATTENTE_LIVRAISON_MIN = 10, LIVRAISON_AU_PLUS_TARD_MIN = 30, SORTIE_VENDUE_MIN = 30, TAUX_TVA = 21;
 
@@ -20,7 +25,7 @@ export async function enregistrerVentes(resto: string): Promise<number> {
   const r = await requete<{ id: string }>(
     `with vendues as (
        delete from frigo_bouteille fb where fb.restaurant_id = $1 and fb.livraison_id is not null
-          and fb.absente_depuis < now() - make_interval(mins => $2) returning fb.*)
+          and fb.absente_depuis < now() - make_interval(mins => $2) and ${EN_SERVICE('fb')} returning fb.*)
      insert into frigo_vente (bouteille_id, restaurant_id, frigo_nom, distributeur_vin_id, libelle, millesime, prix, sortie_le)
      select v.id, v.restaurant_id, f.nom, v.distributeur_vin_id, coalesce(dv.libelle, v.nom),
             case when f.source = 'quidvinum' then v.millesime::text else coalesce(v.millesime::text, dv.millesime) end, coalesce(px.prix, v.prix_achat), v.absente_depuis
@@ -35,7 +40,7 @@ export async function enregistrerVentes(resto: string): Promise<number> {
 /** Bon de livraison des bouteilles arrivées, quand l'arrivée est finie (10 minutes sans nouvelle bouteille). */
 async function creerLivraisons() {
   const prets = await requete<{ restaurant_id: string }>(
-    `select restaurant_id from frigo_bouteille where livraison_id is null group by restaurant_id
+    `select restaurant_id from frigo_bouteille fb where livraison_id is null and ${EN_SERVICE('fb')} group by restaurant_id
       having max(vue_le) < now() - make_interval(mins => $1) or min(vue_le) < now() - make_interval(mins => $2)`,
     [ATTENTE_LIVRAISON_MIN, LIVRAISON_AU_PLUS_TARD_MIN]);
   for (const { restaurant_id: resto } of prets) {
@@ -47,8 +52,8 @@ async function creerLivraisons() {
          from frigo_bouteille fb left join frigo f on f.id = fb.frigo_id
          left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = fb.distributeur_vin_id and px.restaurant_id = fb.restaurant_id
-        where fb.restaurant_id = $2 and fb.livraison_id is null`, [id, resto]);
-    await requete('update frigo_bouteille set livraison_id = $1 where restaurant_id = $2 and livraison_id is null', [id, resto]);
+        where fb.restaurant_id = $2 and fb.livraison_id is null and ${EN_SERVICE('fb')}`, [id, resto]);
+    await requete(`update frigo_bouteille fb set livraison_id = $1 where restaurant_id = $2 and livraison_id is null and ${EN_SERVICE('fb')}`, [id, resto]);
   }
 }
 
