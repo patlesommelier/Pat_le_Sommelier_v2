@@ -6,7 +6,8 @@ export type Cote = 'admin' | 'client' | 'commun';
 
 /** Côté d'une page : « commun » pour ce qui sert aux deux (API, liens de connexion, conditions, fichiers). */
 export function cote(chemin: string): Cote {
-  if (chemin === '/' || /^\/admin(\/|$)/.test(chemin)) return 'admin';
+  // /t/<tag> (bouteille scannée) est côté restaurateurs : le super-admin y est connecté ; un visiteur est renvoyé vers l'app.
+  if (chemin === '/' || /^\/(admin|t)(\/|$)/.test(chemin)) return 'admin';
   if (/^\/(api|connexion|conditions|uploads|_next)(\/|$)/.test(chemin) || /^\/\./.test(chemin) || /\.[a-z0-9]+$/i.test(chemin)) return 'commun';
   return 'client'; // /pat et /<restaurant>
 }

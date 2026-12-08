@@ -9,7 +9,8 @@ import type { Ecart } from '@/lib/centiloc/controle';
 import { lireControle } from '@/lib/centiloc/releve';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { CYCLES_FRIGO, winemsConfigure } from '@/lib/frigos/winems';
-import { changerEtatFrigo } from '../frigos-actions';
+import { changerEtatFrigo, lierTagAQuidVinum, remettreLienTag } from '../frigos-actions';
+import { lienVersQuidVinum } from '@/lib/centiloc/lien';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,7 @@ const ECART: Record<NonNullable<Ecart>, string> = {
 const SEUIL_MINUTES = 10;
 const duree = (m: number) => (m < 1 ? 'moins d’une minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h`);
 const requeteControle = () => lireControle(requete);
+const domaine = (lien: string) => { try { return new URL(lien).host; } catch { return lien.slice(0, 30); } };
 
 export default async function ControleCentiloc() {
   await exigerAdmin();
@@ -96,7 +98,7 @@ export default async function ControleCentiloc() {
             {b.frigoId && b.cycle != null && b.cycle !== 0 && (
               <p className="petit" style={{ margin: 0, color: '#B3261E' }}>Ce frigo n’est pas « en service » dans WineMS : Quid Vinum ne retire aucune bouteille sortie tant que ce statut n’est pas corrigé.</p>)}
             <div className="tableau"><table>
-              <thead><tr><th>Vin</th><th>Tag</th><th>Centiloc</th><th>Dernier mouvement</th><th>Quid Vinum</th><th>Écart</th></tr></thead>
+              <thead><tr><th>Vin</th><th>Tag</th><th>Centiloc</th><th>Dernier mouvement</th><th>Quid Vinum</th><th>Écart</th><th>Lien au scan</th></tr></thead>
               <tbody>{b.lignes.map((l) => (
                 <tr key={l.tag} style={l.ecart ? { background: '#FBEBEB' } : undefined}>
                   <td>{l.vin ? `${l.vin}${l.millesime ? ` ${l.millesime}` : ''}` : <span className="discret">Inconnu</span>}</td>
@@ -105,6 +107,11 @@ export default async function ControleCentiloc() {
                   <td className="petit">{quand(l.dernierMouvement)}</td>
                   <td>{l.ici === 'presente' ? 'Présente' : l.ici === 'absente' ? `Absente depuis ${quand(l.absenteDepuis)}` : '—'}</td>
                   <td className="petit">{l.ecart ? <b>{ECART[l.ecart]}</b> : ''}</td>
+                  <td className="petit">
+                    {lienVersQuidVinum(l.lien, l.tag)
+                      ? <FormulaireAdmin action={remettreLienTag.bind(null, l.tag)} className="ligne-actions" style={{ alignItems: 'center' }}><b style={{ color: '#2E9E5B' }}>Quid Vinum</b><button className="btn fantome petit">Remettre l’ancien</button></FormulaireAdmin>
+                      : <FormulaireAdmin action={lierTagAQuidVinum.bind(null, l.tag)} className="ligne-actions" style={{ alignItems: 'center' }}><span className="discret" title={l.lien ?? ''}>{l.lien ? domaine(l.lien) : 'Aucun'}</span><button className="btn fantome petit">Lier à Quid Vinum</button></FormulaireAdmin>}
+                  </td>
                 </tr>))}</tbody>
             </table></div>
           </section>);

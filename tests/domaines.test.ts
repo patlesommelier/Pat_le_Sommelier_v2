@@ -5,6 +5,7 @@ import { adressePour, cote, redirectionDomaine } from '../src/lib/domaines';
 const env = { URL_ADMIN: 'https://quidvinum.com', URL_PUBLIQUE: 'https://patlesommelier.com/' };
 
 test('domaines : chaque page de son côté', () => {
+  assert.equal(cote('/t/04A2B3C4'), 'admin');
   assert.equal(cote('/'), 'admin');
   assert.equal(cote('/admin/lola/carte'), 'admin');
   assert.equal(cote('/lola'), 'client');

@@ -6,7 +6,7 @@ import type { PlaqueCentiloc, TagCentiloc } from './client';
 export interface BouteilleQV { id: string; frigo_id: string; frigo: string; restaurant: string; cycle: number | null; statut: number | null;
   vin: string; millesime: number | null; absente_depuis: string | null }
 export type Ecart = 'presente-ici-sortie-centiloc' | 'absente-ici-presente-centiloc' | 'inconnue-ici' | 'inconnue-centiloc' | null;
-export interface LigneControle { tag: string; vin: string | null; millesime: number | null; centiloc: TagCentiloc['etat'] | null; dernierMouvement: string | null;
+export interface LigneControle { lien?: string | null; tag: string; vin: string | null; millesime: number | null; centiloc: TagCentiloc['etat'] | null; dernierMouvement: string | null;
   ici: 'presente' | 'absente' | 'inconnue'; absenteDepuis: string | null; ecart: Ecart }
 export interface FrigoControle { frigoId: string | null; frigo: string; restaurant: string | null; cycle: number | null; statut: number | null;
   plaque: PlaqueCentiloc | null; plaqueSn: string | null; lignes: LigneControle[]; ecarts: number }
@@ -36,11 +36,11 @@ export function comparer(tags: TagCentiloc[], plaques: PlaqueCentiloc[], bouteil
     const lignes: LigneControle[] = siennes.map((b) => {
       const t = parUid.get(b.id);
       const ici = b.absente_depuis ? 'absente' as const : 'presente' as const;
-      return { tag: b.id, vin: b.vin, millesime: b.millesime, centiloc: t?.etat ?? null, dernierMouvement: t?.dernierMouvement ?? null, ici, absenteDepuis: b.absente_depuis, ecart: ecartDe(t?.etat ?? null, ici) };
+      return { lien: t?.lien ?? null, tag: b.id, vin: b.vin, millesime: b.millesime, centiloc: t?.etat ?? null, dernierMouvement: t?.dernierMouvement ?? null, ici, absenteDepuis: b.absente_depuis, ecart: ecartDe(t?.etat ?? null, ici) };
     });
     // Tags présents sur la plaque de ce frigo que Quid Vinum ne connaît pas (pas encore envoyés par WineMS, ou déjà vendus ici).
     if (plaqueSn) for (const t of tags) if (t.plaque === plaqueSn && t.etat === 'IN' && !connues.has(t.uid)) {
-      lignes.push({ tag: t.uid, vin: null, millesime: null, centiloc: t.etat, dernierMouvement: t.dernierMouvement, ici: 'inconnue', absenteDepuis: null, ecart: 'inconnue-ici' });
+      lignes.push({ lien: t.lien ?? null, tag: t.uid, vin: null, millesime: null, centiloc: t.etat, dernierMouvement: t.dernierMouvement, ici: 'inconnue', absenteDepuis: null, ecart: 'inconnue-ici' });
     }
     lignes.sort((a, b) => Number(Boolean(b.ecart)) - Number(Boolean(a.ecart)) || (a.vin ?? '~').localeCompare(b.vin ?? '~', 'fr') || a.tag.localeCompare(b.tag));
     const s = siennes[0];
@@ -51,7 +51,7 @@ export function comparer(tags: TagCentiloc[], plaques: PlaqueCentiloc[], bouteil
   for (const p of plaques) {
     if (plaquesPrises.has(p.sn)) continue;
     const lignes: LigneControle[] = tags.filter((t) => t.plaque === p.sn && t.etat === 'IN' && !connuesIci.has(t.uid))
-      .map((t) => ({ tag: t.uid, vin: null, millesime: null, centiloc: t.etat, dernierMouvement: t.dernierMouvement, ici: 'inconnue' as const, absenteDepuis: null, ecart: 'inconnue-ici' as const }));
+      .map((t) => ({ lien: t.lien ?? null, tag: t.uid, vin: null, millesime: null, centiloc: t.etat, dernierMouvement: t.dernierMouvement, ici: 'inconnue' as const, absenteDepuis: null, ecart: 'inconnue-ici' as const }));
     if (lignes.length) blocs.push({ frigoId: null, frigo: `Plaque ${p.sn}`, restaurant: null, cycle: null, statut: null, plaqueSn: p.sn, plaque: p, lignes, ecarts: lignes.length });
   }
   return blocs.sort((a, b) => b.ecarts - a.ecarts || (a.restaurant ?? '~').localeCompare(b.restaurant ?? '~', 'fr') || a.frigo.localeCompare(b.frigo, 'fr'));
