@@ -1,5 +1,5 @@
 // Frigos connectés — Bons : les bons de livraison (bouteilles entrées dans le frigo, regroupées) et les bons d'achat
-// (bouteilles vendues : sorties du frigo depuis plus de 15 minutes), chacun en PDF ; puis les commandes passées à LVQNEP.
+// (bouteilles vendues : sorties du frigo depuis plus de 30 minutes), chacun en PDF ; puis les commandes passées à LVQNEP.
 import Link from 'next/link';
 import { exigerCave } from '@/lib/admin/garde-cave';
 import { Entete } from '@/components/admin/Ui';
@@ -43,7 +43,7 @@ export default async function BonsFrigo({ params }: { params: Promise<{ resto: s
       </section>
       <section className="pile" style={{ gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 20 }}>Bons d’achat</h2>
-        <p className="petit discret" style={{ margin: 0 }}>Les bouteilles vendues : sorties du frigo depuis plus de 15 minutes, au prix d’achat convenu. Elles sont facturées à la fin du mois.</p>
+        <p className="petit discret" style={{ margin: 0 }}>Les bouteilles vendues : sorties du frigo depuis plus de 30 minutes, au prix d’achat convenu. Elles sont facturées à la fin du mois.</p>
         {tableau('achat')}
       </section>
       {commandes.length > 0 && (

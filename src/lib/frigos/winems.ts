@@ -82,7 +82,7 @@ export async function synchroniserFrigos(): Promise<number> {
            capacite = excluded.capacite, statut = excluded.statut, statut_depuis = excluded.statut_depuis, temperature = excluded.temperature,
            temperature_le = excluded.temperature_le, cycle = excluded.cycle, synchro_le = now()`,
         [id, r.id, f.nom, f.emplacement, f.capacite, f.statut, f.statutDepuis, f.temperature, f.temperatureLe, f.cycle ?? null]);
-      // Bouteilles absentes : notées absentes (depuis quand) ; vendues après 15 minutes (voir mouvements.ts), revenues avant
+      // Bouteilles absentes : notées absentes (depuis quand) ; vendues après 30 minutes (voir mouvements.ts), revenues avant
       // elles n'ont rien été. Seulement quand WineMS voit vraiment le frigo (connecté, en service) : un frigo déconnecté
       // ou en maintenance ne vend rien.
       const tags = f.bouteilles.map((b) => String(b.id));
@@ -107,7 +107,7 @@ export async function synchroniserFrigos(): Promise<number> {
     }
     // Frigos qui ne sont plus chez ce client (retirés, réaffectés) : effacés, avec leurs bouteilles.
     await requete(`delete from frigo where restaurant_id = $1 and source = 'winems' and not (id = any($2))`, [r.id, vus]);
-    // Liens avec la base d'abord (prix du restaurant), puis les bouteilles sorties depuis plus de 15 minutes : vendues.
+    // Liens avec la base d'abord (prix du restaurant), puis les bouteilles sorties depuis plus de 30 minutes : vendues.
     await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos] cave', r.id, (e as Error).message));
     await enregistrerVentes(r.id).catch((e) => console.error('[frigos] ventes', r.id, (e as Error).message));
     await vinsDuFrigoDansLaCave(r.id).catch((e) => console.error('[frigos] cave', r.id, (e as Error).message));
