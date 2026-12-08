@@ -23,7 +23,7 @@ export async function enregistrerVentes(resto: string): Promise<number> {
           and fb.absente_depuis < now() - make_interval(mins => $2) returning fb.*)
      insert into frigo_vente (bouteille_id, restaurant_id, frigo_nom, distributeur_vin_id, libelle, millesime, prix, sortie_le)
      select v.id, v.restaurant_id, f.nom, v.distributeur_vin_id, coalesce(dv.libelle, v.nom),
-            coalesce(v.millesime::text, dv.millesime), coalesce(px.prix, v.prix_achat), v.absente_depuis
+            case when f.source = 'quidvinum' then v.millesime::text else coalesce(v.millesime::text, dv.millesime) end, coalesce(px.prix, v.prix_achat), v.absente_depuis
        from vendues v left join frigo f on f.id = v.frigo_id
        left join distributeur_vin dv on dv.id = v.distributeur_vin_id
        left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = v.distributeur_vin_id and px.restaurant_id = v.restaurant_id
@@ -43,7 +43,7 @@ async function creerLivraisons() {
     await requete('insert into frigo_bon (id, restaurant_id, type, numero) values ($1, $2, $3, $4)', [id, resto, 'livraison', await prochainNumero(resto, 'livraison')]);
     await requete(
       `insert into frigo_livraison_ligne (bon_id, bouteille_id, frigo_nom, distributeur_vin_id, libelle, millesime, prix)
-       select $1, fb.id, f.nom, fb.distributeur_vin_id, coalesce(dv.libelle, fb.nom), coalesce(fb.millesime::text, dv.millesime), coalesce(px.prix, fb.prix_achat)
+       select $1, fb.id, f.nom, fb.distributeur_vin_id, coalesce(dv.libelle, fb.nom), case when f.source = 'quidvinum' then fb.millesime::text else coalesce(fb.millesime::text, dv.millesime) end, coalesce(px.prix, fb.prix_achat)
          from frigo_bouteille fb left join frigo f on f.id = fb.frigo_id
          left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = fb.distributeur_vin_id and px.restaurant_id = fb.restaurant_id

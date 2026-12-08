@@ -287,10 +287,12 @@ export async function getFrigos(resto: string): Promise<FrigoRestaurant[]> {
     // Nom, photo et prix viennent de la base QV (vin LVQNEP relié, prix propres au restaurant) ; à défaut, de WineMS.
     `select fb.frigo_id, coalesce(dv.libelle, fb.nom) as nom, coalesce(fb.producteur, dv.producteur_texte) as producteur,
             coalesce(dv.appellation, fb.appellation) as appellation, coalesce(dv.couleur, fb.couleur) as couleur,
-            coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) as millesime, count(*)::int as bouteilles,
+            -- Millésime de la bouteille. Reçue de WineMS sans millésime : celui du catalogue. Associée dans Quid Vinum : le sien, même vide.
+            case when f.source = 'quidvinum' then fb.millesime else coalesce(fb.millesime, case when dv.millesime ~ '^\d{4}$' then dv.millesime::int end) end as millesime, count(*)::int as bouteilles,
             max(coalesce(px.prix, fb.prix_achat))::float8 as prix_achat, max(coalesce(px.prix_vente, fb.prix_conseille))::float8 as prix_conseille,
             max(coalesce(dv.etiquette_url, c.etiquette_url, fb.image_url)) as image_url
        from frigo_bouteille fb
+       left join frigo f on f.id = fb.frigo_id
        left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
        left join cuvee c on c.id = dv.cuvee_id
        left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = fb.restaurant_id
