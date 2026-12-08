@@ -71,7 +71,7 @@ export default async function VinsBase({ searchParams }: { searchParams: Promise
         <div className="champ"><label htmlFor="couleur">Couleur</label>
           <select id="couleur" name="couleur" defaultValue={sp.couleur ?? ''}><option value="">Toutes</option>{Object.entries(COULEURS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="champ"><label htmlFor="statut">Statut</label>
-          <select id="statut" name="statut" defaultValue={sp.statut ?? ''}><option value="">Tous</option><option value="propose">À valider</option><option value="valide">Validés</option><option value="retire">Retirés</option>{sp.resto && <option value="absent">Pas encore dans la base</option>}</select></div>
+          <select id="statut" name="statut" defaultValue={sp.statut ?? ''}><option value="">Tous</option><option value="propose">À valider</option><option value="valide">Validés</option>{sp.resto && <option value="absent">Pas encore dans la base</option>}</select></div>
         <div className="champ"><label htmlFor="photo">Photo</label>
           <select id="photo" name="photo" defaultValue={photoFiltre}><option value="">Toutes</option><option value="avec">Avec photo</option><option value="sans">Sans photo</option></select></div>
         <div className="champ"><label htmlFor="resto">Restaurant</label>

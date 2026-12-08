@@ -157,7 +157,8 @@ export async function rechercherCuvees({ texte = '', couleur = '', statut = '', 
              or ${sansAccent("coalesce(c.appellation_texte, t.nom, '')")} like '%' || ${sansAccent('$1')} || '%')
         -- couleur de la base, sinon celle du vin sur une carte (beaucoup de vins de la base n'ont pas encore de couleur)
         and ($2 = '' or coalesce(c.couleur::text, (select v.couleur::text from vin_carte v where v.cuvee_id = c.id limit 1)) = $2)
-        and ($3 = '' or c.statut::text = $3)
+        -- Un vin retiré de la base n'apparaît plus du tout dans la liste.
+        and c.statut::text <> 'retire' and ($3 = '' or c.statut::text = $3)
         and ($4 = '' or exists (select 1 from vin_carte v where v.cuvee_id = c.id and v.restaurant_id = $4))
         and ($5 = 'tous'
           or ($5 in ('utilises', 'cartes') and exists (select 1 from vin_carte v where v.cuvee_id = c.id))
