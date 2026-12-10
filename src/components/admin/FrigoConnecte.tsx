@@ -4,9 +4,16 @@ import { Icone } from '@/components/admin/Icone';
 import { euros } from '@/lib/bon-commande';
 import type { FrigoRestaurant } from '@/lib/frigos/winems';
 
-/** État affiché d'un frigo : en maintenance ou au dépôt (WineMS) d'abord, sinon son état de connexion. */
-export const etatFrigo = (f: Pick<FrigoRestaurant, 'cycle' | 'statut'>): [string, string] => (f.cycle === 2 ? ['En maintenance', '#E3A21A'] : f.cycle === 1 ? ['Au dépôt', '#9C9491']
-  : f.statut === 0 ? ['Connecté', '#2E9E5B'] : f.statut === 1 ? ['Déconnecté', '#B3261E'] : f.statut === 2 ? ['En erreur', '#B3261E'] : ['État inconnu', '#9C9491']);
+/**
+ * État affiché d'un frigo. En service : son état de connexion. En maintenance ou au dépôt : cet état d'abord, suivi de la
+ * connexion (« En maintenance · connecté »), pour qu'un frigo branché mais pas encore en service ne paraisse pas débranché.
+ */
+export const etatFrigo = (f: Pick<FrigoRestaurant, 'cycle' | 'statut'>): [string, string] => {
+  const lien = f.statut === 0 ? 'connecté' : f.statut === 1 ? 'déconnecté' : f.statut === 2 ? 'en erreur' : null;
+  if (f.cycle === 2) return [lien ? `En maintenance · ${lien}` : 'En maintenance', '#E3A21A'];
+  if (f.cycle === 1) return [lien ? `Au dépôt · ${lien}` : 'Au dépôt', '#9C9491'];
+  return f.statut === 0 ? ['Connecté', '#2E9E5B'] : f.statut === 1 ? ['Déconnecté', '#B3261E'] : f.statut === 2 ? ['En erreur', '#B3261E'] : ['État inconnu', '#9C9491'];
+};
 
 export function FrigoConnecte({ f }: { f: FrigoRestaurant }) {
   const total = f.vins.reduce((n, v) => n + v.bouteilles, 0);
