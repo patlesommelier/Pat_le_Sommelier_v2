@@ -21,7 +21,7 @@ const prochainNumero = async (resto: string, type: 'livraison' | 'achat') =>
 
 /**
  * Bouteilles sorties depuis plus de 30 minutes (et déjà livrées) : vendues. Elles quittent le frigo et rejoignent les
- * ventes, au prix d'achat du restaurant. Appelé après chaque lecture de WineMS.
+ * ventes, au prix d'achat du restaurant. Leur tag NFC est alors libéré, pour servir à une nouvelle bouteille. Appelé après chaque lecture de WineMS.
  */
 export async function enregistrerVentes(resto: string): Promise<number> {
   const r = await requete<{ id: string }>(
@@ -34,8 +34,13 @@ export async function enregistrerVentes(resto: string): Promise<number> {
        from vendues v left join frigo f on f.id = v.frigo_id
        left join distributeur_vin dv on dv.id = v.distributeur_vin_id
        left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = v.distributeur_vin_id and px.restaurant_id = v.restaurant_id
-     on conflict (bouteille_id) do nothing
+     on conflict (bouteille_id, sortie_le) do nothing
      returning bouteille_id as id`, [resto, SORTIE_VENDUE_MIN]);
+  // La bouteille vendue ne reviendra pas : son tag est libéré (plus de vin associé), prêt à être posé sur une nouvelle bouteille.
+  if (r.length) {
+    await requete(`update centiloc_tag set distributeur_vin_id = null, millesime = null, appaire_le = null, appaire_par = null
+                    where uid = any($1) and distributeur_vin_id is not null`, [r.map((v) => v.id)]);
+  }
   return r.length;
 }
 
