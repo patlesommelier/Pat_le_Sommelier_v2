@@ -24,7 +24,19 @@ export function FormulaireAdmin({ action, children, className, style, id, auto =
     f.addEventListener('change', changer);
     return () => f.removeEventListener('change', changer);
   }, [auto]);
-  const [etat, envoyer] = useActionState(async (_: { r: Retour; n: number }, f: FormData) => ({ r: await action(f), n: Date.now() }), { r: undefined, n: 0 });
+  // Après l'envoi, React remet chaque champ à sa valeur de départ. Pour une liste déroulante, c'est l'ancienne valeur qui
+  // revenait à l'écran alors que la nouvelle était bien enregistrée : on garde ce qui a été envoyé pour le remettre.
+  const envoye = useRef<FormData | null>(null);
+  const [etat, envoyer] = useActionState(async (_: { r: Retour; n: number }, f: FormData) => { envoye.current = f; return { r: await action(f), n: Date.now() }; }, { r: undefined, n: 0 });
+  useEffect(() => {
+    const f = ref.current, d = envoye.current;
+    if (!etat.n || !f || !d) return;
+    for (const liste of f.querySelectorAll<HTMLSelectElement>('select[name]')) {
+      const valeurs = d.getAll(liste.name);
+      if (liste.form === f && !liste.multiple && valeurs.length === 1 && typeof valeurs[0] === 'string'
+        && [...liste.options].some((o) => o.value === valeurs[0])) liste.value = valeurs[0];
+    }
+  }, [etat]);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!etat.n) return;
