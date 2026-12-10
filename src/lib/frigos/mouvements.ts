@@ -11,6 +11,8 @@ import { requete } from '../db';
 
 /** Frigo pas en service (au dépôt, en maintenance) : ni bon de consignation ni vente pour ses bouteilles. */
 const EN_SERVICE = (fb: string) => `not exists (select 1 from frigo hs where hs.id = ${fb}.frigo_id and coalesce(hs.cycle, 0) <> 0)`;
+/** Pour un bon de consignation : la bouteille est dans un frigo en service. Déjà ressortie, elle n'entre pas sur un bon. */
+const A_CONSIGNER = (fb: string) => `${fb}.absente_depuis is null and ${EN_SERVICE(fb)}`;
 
 export const ATTENTE_LIVRAISON_MIN = 10, LIVRAISON_AU_PLUS_TARD_MIN = 30, SORTIE_VENDUE_MIN = 30, TAUX_TVA = 21;
 
@@ -40,7 +42,7 @@ export async function enregistrerVentes(resto: string): Promise<number> {
 /** Bon de livraison des bouteilles arrivées, quand l'arrivée est finie (10 minutes sans nouvelle bouteille). */
 async function creerLivraisons() {
   const prets = await requete<{ restaurant_id: string }>(
-    `select restaurant_id from frigo_bouteille fb where livraison_id is null and ${EN_SERVICE('fb')} group by restaurant_id
+    `select restaurant_id from frigo_bouteille fb where livraison_id is null and ${A_CONSIGNER('fb')} group by restaurant_id
       having max(vue_le) < now() - make_interval(mins => $1) or min(vue_le) < now() - make_interval(mins => $2)`,
     [ATTENTE_LIVRAISON_MIN, LIVRAISON_AU_PLUS_TARD_MIN]);
   for (const { restaurant_id: resto } of prets) {
@@ -52,8 +54,8 @@ async function creerLivraisons() {
          from frigo_bouteille fb left join frigo f on f.id = fb.frigo_id
          left join distributeur_vin dv on dv.id = fb.distributeur_vin_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = fb.distributeur_vin_id and px.restaurant_id = fb.restaurant_id
-        where fb.restaurant_id = $2 and fb.livraison_id is null and ${EN_SERVICE('fb')}`, [id, resto]);
-    await requete(`update frigo_bouteille fb set livraison_id = $1 where restaurant_id = $2 and livraison_id is null and ${EN_SERVICE('fb')}`, [id, resto]);
+        where fb.restaurant_id = $2 and fb.livraison_id is null and ${A_CONSIGNER('fb')}`, [id, resto]);
+    await requete(`update frigo_bouteille fb set livraison_id = $1 where restaurant_id = $2 and livraison_id is null and ${A_CONSIGNER('fb')}`, [id, resto]);
   }
 }
 
