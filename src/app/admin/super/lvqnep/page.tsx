@@ -38,17 +38,11 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Entete titre="LVQNEP — stock et prix" texte="Votre distributeur : le stock de chaque vin, son prix d’achat et ses prix de vente.">
+      <Entete titre="LVQNEP — stock et prix">
         <Link href="/admin/super/lvqnep/inventaire" className="btn">Faire l’inventaire</Link>
         <Link href={`/admin/super/distributeurs/${d.id}`} className="btn fantome">Fiche du distributeur</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
-      <p className="petit" style={{ margin: 0 }}>
-        <b>{tous.length}</b> vin{tous.length > 1 ? 's' : ''} ({tous.filter((v) => v.vente_restaurant).length} proposé{tous.filter((v) => v.vente_restaurant).length > 1 ? 's' : ''} aux restaurants, {tous.filter((v) => v.vente_particuliers).length} aux particuliers, {tous.filter((v) => v.frigo).length} en frigo) · <b>{bouteilles}</b> bouteille{bouteilles > 1 ? 's' : ''} en stock, pour <b>{euros(valeurStock(tous))}</b> au prix d’achat
-        {enFrigo > 0 && <> · <b>{enFrigo}</b> en consignation dans les frigos</>}
-        {' · '}{d.inventaire_le ? <>dernier inventaire : <b>{ilYA(d.inventaire_le)}</b></> : <b>aucun inventaire pour l’instant</b>}.
-        {sansAchat > 0 && <> <span style={{ color: 'var(--rouge)' }}>{sansAchat} vin{sansAchat > 1 ? 's' : ''} en stock sans prix d’achat : {sansAchat > 1 ? 'ils ne comptent' : 'il ne compte'} pas dans la valeur.</span></>}
-      </p>
       <form className="rangee" style={{ gap: 8 }}>
         <input name="q" defaultValue={sp.q ?? ''} placeholder="Chercher un vin ou un producteur" aria-label="Chercher un vin" style={{ maxWidth: 320 }} />
         <button className="btn sec">Chercher</button>
