@@ -1,40 +1,37 @@
 // Super-admin — LVQNEP, le distributeur de Pat : son stock et ses prix (achat, restaurants, particuliers).
 // Le stock ne se change que par l'inventaire, comme pour un restaurant.
 import Link from 'next/link';
-import { ajouterVinLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
+import { ajouterVinLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
+import { TableCarteGlissable } from '@/components/admin/TableCarteGlissable';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Message, Vignette } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
-import { ilYA } from '@/lib/admin/inventaire';
-import { euros } from '@/lib/bon-commande';
 import { requete } from '@/lib/db';
 import { sansAccents } from '@/lib/distributeurs/tarif';
-import { htva, marge, valeurStock } from '@/lib/lvqnep/calculs';
+import { classer, COULEURS_LVQNEP as COULEURS, htva, marge } from '@/lib/lvqnep/calculs';
 import { lvqnep, vinsLvqnep } from '@/lib/lvqnep/donnees';
 
 export const dynamic = 'force-dynamic';
 
-const COULEURS: [string, string][] = [['bulles', 'Bulles'], ['blanc', 'Blancs'], ['rose', 'Rosés'], ['orange', 'Orange'], ['rouge', 'Rouges'], ['doux', 'Doux'], ['sans_alcool', 'Sans alcool']];
 const virgule = (n: number | null) => (n == null ? '' : n.toFixed(2).replace('.', ','));
 const pourcent = (n: number | null) => (n == null ? '—' : `${String(n).replace('.', ',')} %`);
 const date = (d: string) => new Date(d).toLocaleString('fr-BE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Brussels' });
 
-export default async function Lvqnep({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; q?: string }> }) {
+export default async function Lvqnep({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; q?: string; archives?: string }> }) {
   await exigerAdmin();
   const sp = await searchParams;
   const d = await lvqnep();
   if (!d) return <><Entete titre="LVQNEP" /><Message erreur="Le distributeur LVQNEP est introuvable dans les Distributeurs." /></>;
-  const [tous, producteurs, inventaires] = await Promise.all([vinsLvqnep(d.id),
+  const [tous, archives, producteurs, inventaires] = await Promise.all([vinsLvqnep(d.id), vinsLvqnep(d.id, true),
     requete<{ nom: string }>(`select distinct nom from producteur where statut <> 'retire' order by nom`),
     requete<{ id: string; fait_le: string; par: string | null; vins: number; changes: number }>(
       'select id, fait_le::text, par, vins, changes from distributeur_inventaire where distributeur_id = $1 order by fait_le desc limit 5', [d.id])]);
   const q = sansAccents(sp.q?.trim() ?? '');
   const vins = tous.filter((v) => !q || sansAccents(`${v.producteur ?? ''} ${v.libelle} ${v.millesime ?? ''}`).includes(q));
-  const connues = new Set(COULEURS.map(([k]) => k));
-  const groupes = [...COULEURS.map(([k, l]) => ({ titre: l, vins: vins.filter((v) => v.couleur === k) })),
-    { titre: 'Autres', vins: vins.filter((v) => !v.couleur || !connues.has(v.couleur)) }].filter((g) => g.vins.length);
-  const bouteilles = tous.reduce((s, v) => s + v.stock, 0), enFrigo = tous.reduce((s, v) => s + v.en_frigo, 0);
-  const sansAchat = tous.filter((v) => v.stock > 0 && v.prix_achat == null).length;
+  // Classement comme la cave d'un restaurant (voir classer). Liste filtrée par la recherche : titres fixes, pas de déplacement.
+  const fixe = Boolean(q);
+  const categories = classer(vins);
+  const COLONNES = 13;
 
   return (
     <>
@@ -48,22 +45,31 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
         <button className="btn sec">Chercher</button>
         {sp.q && <Link href="/admin/super/lvqnep" className="btn fantome">Tout voir</Link>}
       </form>
-      {!tous.length && <p className="discret">Aucun vin proposé par LVQNEP pour l’instant : ajoutez-les dans la fiche du distributeur.</p>}
-      {groupes.length > 0 && (
+      {!tous.length && <p className="discret">Aucun vin dans la liste pour l’instant : ajoutez-en un plus bas.{archives.length > 0 && <> <Link href="/admin/super/lvqnep?archives=1#archives">Vins archivés ({archives.length})</Link></>}</p>}
+      {categories.length > 0 && (
         <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }}>
+          <div className="rangee" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button className="btn sec" name="intention" value="archiver" title="Archive les vins cochés dans la première colonne">Archiver la sélection</button>
+            {archives.length > 0 && <Link href="/admin/super/lvqnep?archives=1#archives" className="btn fantome">Vins archivés ({archives.length})</Link>}
+          </div>
           <p className="petit discret" style={{ margin: 0 }}>Achat et prix restaurant : hors TVA. Prix public : TVA comprise ({'21 %'}). La marge est calculée sur le prix de vente hors TVA.
             Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change par l’inventaire. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, ajoutez un vin.
+            Classement : glissez un vin ou utilisez ses flèches ↑ ↓, renommez une catégorie en cliquant sur son titre, ajoutez-en une tout en bas.
             « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue. « Frigo » : le vin peut aller dans un frigo connecté, il est proposé dans « Tags et bouteilles ».</p>
           <div className="tableau">
-            <table style={{ minWidth: 1160 }}>
-              <thead><tr><th>Vin</th><th>Millésime</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
-                <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th><th title="Proposé en frigo connecté : il peut être choisi dans Tags et bouteilles">Frigo</th></tr></thead>
-              {groupes.map((g) => (
-                <tbody key={g.titre}>
-                  <tr className="rubrique"><td colSpan={11}><b className="rubrique-carte">{g.titre}</b></td></tr>
-                  {g.vins.map((v) => (
-                    <tr key={v.id}>
-                      <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
+            <table className="table-stocks" style={{ minWidth: 1260 }}>
+              <thead><tr><th title="Cochez les vins à archiver" aria-label="Sélection"></th><th>Vin</th><th>Millésime</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
+                <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th><th title="Proposé en frigo connecté : il peut être choisi dans Tags et bouteilles">Frigo</th><th aria-label="Déplacer"></th></tr></thead>
+              <TableCarteGlissable key={String(fixe)} colonnes={COLONNES} apres="classement enregistré" fixe={fixe}
+                enregistrer={fixe ? undefined : enregistrerOrdreLvqnep}
+                rubriques={categories.flatMap((c, ci) => c.rubriques.filter((r, ri) => ri === 0 || r.vins.length).map((r, ri) => ({
+                  cle: `${ci}:${ri}:${c.nom}:${r.nom}`, nom: ri === 0 ? c.nom : r.nom, categorie: ri === 0,
+                  entete: fixe ? <td colSpan={COLONNES}><b className="rubrique-carte">{ri === 0 ? c.nom : r.nom}</b></td> : undefined,
+                  vins: r.vins.map((v) => ({
+                    cle: v.id, ids: [v.id], libelle: v.libelle,
+                    cellules: (<>
+                      <td style={{ textAlign: 'center' }}><input type="checkbox" name={`sel_${v.id}`} aria-label={`Sélectionner : ${v.libelle}`} /></td>
+                      <td style={{ minWidth: 220 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}<Vignette url={v.etiquette_url} taille={36} /><div>
                         <div className="nom"><b>{v.libelle}</b></div>
                         <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div></div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
@@ -77,14 +83,29 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vr_${v.id}`} defaultChecked={v.vente_restaurant} aria-label={`Proposé aux restaurants : ${v.libelle}`} /></td>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vp_${v.id}`} defaultChecked={v.vente_particuliers} aria-label={`Proposé aux particuliers : ${v.libelle}`} /></td>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vf_${v.id}`} defaultChecked={v.frigo} aria-label={`Proposé en frigo : ${v.libelle}`} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
+                    </>),
+                  })),
+                })))} />
             </table>
           </div>
           <span><button className="btn">Enregistrer</button></span>
         </FormulaireAdmin>
+      )}
+      {sp.archives && archives.length > 0 && (
+        <section id="archives" className="pile" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Vins archivés</h2>
+          <p className="petit discret" style={{ margin: 0 }}>Ils ne sont plus proposés nulle part et n’apparaissent plus dans l’inventaire. Leur stock, leurs prix et leur historique sont gardés.</p>
+          <div className="tableau" style={{ maxWidth: 820 }}><table>
+            <thead><tr><th>Vin</th><th className="droite">Stock</th><th>Archivé le</th><th></th></tr></thead>
+            <tbody>{archives.map((v) => (
+              <tr key={v.id}>
+                <td><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}<div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div></td>
+                <td className="droite">{v.stock}</td>
+                <td className="petit">{v.archive_le ? date(v.archive_le) : '—'}</td>
+                <td className="droite"><FormulaireAdmin action={desarchiverVinLvqnep.bind(null, v.id)}><button className="btn fantome petit">Désarchiver</button></FormulaireAdmin></td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>
       )}
       <details className="carte-bo">
         <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Ajouter un vin</summary>

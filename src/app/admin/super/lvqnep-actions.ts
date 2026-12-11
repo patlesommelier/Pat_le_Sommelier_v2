@@ -34,6 +34,19 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const d = await lvqnep();
   if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  // Bouton « Archiver la sélection » : seuls les vins cochés sont archivés, le reste du tableau n'est pas enregistré.
+  if (f.get('intention') === 'archiver') {
+    const choisis = [...f.keys()].filter((k) => k.startsWith('sel_')).map((k) => k.slice(4));
+    if (!choisis.length) return { erreur: 'Cochez d’abord les vins à archiver, dans la première colonne.' };
+    // Archivé : plus proposé nulle part (restaurants, particuliers, frigo), mais gardé avec son stock, ses prix et son historique.
+    const r = await requete(
+      `update distributeur_vin set archive_le = now(), actif = false, hors_vente_restaurant = true, vente_particuliers = false, frigo = false, maj_le = now()
+        where distributeur_id = $1 and id = any($2) and archive_le is null returning id`, [d.id, choisis]);
+    revalidatePath('/admin/super/lvqnep');
+    revalidatePath(`/admin/super/distributeurs/${d.id}`);
+    revalidatePath('/admin/tags');
+    return { ok: `${r.length} vin${r.length > 1 ? 's' : ''} archivé${r.length > 1 ? 's' : ''}.` };
+  }
   const ids = [...f.keys()].filter((k) => k.startsWith('vu_')).map((k) => k.slice(3));
   const lignes = ids.map((id) => ({ id, achat: prix(f, `achat_${id}`), resto: prix(f, `resto_${id}`), pub: prix(f, `public_${id}`),
     restaurants: f.get(`vr_${id}`) === 'on', particuliers: f.get(`vp_${id}`) === 'on', frigo: f.get(`vf_${id}`) === 'on' }));
@@ -144,4 +157,45 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
   revalidatePath(`/admin/super/distributeurs/${d.id}`);
   revalidatePath('/admin/super/vins');
   return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}.` };
+}
+
+/** Vin archivé remis dans la liste. Il revient sans être proposé : cochez ensuite ses cases (restaurants, particuliers, frigo). */
+export async function desarchiverVinLvqnep(id: string): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  await requete('update distributeur_vin set archive_le = null, maj_le = now() where distributeur_id = $1 and id = $2', [d.id, id]);
+  revalidatePath('/admin/super/lvqnep');
+  return { ok: 'Vin remis dans la liste. Cochez ses cases pour le proposer de nouveau.' };
+}
+
+/** Classement des vins de LVQNEP (catégories, sous-catégories, ordre), enregistré à chaque déplacement, comme la cave d'un restaurant. */
+export async function enregistrerOrdreLvqnep(plan: { rubrique: string; categorie?: string; vins: string[][] }[]): Promise<{ ok: boolean }> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d || !Array.isArray(plan)) return { ok: false };
+  const lignes = await requete<{ id: string }>(
+    'select id from distributeur_vin where distributeur_id = $1 and (actif or hors_vente_restaurant) and archive_le is null order by cave_ordre nulls last, ordre, id', [d.id]);
+  const connus = new Set(lignes.map((l) => l.id));
+  const propre = (x: unknown) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
+  const ids: string[] = [], rubriques: (string | null)[] = [], categories: (string | null)[] = [];
+  for (const r of plan) {
+    const rub = propre(r?.rubrique), cat = propre(r?.categorie);
+    for (const vin of Array.isArray(r?.vins) ? r.vins : []) for (const id of Array.isArray(vin) ? vin : []) {
+      if (typeof id !== 'string' || !connus.has(id) || ids.includes(id)) continue;
+      ids.push(id); rubriques.push(rub || null); categories.push(cat || null);
+    }
+  }
+  // Un vin absent du plan (liste filtrée) garde sa catégorie et passe après les autres.
+  const reste = lignes.filter((l) => !ids.includes(l.id)).map((l) => l.id);
+  await requete(
+    `update distributeur_vin v set cave_ordre = n.ordre,
+            cave_rubrique = case when n.garder then v.cave_rubrique else n.rubrique end,
+            cave_categorie = case when n.garder then v.cave_categorie else n.categorie end
+       from unnest($2::text[], $3::text[], $4::text[], $5::boolean[]) with ordinality as n(id, rubrique, categorie, garder, ordre)
+      where v.id = n.id and v.distributeur_id = $1`,
+    [d.id, [...ids, ...reste], [...rubriques, ...reste.map(() => null)], [...categories, ...reste.map(() => null)], [...ids.map(() => false), ...reste.map(() => true)]]);
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath('/admin/super/lvqnep/inventaire');
+  return { ok: true };
 }
