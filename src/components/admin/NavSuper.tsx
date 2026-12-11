@@ -17,7 +17,7 @@ const LIENS = [
   { href: '/admin/super/regles', libelle: 'Règles par défaut', icone: 'sliders' },
   { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
   { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
-  { href: '/admin/super/centiloc', libelle: 'Contrôle Centiloc', icone: 'stock' },
+  { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
   { href: '/admin/super/comparaison', libelle: 'Comparer les modèles', icone: 'sliders' },
   { href: '/admin/super/consommation', libelle: 'Consommation Claude', icone: 'sliders' },
 ];

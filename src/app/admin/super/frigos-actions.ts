@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
-import { changerCycleFrigo, CYCLES_FRIGO } from '@/lib/frigos/winems';
+import { changerCycleFrigo, CYCLES_FRIGO, vinsDuFrigoDansLaCave } from '@/lib/frigos/winems';
 import { poserLienTag, reglagesCentiloc } from '@/lib/centiloc/client';
 import { cheminTag, lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { adresseSite } from '@/lib/comptes/comptes';
@@ -74,4 +74,35 @@ export async function changerSourceFrigo(frigoId: string, f: FormData): Promise<
   revalidatePath('/admin/super/centiloc');
   revalidatePath(`/admin/${frigo.restaurant_id}/frigos`);
   return { ok: source === 'quidvinum' ? 'Ce frigo est maintenant suivi et facturé par Quid Vinum.' : 'Ce frigo est de nouveau suivi par WineMS.' };
+}
+
+/**
+ * Prix des vins du frigo pour un restaurant (fiche du restaurant) : son prix d'achat (prix_<vin>) et son prix de vente sur la
+ * carte (vente_<vin>), HTVA. Les deux vides : le vin n'a plus de prix convenu avec ce restaurant. Les bouteilles du frigo et la
+ * cave du restaurant suivent tout de suite.
+ */
+export async function enregistrerPrixFrigoRestaurant(resto: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const lire = (k: string): number | null | undefined => {
+    const v = f.get(k);
+    if (typeof v !== 'string' || !v.trim()) return null;
+    const n = Number(v.replace(/\s|€/g, '').replace(',', '.'));
+    return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined;
+  };
+  const ids = [...f.keys()].filter((k) => k.startsWith('prix_')).map((k) => k.slice(5));
+  // Seulement des vins de LVQNEP : c'est lui qui met les bouteilles en consignation.
+  const connus = new Set((await requete<{ id: string }>(
+    `select v.id from distributeur_vin v join distributeur d on d.id = v.distributeur_id where lower(d.nom) like '%lvqnep%' and v.id = any($1)`, [ids])).map((v) => v.id));
+  let illisibles = 0;
+  for (const id of ids.filter((x) => connus.has(x))) {
+    const prix = lire(`prix_${id}`), vente = lire(`vente_${id}`);
+    if (prix === undefined || vente === undefined) { illisibles++; continue; }
+    if (prix == null && vente == null) await requete('delete from distributeur_vin_prix_restaurant where distributeur_vin_id = $1 and restaurant_id = $2', [id, resto]);
+    else await requete(`insert into distributeur_vin_prix_restaurant (distributeur_vin_id, restaurant_id, prix, prix_vente) values ($1, $2, $3, $4)
+                        on conflict (distributeur_vin_id, restaurant_id) do update set prix = excluded.prix, prix_vente = excluded.prix_vente`, [id, resto, prix, vente]);
+  }
+  await vinsDuFrigoDansLaCave(resto).catch((e) => console.error('[frigos]', (e as Error).message));
+  revalidatePath(`/admin/super/restaurants/${resto}`);
+  revalidatePath(`/admin/${resto}/frigos`);
+  return illisibles ? { erreur: `Enregistré, sauf ${illisibles} vin${illisibles > 1 ? 's' : ''} au prix illisible (écrivez par exemple 12,50).` } : { ok: 'Prix des vins du frigo enregistrés.' };
 }

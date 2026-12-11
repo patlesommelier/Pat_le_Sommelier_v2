@@ -1,7 +1,7 @@
 // Super-admin — LVQNEP, le distributeur de Pat : son stock et ses prix (achat, restaurants, particuliers).
-// Le stock ne se change que par l'inventaire, comme pour un restaurant.
+// Le tableau s'enregistre tout seul à chaque changement (stock compris) ; l'inventaire reste pour un comptage complet.
 import Link from 'next/link';
-import { ajouterVinLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
+import { ajouterVinLvqnep, archiverVinsLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
 import { TableCarteGlissable } from '@/components/admin/TableCarteGlissable';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Message, Vignette } from '@/components/admin/Ui';
@@ -47,13 +47,15 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
       </form>
       {!tous.length && <p className="discret">Aucun vin dans la liste pour l’instant : ajoutez-en un plus bas.{archives.length > 0 && <> <Link href="/admin/super/lvqnep?archives=1#archives">Vins archivés ({archives.length})</Link></>}</p>}
       {categories.length > 0 && (
-        <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }}>
-          <div className="rangee" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button className="btn sec" name="intention" value="archiver" title="Archive les vins cochés dans la première colonne">Archiver la sélection</button>
-            {archives.length > 0 && <Link href="/admin/super/lvqnep?archives=1#archives" className="btn fantome">Vins archivés ({archives.length})</Link>}
-          </div>
+        <>
+        {/* Formulaire à part : les cases de sélection lui appartiennent (form="archiver"), elles ne déclenchent pas l'enregistrement du tableau. */}
+        <FormulaireAdmin id="archiver" action={archiverVinsLvqnep} className="rangee" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button className="btn sec" title="Archive les vins cochés dans la première colonne">Archiver la sélection</button>
+          {archives.length > 0 && <Link href="/admin/super/lvqnep?archives=1#archives" className="btn fantome">Vins archivés ({archives.length})</Link>}
+        </FormulaireAdmin>
+        <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }} auto>
           <p className="petit discret" style={{ margin: 0 }}>Achat et prix restaurant : hors TVA. Prix public : TVA comprise ({'21 %'}). La marge est calculée sur le prix de vente hors TVA.
-            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change par l’inventaire. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, ajoutez un vin.
+            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change ici, ou par l’inventaire pour un comptage complet. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, ajoutez un vin.
             Classement : glissez un vin ou utilisez ses flèches ↑ ↓, renommez une catégorie en cliquant sur son titre, ajoutez-en une tout en bas.
             « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue. « Frigo » : le vin peut aller dans un frigo connecté, il est proposé dans « Tags et bouteilles ».</p>
           <div className="tableau">
@@ -68,13 +70,13 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                   vins: r.vins.map((v) => ({
                     cle: v.id, ids: [v.id], libelle: v.libelle,
                     cellules: (<>
-                      <td style={{ textAlign: 'center' }}><input type="checkbox" name={`sel_${v.id}`} aria-label={`Sélectionner : ${v.libelle}`} /></td>
+                      <td style={{ textAlign: 'center' }}><input type="checkbox" form="archiver" name={`sel_${v.id}`} aria-label={`Sélectionner : ${v.libelle}`} /></td>
                       <td style={{ minWidth: 220 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}<Vignette url={v.etiquette_url} taille={36} /><div>
                         <div className="nom"><b>{v.libelle}</b></div>
                         <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div></div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
                       <td><input name={`mil_${v.id}`} defaultValue={v.millesime ?? ''} inputMode="numeric" maxLength={4} placeholder="—" aria-label={`Millésime : ${v.libelle}`} style={{ width: 64, textAlign: 'center' }} /></td>
-                      <td className="droite"><b>{v.stock}</b>{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
+                      <td className="droite"><input name={`stock_${v.id}`} defaultValue={v.stock} inputMode="numeric" aria-label={`Bouteilles en stock : ${v.libelle}`} style={{ width: 64, textAlign: 'right', fontWeight: 700 }} />{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
                       <td className="droite"><input name={`achat_${v.id}`} defaultValue={virgule(v.prix_achat)} inputMode="decimal" placeholder="—" aria-label={`Prix d’achat : ${v.libelle}`} style={{ width: 84, textAlign: 'right' }} /></td>
                       <td className="droite"><input name={`resto_${v.id}`} defaultValue={virgule(v.prix_restaurant)} inputMode="decimal" placeholder="—" aria-label={`Prix restaurant : ${v.libelle}`} style={{ width: 84, textAlign: 'right' }} /></td>
                       <td className="droite petit">{pourcent(marge(v.prix_achat, v.prix_restaurant))}</td>
@@ -88,8 +90,9 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                 })))} />
             </table>
           </div>
-          <span><button className="btn">Enregistrer</button></span>
+          <p className="petit discret" style={{ margin: 0 }}>Chaque changement est enregistré automatiquement, en quittant le champ.</p>
         </FormulaireAdmin>
+        </>
       )}
       {sp.archives && archives.length > 0 && (
         <section id="archives" className="pile" style={{ gap: 8 }}>

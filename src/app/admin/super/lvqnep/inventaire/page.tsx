@@ -1,4 +1,4 @@
-// Super-admin — LVQNEP, inventaire : le seul endroit où le stock de LVQNEP se change, comme l'inventaire d'un restaurant.
+// Super-admin — LVQNEP, inventaire : comptage complet du stock, gardé dans l'historique (le stock se change aussi dans « Stock et prix »).
 import Link from 'next/link';
 import { enregistrerInventaireLvqnep } from '../../lvqnep-actions';
 import { ChampStock } from '@/components/admin/Inventaire';

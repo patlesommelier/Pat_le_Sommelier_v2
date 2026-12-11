@@ -28,25 +28,13 @@ const entier = (f: FormData, k: string) => {
 /**
  * Prix d'achat, prix restaurant (tarif) et prix public de chaque vin affiché, et ses deux cases : proposé aux restaurants (il est
  * alors dans la liste de prix du distributeur), proposé aux particuliers. Retiré des restaurants, le vin reste ici, en stock.
- * Le stock ne se change que par l'inventaire.
+ * Le stock se change ici aussi, directement (l'inventaire reste pour un comptage complet, gardé dans l'historique).
+ * Appelé à chaque champ changé : le tableau s'enregistre tout seul.
  */
 export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const d = await lvqnep();
   if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
-  // Bouton « Archiver la sélection » : seuls les vins cochés sont archivés, le reste du tableau n'est pas enregistré.
-  if (f.get('intention') === 'archiver') {
-    const choisis = [...f.keys()].filter((k) => k.startsWith('sel_')).map((k) => k.slice(4));
-    if (!choisis.length) return { erreur: 'Cochez d’abord les vins à archiver, dans la première colonne.' };
-    // Archivé : plus proposé nulle part (restaurants, particuliers, frigo), mais gardé avec son stock, ses prix et son historique.
-    const r = await requete(
-      `update distributeur_vin set archive_le = now(), actif = false, hors_vente_restaurant = true, vente_particuliers = false, frigo = false, maj_le = now()
-        where distributeur_id = $1 and id = any($2) and archive_le is null returning id`, [d.id, choisis]);
-    revalidatePath('/admin/super/lvqnep');
-    revalidatePath(`/admin/super/distributeurs/${d.id}`);
-    revalidatePath('/admin/tags');
-    return { ok: `${r.length} vin${r.length > 1 ? 's' : ''} archivé${r.length > 1 ? 's' : ''}.` };
-  }
   const ids = [...f.keys()].filter((k) => k.startsWith('vu_')).map((k) => k.slice(3));
   const lignes = ids.map((id) => ({ id, achat: prix(f, `achat_${id}`), resto: prix(f, `resto_${id}`), pub: prix(f, `public_${id}`),
     restaurants: f.get(`vr_${id}`) === 'on', particuliers: f.get(`vp_${id}`) === 'on', frigo: f.get(`vf_${id}`) === 'on' }));
@@ -62,6 +50,12 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
                or v.actif is distinct from x.restaurants or v.hors_vente_restaurant is distinct from not x.restaurants or v.vente_particuliers is distinct from x.particuliers or v.frigo is distinct from x.frigo)`,
       [d.id, lisibles.map((l) => l.id), lisibles.map((l) => l.achat), lisibles.map((l) => l.resto), lisibles.map((l) => l.pub),
         lisibles.map((l) => l.restaurants), lisibles.map((l) => l.particuliers), lisibles.map((l) => l.frigo)]);
+  }
+  // Stock changé directement dans le tableau (sans passer par l'inventaire) : seulement les vins dont le nombre a changé.
+  const stocks = ids.map((id) => ({ id, stock: f.has(`stock_${id}`) ? entier(f, `stock_${id}`) : null })).filter((x) => x.stock != null);
+  if (stocks.length) {
+    await requete(`update distributeur_vin v set stock = x.stock, maj_le = now() from unnest($2::text[], $3::int[]) as x(id, stock)
+                    where v.distributeur_id = $1 and v.id = x.id and v.stock is distinct from x.stock`, [d.id, stocks.map((x) => x.id), stocks.map((x) => x.stock)]);
   }
   // Millésime corrigé : la clé du vin (producteur, nom, millésime, contenance) suit, sauf si elle vient d'une référence ou de
   // WineMS. Refusé si un autre vin de la liste porte déjà ce millésime : ce serait le même vin deux fois.
@@ -199,4 +193,20 @@ export async function enregistrerOrdreLvqnep(plan: { rubrique: string; categorie
   revalidatePath('/admin/super/lvqnep');
   revalidatePath('/admin/super/lvqnep/inventaire');
   return { ok: true };
+}
+
+/** « Archiver la sélection » : les vins cochés quittent la liste (plus proposés nulle part), gardés avec stock, prix et historique. */
+export async function archiverVinsLvqnep(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  const choisis = [...f.keys()].filter((k) => k.startsWith('sel_')).map((k) => k.slice(4));
+  if (!choisis.length) return { erreur: 'Cochez d’abord les vins à archiver, dans la première colonne.' };
+  const r = await requete(
+    `update distributeur_vin set archive_le = now(), actif = false, hors_vente_restaurant = true, vente_particuliers = false, frigo = false, maj_le = now()
+      where distributeur_id = $1 and id = any($2) and archive_le is null returning id`, [d.id, choisis]);
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath(`/admin/super/distributeurs/${d.id}`);
+  revalidatePath('/admin/tags');
+  return { ok: `${r.length} vin${r.length > 1 ? 's' : ''} archivé${r.length > 1 ? 's' : ''}.` };
 }
