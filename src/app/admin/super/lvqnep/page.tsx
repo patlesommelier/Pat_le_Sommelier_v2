@@ -8,7 +8,8 @@ import { Entete, Message, Vignette } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import { sansAccents } from '@/lib/distributeurs/tarif';
-import { classer, COULEURS_LVQNEP as COULEURS, htva, marge } from '@/lib/lvqnep/calculs';
+import { euros } from '@/lib/bon-commande';
+import { classer, COULEURS_LVQNEP as COULEURS, htva, marge, valeurAu } from '@/lib/lvqnep/calculs';
 import { lvqnep, vinsLvqnep } from '@/lib/lvqnep/donnees';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,13 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
   const vins = tous.filter((v) => !q || sansAccents(`${v.producteur ?? ''} ${v.libelle} ${v.millesime ?? ''}`).includes(q));
   // Classement comme la cave d'un restaurant (voir classer). Liste filtrée par la recherche : titres fixes, pas de déplacement.
   const fixe = Boolean(q);
+  // Valeur totale du stock (tous les vins de la liste, même pendant une recherche) : au prix d'achat et aux deux prix de vente.
+  const bouteilles = tous.reduce((n, v) => n + v.stock, 0);
+  const valeurs: [string, { total: number; sans: number }][] = [
+    ['Au prix d’achat (HTVA)', valeurAu(tous, (v) => v.prix_achat)],
+    ['Au prix restaurant (HTVA)', valeurAu(tous, (v) => v.prix_restaurant)],
+    ['Au prix public (TVAC)', valeurAu(tous, (v) => v.prix_public)],
+  ];
   const categories = classer(vins);
   const COLONNES = 13;
 
@@ -40,6 +48,14 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
         <Link href={`/admin/super/distributeurs/${d.id}`} className="btn fantome">Fiche du distributeur</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
+      {tous.length > 0 && (
+        <section className="carte-bo" aria-label="Valeur du stock" style={{ display: 'flex', gap: '12px 36px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <div><div className="petit discret">Bouteilles en stock</div><b style={{ fontSize: 22 }}>{bouteilles}</b></div>
+          {valeurs.map(([titre, v]) => (
+            <div key={titre}><div className="petit discret">{titre}</div><b style={{ fontSize: 22 }}>{euros(v.total)}</b>
+              {v.sans > 0 && <div className="petit" style={{ color: 'var(--ocre)' }}>{v.sans} vin{v.sans > 1 ? 's' : ''} en stock sans ce prix</div>}</div>))}
+        </section>
+      )}
       <form className="rangee" style={{ gap: 8 }}>
         <input name="q" defaultValue={sp.q ?? ''} placeholder="Chercher un vin ou un producteur" aria-label="Chercher un vin" style={{ maxWidth: 320 }} />
         <button className="btn sec">Chercher</button>

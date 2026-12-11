@@ -22,3 +22,9 @@ test('LVQNEP : classement — vins classés d’abord dans leur ordre, les autre
   assert.deepEqual(c.map((x) => x.nom), ['Italie', 'Blancs', 'Rouges', 'Autres']);
   assert.deepEqual(c[0].rubriques.map((r) => [r.nom, r.vins.map((x) => x.id)]), [['', ['d']], ['Toscane', ['c']]]);
 });
+
+test('LVQNEP : valeur du stock à un prix donné, avec le nombre de vins en stock sans ce prix', async () => {
+  const { valeurAu } = await import('../src/lib/lvqnep/calculs');
+  const vins = [{ stock: 6, p: 20 }, { stock: 3, p: null }, { stock: 0, p: null }, { stock: 2, p: 14.5 }];
+  assert.deepEqual(valeurAu(vins, (v) => v.p), { total: 149, sans: 1 });
+});
