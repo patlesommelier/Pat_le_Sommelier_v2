@@ -1,42 +1,71 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { Icone } from './Icone';
 
-const LIENS = [
-  { href: '/admin/super', libelle: 'Restaurants', icone: 'home' },
-  { href: '/admin/super/producteurs', libelle: 'Producteurs', icone: 'users' },
-  { href: '/admin/super/vins', libelle: 'Vins de la base', icone: 'bottle' },
-  { href: '/admin/super/appellations', libelle: 'Appellations', icone: 'lieu' },
-  { href: '/admin/super/distributeurs', libelle: 'Distributeurs', icone: 'camion' },
-  { href: '/admin/super/lvqnep', libelle: 'LVQNEP : stock et prix', icone: 'stock' },
-  { href: '/admin/super/commandes', libelle: 'Commandes', icone: 'camion' },
-  { href: '/admin/super/principes', libelle: 'Principes de Pat', icone: 'menu' },
-  { href: '/admin/super/accords-reference', libelle: 'Accords de référence', icone: 'link' },
-  { href: '/admin/super/utilisateurs', libelle: 'Utilisateurs de l’App', icone: 'users' },
-  { href: '/admin/super/regles', libelle: 'Règles par défaut', icone: 'sliders' },
-  { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
-  { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
-  { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
-  { href: '/admin/super/comparaison', libelle: 'Comparer les modèles', icone: 'sliders' },
-  { href: '/admin/super/consommation', libelle: 'Consommation Claude', icone: 'sliders' },
+type Lien = { href: string; libelle: string; icone: string };
+/** Menu du super-admin : « Restaurants » seul, puis des groupes qui se déroulent, comme le menu de l'espace restaurant. */
+const SEUL: Lien = { href: '/admin/super', libelle: 'Restaurants', icone: 'home' };
+const GROUPES: { titre: string; liens: Lien[] }[] = [
+  { titre: 'Base de Pat', liens: [
+    { href: '/admin/super/producteurs', libelle: 'Producteurs', icone: 'users' },
+    { href: '/admin/super/vins', libelle: 'Vins', icone: 'bottle' },
+    { href: '/admin/super/appellations', libelle: 'Appellations', icone: 'lieu' },
+    { href: '/admin/super/principes', libelle: 'Principes de Pat', icone: 'menu' },
+    { href: '/admin/super/regles', libelle: 'Règles par défaut', icone: 'sliders' },
+    { href: '/admin/super/accords-reference', libelle: 'Accords de référence', icone: 'link' },
+  ] },
+  { titre: 'Achat de vin', liens: [
+    { href: '/admin/super/distributeurs', libelle: 'Distributeurs', icone: 'camion' },
+    { href: '/admin/super/commandes', libelle: 'Commandes', icone: 'camion' },
+  ] },
+  { titre: 'LVQNEP', liens: [
+    { href: '/admin/super/lvqnep', libelle: 'Cave', icone: 'stock' },
+    { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
+    { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
+  ] },
+  { titre: 'Tech', liens: [
+    { href: '/admin/super/utilisateurs', libelle: 'Utilisateurs de l’App', icone: 'users' },
+    { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
+    { href: '/admin/super/comparaison', libelle: 'Comparer les modèles', icone: 'sliders' },
+    { href: '/admin/super/consommation', libelle: 'Consommation Claude', icone: 'sliders' },
+  ] },
 ];
 
 /** Menu de l'espace super-admin (barre foncée). */
 export function NavSuper({ aValider, appellationsAValider = 0 }: { aValider: number; appellationsAValider?: number }) {
   const chemin = usePathname();
-  const courant = (href: string) => (href === '/admin/super' ? chemin === href : chemin.startsWith(href)) ? 'page' : undefined;
+  const ici = (href: string) => (href === '/admin/super' ? chemin === href || chemin.startsWith('/admin/super/restaurants') : chemin.startsWith(href));
+  // Groupes repliés en arrivant, sauf celui de la page ouverte ; ceux qu'on ouvre ou ferme restent ainsi pendant la visite.
+  const [choix, setChoix] = useState<Record<string, boolean>>({});
+  const ouvert = (g: { titre: string; liens: Lien[] }) => choix[g.titre] ?? g.liens.some((l) => ici(l.href));
+  const nombre = (href: string) => (href.endsWith('producteurs') ? aValider : href.endsWith('appellations') ? appellationsAValider : 0);
+  const fleche = <svg className="fleche-section" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+  const lien = (l: Lien, seul = false) => (
+    <Link key={l.href} href={l.href} className={`bo-lien${seul ? ' bo-lien-seul' : ''}`} aria-current={ici(l.href) ? 'page' : undefined}>
+      <span className="bo-num" style={{ border: 0 }}><Icone nom={l.icone} /></span>
+      <span style={{ flexGrow: 1 }}>{l.libelle}</span>
+      {nombre(l.href) > 0 && <b style={{ fontSize: 12.5 }} title={`${nombre(l.href)} à valider`}>{nombre(l.href)}</b>}
+    </Link>
+  );
   return (
     <nav aria-label="Super-admin" className="bo-liens">
       <div className="section">Super-admin</div>
-      {LIENS.map((l) => (
-        <Link key={l.href} href={l.href} className="bo-lien" aria-current={courant(l.href)}>
-          <span className="bo-num" style={{ border: 0 }}><Icone nom={l.icone} /></span>
-          <span style={{ flexGrow: 1 }}>{l.libelle}</span>
-          {l.href.endsWith('producteurs') && aValider > 0 && <b style={{ fontSize: 12.5 }} title={`${aValider} à valider`}>{aValider}</b>}
-          {l.href.endsWith('appellations') && appellationsAValider > 0 && <b style={{ fontSize: 12.5 }} title={`${appellationsAValider} à valider`}>{appellationsAValider}</b>}
-        </Link>
-      ))}
+      {lien(SEUL)}
+      {GROUPES.map((g) => {
+        const o = ouvert(g);
+        // Groupe replié qui cache quelque chose à valider : un point le signale.
+        const aVoir = !o && g.liens.some((l) => nombre(l.href) > 0);
+        return (
+          <div key={g.titre} style={{ display: 'contents' }}>
+            <button type="button" className="section section-repliable" aria-expanded={o} onClick={() => setChoix((c) => ({ ...c, [g.titre]: !o }))}>
+              {g.titre}{aVoir && <span className="point-notif" aria-label="À valider" />}{fleche}
+            </button>
+            {o && g.liens.map((l) => lien(l))}
+          </div>
+        );
+      })}
     </nav>
   );
 }

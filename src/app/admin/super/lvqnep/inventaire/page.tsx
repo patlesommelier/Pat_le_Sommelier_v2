@@ -20,7 +20,7 @@ export default async function InventaireLvqnep() {
   return (
     <>
       <Entete titre="LVQNEP — inventaire">
-        <Link href="/admin/super/lvqnep" className="btn fantome">← Stock et prix</Link>
+        <Link href="/admin/super/lvqnep" className="btn fantome">← Cave</Link>
       </Entete>
       <p className="petit" style={{ margin: 0 }}>{d?.inventaire_le ? <>Dernier inventaire : <b>{ilYA(d.inventaire_le)}</b>.</> : <b>Aucun inventaire pour l’instant.</b>}
         {' '}Comptez les bouteilles qui sont chez vous : celles en consignation dans les frigos des restaurants ne sont pas à compter.</p>

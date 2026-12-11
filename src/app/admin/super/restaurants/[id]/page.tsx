@@ -145,7 +145,7 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
               « Vente sur la carte » : son prix à la première mise sur la carte, que le restaurant peut ensuite changer. Les vins listés sont ceux de LVQNEP proposés en frigo, et ceux déjà dans ce frigo.</p>
             {vinsFrigo.length > 0 ? (
               <div className="tableau" style={{ maxWidth: 900 }}><table>
-                <thead><tr><th>Vin</th><th className="droite">Dans le frigo</th><th className="droite" title="Prix d’achat de LVQNEP (Stock et prix)">Coût LVQNEP</th><th className="droite">Achat HTVA</th><th className="droite">Vente sur la carte HTVA</th></tr></thead>
+                <thead><tr><th>Vin</th><th className="droite">Dans le frigo</th><th className="droite" title="Prix d’achat de LVQNEP (Cave)">Coût LVQNEP</th><th className="droite">Achat HTVA</th><th className="droite">Vente sur la carte HTVA</th></tr></thead>
                 <tbody>{vinsFrigo.map((v) => (
                   <tr key={v.id}>
                     <td><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}<div className="petit discret">{v.producteur}{!v.propose ? `${v.producteur ? ' · ' : ''}plus proposé en frigo` : ''}</div></td>
@@ -155,7 +155,7 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
                     <td className="droite"><span className="champ-prix"><input type="text" inputMode="decimal" name={`vente_${v.id}`} defaultValue={virgule(v.prix_vente)} placeholder="—" aria-label={`Prix de vente : ${v.libelle}`} style={{ width: 80 }} /> €</span></td>
                   </tr>))}</tbody>
               </table></div>
-            ) : <p className="petit discret" style={{ margin: 0 }}>Aucun vin proposé en frigo pour l’instant : cochez « Frigo » dans « LVQNEP : stock et prix ».</p>}
+            ) : <p className="petit discret" style={{ margin: 0 }}>Aucun vin proposé en frigo pour l’instant : cochez « Frigo » dans « LVQNEP : Cave ».</p>}
             {vinsFrigo.length > 0 && <span><button className="btn">Enregistrer les prix</button></span>}
           </FormulaireAdmin>
         )}

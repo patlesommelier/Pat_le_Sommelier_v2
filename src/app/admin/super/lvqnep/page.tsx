@@ -35,7 +35,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Entete titre="LVQNEP — stock et prix">
+      <Entete titre="LVQNEP — cave">
         <Link href="/admin/super/lvqnep/inventaire" className="btn">Faire l’inventaire</Link>
         <Link href={`/admin/super/distributeurs/${d.id}`} className="btn fantome">Fiche du distributeur</Link>
       </Entete>
