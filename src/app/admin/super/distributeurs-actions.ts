@@ -220,18 +220,20 @@ export async function enregistrerVins(id: string, f: FormData): Promise<Retour> 
   await exigerAdmin();
   const ids = [...f.keys()].filter((k) => k.startsWith('prix_')).map((k) => k.slice(5));
   if (!ids.length) return { ok: 'Rien à enregistrer.' };
-  const [d] = await requete<{ calcul_qv: string; remise_qv: number | null }>('select calcul_qv, remise_qv::float8 as remise_qv from distributeur where id = $1', [id]);
+  const [d] = await requete<{ calcul_qv: string; remise_qv: number | null; nom: string }>('select calcul_qv, remise_qv::float8 as remise_qv, nom from distributeur where id = $1', [id]);
+  // LVQNEP : son prix d'achat se saisit dans « Stock et prix » (un seul prix) ; ici il n'est pas modifié.
+  const prixAilleurs = /lvqnep/i.test(d?.nom ?? '');
   const publies = ids.map((v) => (f.has(`publie_${v}`) ? nombre(f, `publie_${v}`) : null));
   // Remise en % : le prix QV suit le prix public ; sinon il est saisi.
   const prix = ids.map((v, i) => (d?.calcul_qv === 'remise' && d.remise_qv != null && publies[i] != null ? prixRemise(publies[i]!, d.remise_qv) : nombre(f, `prix_${v}`)));
   const lisibles = (i: number) => prix[i] !== undefined && publies[i] !== undefined;
   const illisibles = ids.filter((_, i) => !lisibles(i)).length;
   await requete(
-    `update distributeur_vin v set prix_qv = x.prix, prix_catalogue = x.publie, actif = x.actif, hors_vente_restaurant = not x.actif, maj_le = now()
+    `update distributeur_vin v set prix_qv = case when $6 then v.prix_qv else x.prix end, prix_catalogue = x.publie, actif = x.actif, hors_vente_restaurant = not x.actif, maj_le = now()
        from unnest($2::text[], $3::numeric[], $4::bool[], $5::numeric[]) as x(id, prix, actif, publie)
       where v.distributeur_id = $1 and v.id = x.id`,
     [id, ids.filter((_, i) => lisibles(i)), prix.filter((_, i) => lisibles(i)),
-      ids.filter((_, i) => lisibles(i)).map((v) => f.get(`actif_${v}`) === 'on'), publies.filter((_, i) => lisibles(i))]);
+      ids.filter((_, i) => lisibles(i)).map((v) => f.get(`actif_${v}`) === 'on'), publies.filter((_, i) => lisibles(i)), prixAilleurs]);
   // Vin de la base choisi à la main : seulement ceux qui ont changé, et seulement une cuvée du producteur relié.
   const actuels = new Map((await requete<{ id: string; cuvee_id: string | null }>(
     'select id, cuvee_id from distributeur_vin where distributeur_id = $1 and id = any($2)', [id, ids])).map((r) => [r.id, r.cuvee_id ?? '']));

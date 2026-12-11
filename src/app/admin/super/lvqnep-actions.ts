@@ -53,11 +53,12 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   const lisibles = lignes.filter((l) => l.achat !== undefined && l.resto !== undefined && l.pub !== undefined);
   if (lisibles.length) {
     await requete(
-      `update distributeur_vin v set prix_achat = x.achat, prix_catalogue = x.resto, prix_public = x.pub, maj_le = now(),
+      // Un seul prix d'achat : le « Prix QV » de la fiche du distributeur est ce prix.
+      `update distributeur_vin v set prix_achat = x.achat, prix_qv = x.achat, prix_catalogue = x.resto, prix_public = x.pub, maj_le = now(),
                 actif = x.restaurants, hors_vente_restaurant = not x.restaurants, vente_particuliers = x.particuliers, frigo = x.frigo
          from unnest($2::text[], $3::numeric[], $4::numeric[], $5::numeric[], $6::bool[], $7::bool[], $8::bool[]) as x(id, achat, resto, pub, restaurants, particuliers, frigo)
         where v.distributeur_id = $1 and v.id = x.id
-          and (v.prix_achat is distinct from x.achat or v.prix_catalogue is distinct from x.resto or v.prix_public is distinct from x.pub
+          and (v.prix_achat is distinct from x.achat or v.prix_qv is distinct from x.achat or v.prix_catalogue is distinct from x.resto or v.prix_public is distinct from x.pub
                or v.actif is distinct from x.restaurants or v.hors_vente_restaurant is distinct from not x.restaurants or v.vente_particuliers is distinct from x.particuliers or v.frigo is distinct from x.frigo)`,
       [d.id, lisibles.map((l) => l.id), lisibles.map((l) => l.achat), lisibles.map((l) => l.resto), lisibles.map((l) => l.pub),
         lisibles.map((l) => l.restaurants), lisibles.map((l) => l.particuliers), lisibles.map((l) => l.frigo)]);
@@ -140,9 +141,9 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
   const v = { producteur: txt(f, 'producteur')?.slice(0, 200) ?? null, libelle, millesime, contenance: contenanceTarif(txt(f, 'contenance')) };
   const [{ ordre }] = await requete<{ ordre: number }>('select coalesce(max(ordre), 0) + 1 as ordre from distributeur_vin where distributeur_id = $1', [d.id]);
   const r = await requete(
-    `insert into distributeur_vin (id, distributeur_id, cle, producteur_texte, libelle, millesime, contenance, couleur, ordre, prix_achat, prix_catalogue, prix_public, stock,
+    `insert into distributeur_vin (id, distributeur_id, cle, producteur_texte, libelle, millesime, contenance, couleur, ordre, prix_achat, prix_qv, prix_catalogue, prix_public, stock,
                                    actif, hors_vente_restaurant, vente_particuliers, frigo)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, not $14, $15, $16) on conflict (distributeur_id, cle) do nothing returning id`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, not $14, $15, $16) on conflict (distributeur_id, cle) do nothing returning id`,
     [randomUUID(), d.id, cleVin(v), v.producteur, v.libelle, v.millesime, v.contenance, couleur, ordre, achat, resto, pub, entier(f, 'stock') ?? 0,
       f.get('vente_restaurant') === 'on', f.get('vente_particuliers') === 'on', f.get('frigo') === 'on']);
   if (!r.length) return { erreur: 'Ce vin est déjà dans la liste (même producteur, nom, millésime et contenance).' };
