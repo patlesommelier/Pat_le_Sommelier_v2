@@ -5,19 +5,18 @@ import { ChampStock } from '@/components/admin/Inventaire';
 import { Entete, Vignette } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { ilYA } from '@/lib/admin/inventaire';
+import { classer } from '@/lib/lvqnep/calculs';
 import { lvqnep, vinsLvqnep } from '@/lib/lvqnep/donnees';
 
 export const dynamic = 'force-dynamic';
 
-const COULEURS: [string, string][] = [['bulles', 'Bulles'], ['blanc', 'Blancs'], ['rose', 'Rosés'], ['orange', 'Orange'], ['rouge', 'Rouges'], ['doux', 'Doux'], ['sans_alcool', 'Sans alcool']];
 
 export default async function InventaireLvqnep() {
   await exigerAdmin();
   const d = await lvqnep();
   const vins = d ? await vinsLvqnep(d.id) : [];
-  const connues = new Set(COULEURS.map(([k]) => k));
-  const groupes = [...COULEURS.map(([k, l]) => ({ titre: l, vins: vins.filter((v) => v.couleur === k) })),
-    { titre: 'Autres', vins: vins.filter((v) => !v.couleur || !connues.has(v.couleur)) }].filter((g) => g.vins.length);
+  // Même classement que « Stock et prix » : catégories, puis sous-catégories.
+  const groupes = classer(vins).flatMap((c) => c.rubriques.filter((r) => r.vins.length).map((r) => ({ titre: r.nom ? `${c.nom} · ${r.nom}` : c.nom, vins: r.vins })));
   return (
     <>
       <Entete titre="LVQNEP — inventaire">

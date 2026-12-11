@@ -338,7 +338,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               <div className="carte-bo" style={{ padding: 0 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 760 }}>
-                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite">Prix public (HTVA)</th><th className="droite">Prix QV (HTVA){calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
+                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite">Prix public (HTVA)</th><th className="droite" title={frigo ? 'Prix d’achat de LVQNEP : il se saisit dans « LVQNEP : stock et prix »' : undefined}>{frigo ? 'Prix d’achat (HTVA)' : 'Prix QV (HTVA)'}{calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
                     <tbody>
                       {!vins.length && <tr><td colSpan={5} className="discret">{tous.length ? 'Aucun vin ne correspond.' : 'Aucun vin : déposez le tarif ci-dessus, ou ajoutez les vins à la main.'}</td></tr>}
                       {vins.map((v) => (
@@ -359,7 +359,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                             </select>
                           </> : <a href={`?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.tous ? { tous: sp.tous } : {}), prod: '' })}#base`} className="petit discret">producteur à relier</a>}</td>
                           <td className="droite"><span className="champ-prix"><input type="text" inputMode="decimal" name={`publie_${v.id}`} defaultValue={virgule(v.prix_catalogue)} placeholder="—" aria-label={`Prix public : ${v.libelle}`} /> €</span></td>
-                          <td className="droite">{calculQv && v.prix_catalogue != null
+                          <td className="droite">{frigo || (calculQv && v.prix_catalogue != null)
                             ? <><input type="hidden" name={`prix_${v.id}`} value={virgule(v.prix_qv)} /><span style={{ whiteSpace: 'nowrap' }}>{v.prix_qv == null ? '—' : euros(Number(v.prix_qv))}</span></>
                             : <span className="champ-prix"><input type="text" inputMode="decimal" name={`prix_${v.id}`} defaultValue={virgule(v.prix_qv)} aria-label={`Prix QV : ${v.libelle}`} /> €</span>}</td>
                           {/* Prix du restaurant avec la remise par défaut : prix public (sinon recalculé depuis le prix QV) moins la remise. */}

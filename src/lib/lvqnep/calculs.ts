@@ -13,3 +13,25 @@ export const htva = (tvac: number | null, taux = TVA_VIN) => (tvac == null ? nul
 /** Valeur du stock au prix d'achat (les vins sans prix d'achat ne comptent pas). */
 export const valeurStock = (vins: { stock: number; prix_achat: number | null }[]) =>
   Math.round(vins.reduce((s, v) => s + (v.prix_achat != null ? v.stock * v.prix_achat : 0), 0) * 100) / 100;
+
+export const COULEURS_LVQNEP: [string, string][] = [['bulles', 'Bulles'], ['blanc', 'Blancs'], ['rose', 'Rosés'], ['orange', 'Orange'], ['rouge', 'Rouges'], ['doux', 'Doux'], ['sans_alcool', 'Sans alcool']];
+
+/**
+ * Classement des vins, comme la cave d'un restaurant : des catégories (au départ, les couleurs ; renommables, déplaçables),
+ * chacune avec ses vins sans sous-catégorie puis ses sous-catégories. Les vins arrivent dans l'ordre choisi (cave_ordre).
+ * Un vin jamais classé va dans la catégorie de sa couleur, après les vins classés (« Autres » si sa couleur n'est pas connue).
+ */
+export function classer<V extends { couleur: string | null; cave_categorie: string | null; cave_rubrique: string | null }>(vins: V[]) {
+  const idx = (v: V) => { const k = COULEURS_LVQNEP.findIndex(([c]) => c === v.couleur); return k < 0 ? COULEURS_LVQNEP.length : k; };
+  const tries = vins.map((v, k) => ({ v, k })).sort((a, b) => (Number(a.v.cave_categorie == null) - Number(b.v.cave_categorie == null))
+    || (a.v.cave_categorie == null ? idx(a.v) - idx(b.v) : 0) || a.k - b.k).map((x) => x.v);
+  const categories: { nom: string; rubriques: { nom: string; vins: V[] }[] }[] = [];
+  for (const v of tries) {
+    const nomCat = v.cave_categorie ?? COULEURS_LVQNEP.find(([k]) => k === v.couleur)?.[1] ?? 'Autres';
+    const nomRub = v.cave_rubrique ?? '';
+    let c = categories.find((x) => x.nom === nomCat); if (!c) categories.push(c = { nom: nomCat, rubriques: [{ nom: '', vins: [] }] });
+    let r = c.rubriques.find((x) => x.nom === nomRub); if (!r) c.rubriques.push(r = { nom: nomRub, vins: [] });
+    r.vins.push(v);
+  }
+  return categories;
+}

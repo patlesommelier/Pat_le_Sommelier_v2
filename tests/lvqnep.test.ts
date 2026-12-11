@@ -14,3 +14,11 @@ test('LVQNEP : marge sur le prix de vente hors TVA, prix public ramené hors TVA
 test('LVQNEP : valeur du stock au prix d’achat, sans les vins sans prix d’achat', () => {
   assert.equal(valeurStock([{ stock: 6, prix_achat: 12.5 }, { stock: 3, prix_achat: null }, { stock: 0, prix_achat: 40 }]), 75);
 });
+
+test('LVQNEP : classement — vins classés d’abord dans leur ordre, les autres dans la catégorie de leur couleur', async () => {
+  const { classer } = await import('../src/lib/lvqnep/calculs');
+  const v = (id: string, couleur: string | null, cave_categorie: string | null = null, cave_rubrique: string | null = null) => ({ id, couleur, cave_categorie, cave_rubrique });
+  const c = classer([v('a', 'rouge'), v('b', null), v('c', 'blanc', 'Italie', 'Toscane'), v('d', 'rouge', 'Italie'), v('e', 'blanc')]);
+  assert.deepEqual(c.map((x) => x.nom), ['Italie', 'Blancs', 'Rouges', 'Autres']);
+  assert.deepEqual(c[0].rubriques.map((r) => [r.nom, r.vins.map((x) => x.id)]), [['', ['d']], ['Toscane', ['c']]]);
+});
