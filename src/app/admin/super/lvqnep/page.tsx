@@ -58,21 +58,22 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
       {groupes.length > 0 && (
         <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }}>
           <p className="petit discret" style={{ margin: 0 }}>Achat et prix restaurant : hors TVA. Prix public : TVA comprise ({'21 %'}). La marge est calculée sur le prix de vente hors TVA.
-            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change par l’inventaire.
+            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change par l’inventaire. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, ajoutez un vin.
             « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue. « Frigo » : le vin peut aller dans un frigo connecté, il est proposé dans « Tags et bouteilles ».</p>
           <div className="tableau">
-            <table style={{ minWidth: 1090 }}>
-              <thead><tr><th>Vin</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
+            <table style={{ minWidth: 1160 }}>
+              <thead><tr><th>Vin</th><th>Millésime</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
                 <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th><th title="Proposé en frigo connecté : il peut être choisi dans Tags et bouteilles">Frigo</th></tr></thead>
               {groupes.map((g) => (
                 <tbody key={g.titre}>
-                  <tr className="rubrique"><td colSpan={10}><b className="rubrique-carte">{g.titre}</b></td></tr>
+                  <tr className="rubrique"><td colSpan={11}><b className="rubrique-carte">{g.titre}</b></td></tr>
                   {g.vins.map((v) => (
                     <tr key={v.id}>
                       <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
-                        <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
+                        <div className="nom"><b>{v.libelle}</b></div>
                         <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div></div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
+                      <td><input name={`mil_${v.id}`} defaultValue={v.millesime ?? ''} inputMode="numeric" maxLength={4} placeholder="—" aria-label={`Millésime : ${v.libelle}`} style={{ width: 64, textAlign: 'center' }} /></td>
                       <td className="droite"><b>{v.stock}</b>{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
                       <td className="droite"><input name={`achat_${v.id}`} defaultValue={virgule(v.prix_achat)} inputMode="decimal" placeholder="—" aria-label={`Prix d’achat : ${v.libelle}`} style={{ width: 84, textAlign: 'right' }} /></td>
                       <td className="droite"><input name={`resto_${v.id}`} defaultValue={virgule(v.prix_restaurant)} inputMode="decimal" placeholder="—" aria-label={`Prix restaurant : ${v.libelle}`} style={{ width: 84, textAlign: 'right' }} /></td>

@@ -49,9 +49,30 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
       [d.id, lisibles.map((l) => l.id), lisibles.map((l) => l.achat), lisibles.map((l) => l.resto), lisibles.map((l) => l.pub),
         lisibles.map((l) => l.restaurants), lisibles.map((l) => l.particuliers), lisibles.map((l) => l.frigo)]);
   }
+  // Millésime corrigé : la clé du vin (producteur, nom, millésime, contenance) suit, sauf si elle vient d'une référence ou de
+  // WineMS. Refusé si un autre vin de la liste porte déjà ce millésime : ce serait le même vin deux fois.
+  const refuses: string[] = [];
+  const actuels = await requete<{ id: string; libelle: string; millesime: string | null; cle: string; producteur_texte: string | null; contenance: string | null }>(
+    'select id, libelle, millesime, cle, producteur_texte, contenance from distributeur_vin where distributeur_id = $1 and id = any($2)', [d.id, ids]);
+  for (const v of actuels) {
+    if (!f.has(`mil_${v.id}`)) continue;
+    const saisi = txt(f, `mil_${v.id}`);
+    if (saisi === (v.millesime && v.millesime !== 'NM' ? v.millesime : null)) continue;
+    if (saisi && !/^(19|20)\d{2}$/.test(saisi)) { refuses.push(`${v.libelle} (millésime « ${saisi} » illisible)`); continue; }
+    const cle = /^(ref:|frigo\|)/.test(v.cle) ? v.cle : cleVin({ producteur: v.producteur_texte, libelle: v.libelle, millesime: saisi, contenance: v.contenance });
+    // Même clé, ou même vin écrit pareil (une ligne venue d'un tarif ou de WineMS a une autre forme de clé).
+    const [pris] = await requete<{ id: string }>(
+      `select id from distributeur_vin where distributeur_id = $1 and id <> $3 and (actif or hors_vente_restaurant)
+          and (cle = $2 or (lower(libelle) = lower($4) and lower(coalesce(producteur_texte, '')) = lower(coalesce($5, ''))
+                            and coalesce(contenance, '') = coalesce($6, '') and coalesce(nullif(millesime, 'NM'), '') = coalesce($7, '')))`,
+      [d.id, cle, v.id, v.libelle, v.producteur_texte, v.contenance, saisi]);
+    if (pris) { refuses.push(`${v.libelle} (le millésime ${saisi ?? 'vide'} existe déjà dans la liste)`); continue; }
+    await requete('update distributeur_vin set millesime = $3, cle = $4, maj_le = now() where distributeur_id = $1 and id = $2', [d.id, v.id, saisi, cle]);
+  }
   revalidatePath('/admin/super/lvqnep');
   revalidatePath(`/admin/super/distributeurs/${d.id}`);
   revalidatePath('/admin/tags');
+  if (refuses.length) return { erreur: `Enregistré, sauf le millésime de : ${refuses.join(' ; ')}.` };
   const illisibles = lignes.length - lisibles.length;
   return illisibles ? { erreur: `Enregistré, sauf ${illisibles} vin${illisibles > 1 ? 's' : ''} au prix illisible (écrivez par exemple 12,50).` } : { ok: 'Vins enregistrés.' };
 }
