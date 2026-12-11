@@ -229,7 +229,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 640 }}>
-                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th>{restosFrigo.map((r) => <th key={r.id} className="droite">{r.nom}<div className="petit discret" style={{ fontWeight: 400 }}>achat · vente</div></th>)}</tr></thead>
+                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th></tr></thead>
                     <tbody>
                       {lignesFrigo.map((v) => (
                         <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
@@ -254,17 +254,13 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                               {vinsWineMS.map((w) => <option key={w.winems_vin_id} value={w.winems_vin_id}>{w.nom} (n° {w.winems_vin_id})</option>)}
                             </select>
                           </td>
-                          {restosFrigo.map((r) => { const p = prixDe(v.id, r.id); return (
-                            <td key={r.id} className="droite" style={{ whiteSpace: 'nowrap' }}>
-                              <span className="champ-prix"><input type="text" inputMode="decimal" name={`prix_${v.id}_${r.id}`} defaultValue={virgule(p?.prix != null ? Number(p.prix) : null)} placeholder="—" aria-label={`Prix d’achat : ${v.libelle}, ${r.nom}`} style={{ width: 70 }} /> €</span>{' '}
-                              <span className="champ-prix"><input type="text" inputMode="decimal" name={`vente_${v.id}_${r.id}`} defaultValue={virgule(p?.prix_vente != null ? Number(p.prix_vente) : null)} placeholder="—" aria-label={`Prix de vente : ${v.libelle}, ${r.nom}`} style={{ width: 70 }} /> €</span>
-                            </td>); })}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {!restosFrigo.length && <span className="petit discret">Aucun restaurant relié à WineMS : reliez-le depuis sa fiche (Restaurants → Frigo connecté).</span>}
+                <p className="petit discret" style={{ margin: 0 }}>Les prix d’achat et de vente de ces vins se règlent par restaurant, dans la fiche du restaurant (bloc « Frigo connecté »)
+                  {restosFrigo.length > 0 && <> : {restosFrigo.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link href={`/admin/super/restaurants/${encodeURIComponent(r.id)}#frigo`}>{r.nom}</Link></span>)}</>}.</p>
                 {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
               </FormulaireAdmin>
             </details>
@@ -338,7 +334,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               <div className="carte-bo" style={{ padding: 0 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 760 }}>
-                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite">Prix public (HTVA)</th><th className="droite" title={frigo ? 'Prix d’achat de LVQNEP : il se saisit dans « LVQNEP : stock et prix »' : undefined}>{frigo ? 'Prix d’achat (HTVA)' : 'Prix QV (HTVA)'}{calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
+                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite">Prix public (HTVA)</th><th className="droite" title={frigo ? 'Prix d’achat de LVQNEP : il se saisit dans « LVQNEP : Cave »' : undefined}>{frigo ? 'Prix d’achat (HTVA)' : 'Prix QV (HTVA)'}{calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
                     <tbody>
                       {!vins.length && <tr><td colSpan={5} className="discret">{tous.length ? 'Aucun vin ne correspond.' : 'Aucun vin : déposez le tarif ci-dessus, ou ajoutez les vins à la main.'}</td></tr>}
                       {vins.map((v) => (

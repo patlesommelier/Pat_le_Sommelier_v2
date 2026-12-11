@@ -10,9 +10,14 @@ export function marge(achat: number | null, venteHtva: number | null): number | 
 /** Prix HTVA d'un prix public TVAC. */
 export const htva = (tvac: number | null, taux = TVA_VIN) => (tvac == null ? null : Math.round((tvac / (1 + taux / 100)) * 100) / 100);
 
+/** Valeur du stock à un prix donné (achat, restaurant, public) : les vins sans ce prix ne comptent pas ; `sans` dit combien de vins en stock n'en ont pas. */
+export function valeurAu<V extends { stock: number }>(vins: V[], prix: (v: V) => number | null): { total: number; sans: number } {
+  let total = 0, sans = 0;
+  for (const v of vins) { const p = prix(v); if (p != null) total += v.stock * p; else if (v.stock > 0) sans++; }
+  return { total: Math.round(total * 100) / 100, sans };
+}
 /** Valeur du stock au prix d'achat (les vins sans prix d'achat ne comptent pas). */
-export const valeurStock = (vins: { stock: number; prix_achat: number | null }[]) =>
-  Math.round(vins.reduce((s, v) => s + (v.prix_achat != null ? v.stock * v.prix_achat : 0), 0) * 100) / 100;
+export const valeurStock = (vins: { stock: number; prix_achat: number | null }[]) => valeurAu(vins, (v) => v.prix_achat).total;
 
 export const COULEURS_LVQNEP: [string, string][] = [['bulles', 'Bulles'], ['blanc', 'Blancs'], ['rose', 'Rosés'], ['orange', 'Orange'], ['rouge', 'Rouges'], ['doux', 'Doux'], ['sans_alcool', 'Sans alcool']];
 

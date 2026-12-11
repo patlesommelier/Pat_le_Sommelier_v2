@@ -1,4 +1,4 @@
-// Super-admin — LVQNEP, inventaire : le seul endroit où le stock de LVQNEP se change, comme l'inventaire d'un restaurant.
+// Super-admin — LVQNEP, inventaire : comptage complet du stock, gardé dans l'historique (le stock se change aussi dans « Stock et prix »).
 import Link from 'next/link';
 import { enregistrerInventaireLvqnep } from '../../lvqnep-actions';
 import { ChampStock } from '@/components/admin/Inventaire';
@@ -20,7 +20,7 @@ export default async function InventaireLvqnep() {
   return (
     <>
       <Entete titre="LVQNEP — inventaire">
-        <Link href="/admin/super/lvqnep" className="btn fantome">← Stock et prix</Link>
+        <Link href="/admin/super/lvqnep" className="btn fantome">← Cave</Link>
       </Entete>
       <p className="petit" style={{ margin: 0 }}>{d?.inventaire_le ? <>Dernier inventaire : <b>{ilYA(d.inventaire_le)}</b>.</> : <b>Aucun inventaire pour l’instant.</b>}
         {' '}Comptez les bouteilles qui sont chez vous : celles en consignation dans les frigos des restaurants ne sont pas à compter.</p>

@@ -1,6 +1,7 @@
-// Contrôle Centiloc (super-admin) : pour chaque frigo, ce que la plaque Centiloc voyait au dernier relevé (toutes les minutes :
+// Gestion des frigos (super-admin ; avant : « Contrôle Centiloc ») : pour chaque frigo, ce que la plaque Centiloc voyait au dernier relevé (toutes les minutes :
 // tag présent ou sorti, dernier mouvement) à côté de ce que Quid Vinum a retenu de WineMS, puis le journal des écarts.
 // Lecture seule : rien n'est modifié chez Centiloc ni dans les ventes.
+import Link from 'next/link';
 import { Entete } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
@@ -33,7 +34,7 @@ const domaine = (lien: string) => { try { return new URL(lien).host; } catch { r
 
 export default async function ControleCentiloc() {
   await exigerAdmin();
-  const titre = <Entete titre="Contrôle Centiloc" texte="Ce que les plaques Centiloc voient, relevé toutes les minutes, à côté de ce que Quid Vinum a retenu de WineMS. Les écarts sont en tête de chaque frigo, leur historique en bas de page. Lecture seule." />;
+  const titre = <Entete titre="Gestion des frigos" texte="Ce que les plaques Centiloc voient, relevé toutes les minutes, à côté de ce que Quid Vinum a retenu de WineMS. Les écarts sont en tête de chaque frigo, leur historique en bas de page. Lecture seule." />;
   if (!centilocConfigure()) {
     return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>L’accès à Centiloc n’est pas encore réglé.</b></p>
       <p className="petit" style={{ margin: 0 }}>Ajoutez dans Coolify les variables CENTILOC_URL, CENTILOC_PORT, CENTILOC_AUTH_URL, CENTILOC_USERNAME et CENTILOC_PASSWORD (les mêmes valeurs que dans WineMS), puis redéployez.</p></section></>);
@@ -43,8 +44,8 @@ export default async function ControleCentiloc() {
     return (<>{titre}<section className="carte-bo pile"><p style={{ margin: 0 }}><b>{releve?.erreur ? 'Centiloc n’a pas pu être lu.' : 'Le premier relevé n’a pas encore eu lieu.'}</b></p>
       <p className="petit" style={{ margin: 0 }}>{releve?.erreur ?? 'Il a lieu dans les deux minutes qui suivent un déploiement. Rechargez la page.'}</p></section></>);
   }
-  const frigos = await requete<{ id: string; nom: string; restaurant: string; cycle: number | null; presentes: number; source: string }>(
-    `select f.id, f.nom, r.nom as restaurant, f.cycle, f.source, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
+  const frigos = await requete<{ id: string; nom: string; restaurant: string; restaurant_id: string; cycle: number | null; presentes: number; source: string }>(
+    `select f.id, f.nom, r.nom as restaurant, r.id as restaurant_id, f.cycle, f.source, (select count(*)::int from frigo_bouteille fb where fb.frigo_id = f.id and fb.absente_depuis is null) as presentes
        from frigo f join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom`);
   const ecarts = blocs.reduce((n, b) => n + b.ecarts, 0);
   const ouverts = journal.filter((e) => !e.fin);
@@ -68,7 +69,7 @@ export default async function ControleCentiloc() {
             <thead><tr><th>Restaurant</th><th>Frigo</th><th>Bouteilles présentes</th><th>État</th><th>Suivi et ventes</th></tr></thead>
             <tbody>{frigos.map((f) => (
               <tr key={f.id}>
-                <td>{f.restaurant}</td><td>{f.nom}</td><td>{f.presentes}</td>
+                <td>{f.restaurant}<div className="petit"><Link href={`/admin/super/restaurants/${encodeURIComponent(f.restaurant_id)}#frigo`}>Prix des vins du frigo</Link></div></td><td>{f.nom}</td><td>{f.presentes}</td>
                 <td>
                   <FormulaireAdmin action={changerEtatFrigo.bind(null, f.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
                     <select name="cycle" defaultValue={f.cycle ?? ''} aria-label={`État du frigo ${f.nom}`}>

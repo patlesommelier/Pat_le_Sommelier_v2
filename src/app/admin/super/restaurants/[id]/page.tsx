@@ -11,7 +11,9 @@ import { etapesRestaurant } from '../../../[resto]/etapes';
 import { getRestaurantBO, getResume } from '@/lib/admin/donnees';
 import { restaurantsSuper } from '@/lib/super/donnees';
 import { adresseApp } from '@/lib/admin/qr';
+import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { FormulaireVerrou } from '@/components/admin/FormulaireVerrou';
+import { enregistrerPrixFrigoRestaurant } from '../../frigos-actions';
 import { Entete, Etat, Message } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { getFournisseurs } from '@/lib/admin/stocks';
@@ -41,6 +43,20 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
     } catch (e) { erreurWineMS = (e as Error).message; }
   }
   const winems = { client: lien?.client ?? null, frigos: frigosWineMS };
+  // Prix des vins du frigo pour ce restaurant (avant : dans la fiche du distributeur LVQNEP) : les vins de LVQNEP proposés en
+  // frigo, ceux qui sont dans son frigo, et ceux qui ont déjà un prix convenu avec lui. Montré dès que le restaurant a un frigo.
+  const vinsFrigo = frigosWineMS.length ? await requete<{ id: string; libelle: string; millesime: string | null; producteur: string | null; prix_achat: number | null;
+    prix: number | null; prix_vente: number | null; bouteilles: number; propose: boolean }>(
+    `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, coalesce(p.nom, v.producteur_texte) as producteur, v.prix_achat::float8 as prix_achat,
+            px.prix::float8 as prix, px.prix_vente::float8 as prix_vente, v.frigo as propose,
+            (select count(*)::int from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.restaurant_id = $1 and fb.absente_depuis is null) as bouteilles
+       from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
+       left join producteur p on p.id = v.producteur_id
+       left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = v.id and px.restaurant_id = $1
+      where v.archive_le is null and (v.frigo or px.distributeur_vin_id is not null
+            or exists (select 1 from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.restaurant_id = $1))
+      order by 9 desc, v.libelle, v.millesime`, [id]) : [];
+  const virgule = (n: number | null) => (n == null ? '' : n.toFixed(2).replace('.', ','));
   const [r] = await requete<{ id: string; nom: string; ville: string | null; statut: string; distributeur_qv_unique: string | null }>(
     'select id, nom, ville, statut, distributeur_qv_unique from restaurant where id = $1', [id]);
   if (!r) notFound();
@@ -98,8 +114,8 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
       </section>
 
       {/* Frigo connecté WineMS (bouteilles en consignation LVQNEP) : le restaurant relié à son client WineMS. */}
-      <section className="carte-bo pile" style={{ gap: 12 }}>
-        <h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2>
+      <section id="frigo" className="carte-bo pile" style={{ gap: 12, scrollMarginTop: 80 }}>
+        <h2 style={{ margin: 0 }}>Frigo connecté</h2>
         <form action={relierWineMS.bind(null, id)} className="ligne-actions" style={{ alignItems: 'flex-end' }}>
           {clientsWineMS ? (
             <div className="champ" style={{ margin: 0 }}><label htmlFor="winems_client_id">Client dans WineMS</label>
@@ -122,6 +138,27 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
               <span className="discret"> · relu le {new Date(f.synchro_le).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></li>)}
           </ul>
         ) : <p className="petit discret" style={{ margin: 0 }}>{winems.client ? 'Aucun frigo lu pour ce client pour l’instant.' : 'Pas de frigo connecté pour ce restaurant.'}</p>}
+        {winems.frigos.length > 0 && (
+          <FormulaireAdmin action={enregistrerPrixFrigoRestaurant.bind(null, id)} className="pile" style={{ gap: 10 }}>
+            <h3 style={{ margin: '6px 0 0', fontSize: 17 }}>Prix des vins du frigo</h3>
+            <p className="petit discret" style={{ margin: 0 }}>Prix convenus avec ce restaurant, hors TVA. « Achat » : ce que le restaurant paie la bouteille vendue (bon d’achat, facture).
+              « Vente sur la carte » : son prix à la première mise sur la carte, que le restaurant peut ensuite changer. Les vins listés sont ceux de LVQNEP proposés en frigo, et ceux déjà dans ce frigo.</p>
+            {vinsFrigo.length > 0 ? (
+              <div className="tableau" style={{ maxWidth: 900 }}><table>
+                <thead><tr><th>Vin</th><th className="droite">Dans le frigo</th><th className="droite" title="Prix d’achat de LVQNEP (Cave)">Coût LVQNEP</th><th className="droite">Achat HTVA</th><th className="droite">Vente sur la carte HTVA</th></tr></thead>
+                <tbody>{vinsFrigo.map((v) => (
+                  <tr key={v.id}>
+                    <td><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}<div className="petit discret">{v.producteur}{!v.propose ? `${v.producteur ? ' · ' : ''}plus proposé en frigo` : ''}</div></td>
+                    <td className="droite">{v.bouteilles || '—'}</td>
+                    <td className="droite petit discret">{v.prix_achat != null ? `${virgule(v.prix_achat)} €` : '—'}</td>
+                    <td className="droite"><span className="champ-prix"><input type="text" inputMode="decimal" name={`prix_${v.id}`} defaultValue={virgule(v.prix)} placeholder="—" aria-label={`Prix d’achat : ${v.libelle}`} style={{ width: 80 }} /> €</span></td>
+                    <td className="droite"><span className="champ-prix"><input type="text" inputMode="decimal" name={`vente_${v.id}`} defaultValue={virgule(v.prix_vente)} placeholder="—" aria-label={`Prix de vente : ${v.libelle}`} style={{ width: 80 }} /> €</span></td>
+                  </tr>))}</tbody>
+              </table></div>
+            ) : <p className="petit discret" style={{ margin: 0 }}>Aucun vin proposé en frigo pour l’instant : cochez « Frigo » dans « LVQNEP : Cave ».</p>}
+            {vinsFrigo.length > 0 && <span><button className="btn">Enregistrer les prix</button></span>}
+          </FormulaireAdmin>
+        )}
       </section>
 
       <section className="carte-bo pile">
