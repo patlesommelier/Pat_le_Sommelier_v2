@@ -23,6 +23,7 @@ export async function enregistrerTexteBoutique(vinId: string, f: FormData): Prom
   await requete(`update distributeur_vin set presentation_boutique = $2, presentation_boutique_auto = $3, presentation_boutique_pour = null, maj_le = now() where id = $1`,
     [vinId, texte || null, !texte]);
   revalidatePath('/admin/super/boutique');
+  revalidatePath('/admin/super/vins', 'layout');
   revalidatePath('/boutique');
   return { ok: texte ? 'Texte enregistré : il ne sera plus remplacé automatiquement.' : 'Texte vidé : Pat en écrira un nouveau.' };
 }

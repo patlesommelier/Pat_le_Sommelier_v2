@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { enregistrerCuvee, fusionnerCuvee } from '../../actions';
+import { enregistrerTexteBoutique } from '../../boutique-actions';
+import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { memeVinQue } from '@/lib/admin/doublons-recherche';
 import { FormulaireFusion } from '@/components/admin/FormulaireFusion';
 import { Entete, Etat, Message, Vignette, euros } from '@/components/admin/Ui';
@@ -23,6 +25,12 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
     requete<{ nom: string }>(`select distinct nom from terroir where statut <> 'retire' order by nom`),
     requete<{ nom: string; lieu: string | null }>(`select distinct on (nom) nom, nullif(concat_ws(', ', region, pays), '') as lieu from producteur where statut <> 'retire' order by nom`)]);
   if (!c) notFound();
+  // Lignes de la cave LVQNEP reliées à ce vin (un millésime chacune) : leur texte de la boutique des particuliers.
+  const boutique = await requete<{ id: string; libelle: string; millesime: string | null; texte: string | null; auto: boolean; propose: boolean; prix: number | null }>(
+    `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, v.presentation_boutique as texte, v.presentation_boutique_auto as auto,
+            v.vente_particuliers as propose, v.prix_public::float8 as prix
+       from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
+      where v.cuvee_id = $1 and v.archive_le is null order by v.millesime nulls first`, [c.id]);
   // Doublons possibles : les autres vins du même producteur, ceux du même nom chez un autre producteur, et ceux qui ont
   // tous les mots du nom (producteur compris), ex. « Molino a Vento Nero d'Avola Bio » (Orestadi) et « Nero d'Avola Bio » (Molino a Vento).
   const sans = (x: string) => `translate(lower(${x}), 'àâäáéèêëíîïóôöúùûüç-''', 'aaaaeeeeiiiooouuuuc  ')`;
@@ -137,6 +145,23 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
           </PhotoEtiquette>
         </aside>
       </form>
+      {/* Texte de la boutique des particuliers (LVQNEP), par millésime de la cave : hors du formulaire de la fiche, enregistré à part. */}
+      {boutique.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 10 }}>
+          <h2 style={{ margin: 0 }}>Texte dans la boutique LVQNEP</h2>
+          <p className="petit discret" style={{ margin: 0 }}>Le texte montré aux particuliers sous ce vin. Il est repris d’un texte déjà écrit pour le frigo d’un restaurant, sinon écrit par Pat.
+            Un texte corrigé ici n’est plus jamais remplacé ; videz-le pour que Pat en écrive un nouveau.</p>
+          {boutique.map((v) => (
+            <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="pile" style={{ gap: 6 }}>
+              <div className="ligne-actions" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <b>{v.libelle}{v.millesime ? ` ${v.millesime}` : ''}</b>
+                <span className="petit discret">{!v.propose ? 'pas proposé aux particuliers' : v.prix == null ? 'sans prix public : absent de la boutique' : !v.texte ? 'pas encore de texte' : v.auto ? 'texte automatique' : 'texte corrigé à la main'}</span>
+              </div>
+              <textarea name="texte" rows={v.texte ? 6 : 2} maxLength={1500} defaultValue={v.texte ?? ''} placeholder="Pas encore de texte : Pat l’écrit, ou écrivez le vôtre." aria-label={`Texte de la boutique : ${v.libelle}`} />
+              <span><button className="btn sec petit">Enregistrer ce texte</button></span>
+            </FormulaireAdmin>))}
+        </section>
+      )}
       <FormulaireFusion action={fusionnerCuvee.bind(null, c.id)} retour={retour} />
     </>
   );
