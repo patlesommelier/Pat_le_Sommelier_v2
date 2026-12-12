@@ -11,7 +11,7 @@ import { classer } from '@/lib/lvqnep/calculs';
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 const jour = (d: string) => new Date(d).toLocaleDateString('fr-BE', { dateStyle: 'long', timeZone: 'Europe/Brussels' });
-const Marque = () => <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Les Vins Qui N’Existent Pas</h1><span className="discret">La cave en ligne de LVQNEP, pour les particuliers</span></div>;
+const Marque = () => <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Les Vins Qui N’Existent Pas</h1><span className="discret">Catalogue accessible aux membres</span></div>;
 
 export default async function Boutique({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string; oubli?: string; email?: string }> }) {
   const sp = await searchParams;
