@@ -45,7 +45,6 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
     <>
       <Entete titre="LVQNEP — cave">
         <Link href="/admin/super/lvqnep/inventaire" className="btn">Faire l’inventaire</Link>
-        <Link href={`/admin/super/distributeurs/${d.id}`} className="btn fantome">Fiche du distributeur</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
       {tous.length > 0 && (
@@ -144,7 +143,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           <span><button className="btn sec">Ajouter</button></span>
         </FormulaireAdmin>
         <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
-        <p className="petit discret" style={{ margin: '10px 0 0' }}>Photo, appellation et rattachement à la base se règlent dans la fiche du distributeur.</p>
+        <p className="petit discret" style={{ margin: '10px 0 0' }}>Photo, appellation et rattachement à la base se règlent dans <Link href="/admin/super/lvqnep/producteurs">Producteurs</Link>.</p>
       </details>
       {inventaires.length > 0 && (
         <section className="pile" style={{ gap: 8 }}>

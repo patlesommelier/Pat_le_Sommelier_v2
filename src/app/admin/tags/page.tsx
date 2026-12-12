@@ -21,11 +21,10 @@ const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-BE', { timeZ
 
 export default async function Tags({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
   const u = await exigerAdmin();
-  const [vins, seance, [compte], [lvqnep]] = await Promise.all([vinsDuFrigo(requete), lireSeance(),
+  const [vins, seance, [compte]] = await Promise.all([vinsDuFrigo(requete), lireSeance(),
     requete<{ total: number; lies: number; associes: number }>(
       `select count(*)::int as total, count(*) filter (where lien like '%/t/%')::int as lies, count(*) filter (where distributeur_vin_id is not null)::int as associes
-         from centiloc_tag where etat <> 'DELETED'`),
-    requete<{ id: string }>(`select id from distributeur where lower(nom) like '%lvqnep%' order by cree_le limit 1`)]);
+         from centiloc_tag where etat <> 'DELETED'`)]);
   const vin = seance ? vins.find((v) => v.lignes.some((l) => l.id === seance.vin)) : undefined;
   const associes = seance && vin ? await tagsDeLaSeance(requete, u.email, seance.depuis) : [];
   const tagScanne = (await searchParams).tag;
@@ -47,7 +46,7 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
           {vins.length > 0 && (
             <FormulaireAdmin action={commencerSeance} className="pile" style={{ gap: 12 }}><ChoixVin vins={vins} /></FormulaireAdmin>)}
           <p className="petit discret" style={{ margin: 0 }}>La liste vient du catalogue LVQNEP : cochez « Frigo » sur un vin
-            {lvqnep ? <> dans <Link href={`/admin/super/distributeurs/${lvqnep.id}`}>sa fiche distributeur</Link></> : ' dans la fiche du distributeur'} pour l’y ajouter.</p>
+            {' dans '}<Link href="/admin/super/lvqnep">la cave de LVQNEP</Link> pour l’y ajouter.</p>
         </section>)}
       {vin && seance && (
         <>

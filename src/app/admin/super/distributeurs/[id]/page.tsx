@@ -1,7 +1,7 @@
 // Super-admin — fiche d’un distributeur : coordonnées et remise, tarif lu par Claude, vins (prix publics, prix QV, prix restaurant), remises des restaurants.
 import { nomCommun } from '@/lib/frigos/winems-donnees';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ajouterProducteur, ajouterProducteursSansProposition, ajouterVinDistributeur, ajouterVinsBase, associerProducteur, collerTarif, enregistrerRemises, completerVins, deposerTarif, recadrerPhotos, retirerLienProducteur, enregistrerApi, enregistrerDistributeur, enregistrerFrigoDistributeur, enregistrerVins, relireTarif, supprimerDistributeur, synchroniserApi } from '../../distributeurs-actions';
 import { ActualisationAuto } from '@/components/admin/ActualisationAuto';
 import { CollageTarif } from '@/components/admin/CollageTarif';
@@ -165,162 +165,8 @@ export default async function FicheDistributeur({ params, searchParams }: { para
             </div>
           </details>
   );
-  const blocWineMS = frigo ? (
-            <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
-              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
-              <p className="sous" style={{ margin: '4px 0 0' }}>Un vin sur fond orangé a été ajouté depuis WineMS : s’il existe déjà dans la liste, choisissez-le dans « C’est le même vin que » puis enregistrez, il y sera fondu. Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
-              <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
-                <div className="tableau">
-                  <table style={{ minWidth: 640 }}>
-                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th></tr></thead>
-                    <tbody>
-                      {lignesFrigo.map((v) => (
-                        <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
-                          <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
-                            <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
-                            {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
-                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
-                              <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
-                            {/* Doublon d'un vin que le catalogue a déjà : on le fond dedans, d'ici, sans chercher l'autre ligne. */}
-                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>C’est le même vin que
-                              <select name={`fondre_${v.id}`} defaultValue={actifs.find((x) => nomCommun(x.libelle) === nomCommun(v.libelle))?.id ?? ''} className="champ-liste" style={{ maxWidth: 260 }} aria-label={`Même vin que : ${v.libelle}`}>
-                                <option value="">— aucun, c’est un nouveau vin —</option>
-                                {actifs.map((x) => <option key={x.id} value={x.id}>{x.libelle}{x.millesime ? ` ${x.millesime}` : ''}{x.producteur_texte ? ` — ${x.producteur_texte}` : ''}</option>)}
-                              </select></label>}
-                            <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
-                          <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
-                          <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
-                          <td>
-                            <select name={`winems_${v.id}`} defaultValue={v.winems_vin_id ?? ''} className="champ-liste" aria-label={`Vin WineMS : ${v.libelle}`}>
-                              <option value="">— pas relié (au nom, dès qu’une bouteille arrive) —</option>
-                              {v.winems_vin_id && !vinsWineMS.some((w) => w.winems_vin_id === v.winems_vin_id) && <option value={v.winems_vin_id}>Vin WineMS n° {v.winems_vin_id}</option>}
-                              {vinsWineMS.map((w) => <option key={w.winems_vin_id} value={w.winems_vin_id}>{w.nom} (n° {w.winems_vin_id})</option>)}
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="petit discret" style={{ margin: 0 }}>Les prix d’achat et de vente de ces vins se règlent par restaurant, dans la fiche du restaurant (bloc « Frigo connecté »)
-                  {restosFrigo.length > 0 && <> : {restosFrigo.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link href={`/admin/super/restaurants/${encodeURIComponent(r.id)}#frigo`}>{r.nom}</Link></span>)}</>}.</p>
-                {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
-              </FormulaireAdmin>
-            </details>
-  ) : null;
-  if (vue) return (
-    <>
-      <Entete titre={vue === 'producteurs' ? 'LVQNEP — producteurs' : vue === 'societe' ? 'LVQNEP — données société' : 'Frigo connecté (WineMS)'}
-        texte={vue === 'producteurs' ? 'Les producteurs des vins de LVQNEP, reliés à la base de Pat.'
-          : vue === 'societe' ? 'Coordonnées et logo de LVQNEP. Ses prix viennent de sa cave ; la remise de chaque restaurant se règle dans la fiche du restaurant.'
-          : 'Les vins de LVQNEP reliés aux vins de WineMS, et les vins ajoutés depuis WineMS à valider.'} />
-      <Message ok={sp.ok} erreur={sp.erreur} />
-      <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
-      {vue === 'producteurs' ? blocProducteurs : vue === 'societe' ? blocSociete : blocWineMS}
-    </>
-  );
-
-  return (
-    <>
-      <Entete titre={d.nom} texte={frigo ? 'Votre distributeur. Ses vins, leurs prix et leur stock se gèrent dans sa cave ; ici reste le lien de chaque vin avec la base. La remise de chaque restaurant se règle dans la fiche du restaurant.' : 'Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.'}>
-        <Link href="/admin/super/distributeurs" className="btn sec">← Distributeurs</Link>
-      </Entete>
-      <Message ok={sp.ok} erreur={sp.erreur} />
-      {sansPrix > 0 && (
-        <div className="carte-bo" role="alert" style={{ borderColor: 'var(--ocre)', color: 'var(--ocre)' }}>
-          <b>{sansPrix} vin{sansPrix > 1 ? 's' : ''} sans prix pour les restaurants.</b> {frigo
-            ? <>Saisissez leur prix restaurant dans la <Link href="/admin/super/lvqnep" style={{ color: 'inherit' }}>cave de LVQNEP</Link>.</>
-            : <>Le tarif ne donne pas leur prix public : indiquez la <b>remise QV</b> dans
-          « Coordonnées, logo et remises » (le prix public est alors recalculé depuis le prix QV), ou saisissez leur prix public dans la liste des vins.</>}
-        </div>
-      )}
-      {(enCours || rechercheEnCours) && <ActualisationAuto secondes={8} />}
-
-      <div className="rangee">
-        <div className="large" style={{ gap: 16 }}>
-          {!frigo && blocSociete}
-          {/* LVQNEP : pas de tarif à lire (fichier, API). Ses vins, leurs prix et leur stock viennent de sa cave. */}
-          {frigo && (
-            <section className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 8 }}>
-              <h2 style={{ margin: 0 }}>Tarif</h2>
-              <p className="sous" style={{ margin: 0 }}>Le tarif de LVQNEP vient de sa cave : les vins, leur prix d’achat, leur prix restaurant et ce qui est proposé aux restaurants s’y règlent. Il n’y a pas de fichier à déposer, ni de remise générale : la remise de chaque restaurant se règle dans sa fiche.</p>
-              <span className="ligne-actions"><Link href="/admin/super/lvqnep" className="btn">Ouvrir la cave de LVQNEP</Link>
-                <Link href="/admin/super/lvqnep/producteurs" className="btn fantome">Producteurs</Link>
-                <Link href="/admin/super/lvqnep/societe" className="btn fantome">Données société</Link>
-                <Link href="/admin/super/winems" className="btn fantome">Frigo connecté (WineMS)</Link></span>
-            </section>
-          )}
-          <details className="carte-bo pile bloc-fiche bloc-distrib" open={Boolean(sp.ok || sp.erreur)} style={frigo ? { display: 'none' } : undefined}>
-            <summary><h2 style={{ margin: 0 }}>Tarif</h2><span className="petit discret">{d.source === 'api' ? 'API du distributeur' : 'Fichier ou liste collée'}</span></summary>
-            <div><p className="sous">{d.source === 'api'
-              ? 'Le tarif est lu depuis l’API du distributeur. Un tableau dont les colonnes sont reconnues est lu sans IA ; sinon, par Claude.'
-              : 'Déposez le tarif : un PDF ou un document Word (leur texte est lu par Claude, le modèle choisi dans les coordonnées ; les photos d’un document Word vont aux vins), ou un fichier Excel ou CSV (ses colonnes sont reconnues sans IA quand c’est possible).'}
-              {' '}Un vin déjà connu garde son prix imposé et son producteur choisi à la main ; un vin absent du nouveau tarif n’est plus proposé.</p></div>
-            {d.lecture_statut && (
-              <p style={{ margin: 0 }}>
-                {enCours ? <Etat type="propose">Lecture en cours…</Etat> : d.lecture_statut === 'terminee' ? <Etat type="ok">Lu</Etat> : d.lecture_statut === 'echec' ? <Etat type="attention">Échec</Etat> : <Etat type="attention">Interrompue</Etat>}
-                {' '}<span className="petit">{d.lecture_message}</span>{d.lecture_le && <span className="discret petit"> · {date(d.lecture_le)}</span>}
-              </p>
-            )}
-            {(() => {
-              const fichier = (
-                <div className="pile" style={{ gap: 10 }}>
-                  {d.tarif_nom && <p style={{ margin: 0 }}>Dernier fichier : <a href={`/admin/super/distributeurs/${id}/tarif`} target="_blank" rel="noopener"><b>{d.tarif_nom}</b></a> <span className="discret">· déposé le {date(d.tarif_le!)}</span></p>}
-                  <form action={deposerTarif.bind(null, id)} className="ligne-actions" style={{ alignItems: 'center' }}>
-                    <input type="file" name="tarif" accept="application/pdf,.xlsx,.docx,.csv,text/csv" required aria-label="Tarif du distributeur (PDF, Excel, Word ou CSV)" />
-                    <button className="btn" disabled={Boolean(enCours)}>Déposer et lire le tarif</button>
-                    <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="ajout" /> Ajouter à la liste existante (tarif en plusieurs fichiers : rien n’est retiré)</label>
-                  </form>
-                  {d.tarif_nom && !enCours && <FormulaireAdmin action={relireTarif.bind(null, id)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>Relire le dernier fichier</button></FormulaireAdmin>}
-                  <details>
-                    <summary className="petit" style={{ cursor: 'pointer' }}>Ou coller la liste copiée depuis le site du distributeur (avec les étiquettes)</summary>
-                    <div style={{ marginTop: 10 }}><CollageTarif action={collerTarif.bind(null, id)} desactive={Boolean(enCours)} /></div>
-                  </details>
-                </div>
-              );
-              const api = (
-                <div className="pile" style={{ gap: 10 }}>
-                  <FormulaireAdmin action={enregistrerApi.bind(null, id)} className="grille" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12, alignItems: 'end' }}>
-                    <div className="champ" style={{ gridColumn: '1 / -1' }}><label htmlFor="api_url">Adresse de l’API (tarif)</label><input id="api_url" name="api_url" type="url" defaultValue={d.api_url ?? ''} placeholder="https://…" /></div>
-                    <div className="champ"><label htmlFor="api_entete">En-tête d’accès</label><input id="api_entete" name="api_entete" defaultValue={d.api_entete ?? ''} placeholder="Authorization, X-API-Key…" /></div>
-                    <div className="champ"><label htmlFor="api_cle">Clé d’accès</label><input id="api_cle" name="api_cle" type="password" autoComplete="off" placeholder={d.api_cle_enregistree ? 'Clé enregistrée (inchangée si vide)' : 'Donnée par le distributeur'} />
-                      {d.api_cle_enregistree && <label className="aide" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="effacer_cle" /> Effacer la clé</label>}</div>
-                    <span><button className="btn sec">Enregistrer l’API</button></span>
-                  </FormulaireAdmin>
-                  {d.api_url && (
-                    <FormulaireAdmin action={synchroniserApi.bind(null, id)} className="ligne-actions" style={{ alignItems: 'center' }}>
-                      <button className="btn" disabled={Boolean(enCours)}>Lire le tarif depuis l’API</button>
-                      {d.api_synchro_le && <span className="discret petit">dernière lecture le {date(d.api_synchro_le)}</span>}
-                    </FormulaireAdmin>
-                  )}
-                </div>
-              );
-              return d.source === 'api'
-                ? <>{api}<details><summary style={{ cursor: 'pointer' }} className="petit">Ou déposer un fichier</summary><div style={{ marginTop: 10 }}>{fichier}</div></details></>
-                : <>{fichier}<details><summary style={{ cursor: 'pointer' }} className="petit">Brancher l’API du distributeur</summary><div style={{ marginTop: 10 }}>{api}</div></details></>;
-            })()}
-          </details>
-
-          {!frigo && blocProducteurs}
-
-          <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10, ...(frigo ? { display: 'none' } : {}) }}>
-            <summary><h2 style={{ margin: 0 }}>Restaurants et remises</h2><span className="petit discret">{restos.length} restaurant{restos.length > 1 ? 's' : ''}</span></summary>
-            <div>
-              <p className="sous" style={{ margin: '4px 0 0' }}>Prix du restaurant (HTVA) = prix public moins sa remise, comme s’il commandait en direct. Vide : la remise du distributeur ({String(d.remise_restaurant).replace('.', ',')} %). Les restaurants ne voient ni le prix QV ni la commission de Quid Vinum.</p></div>
-            {restos.length ? (
-              <FormulaireAdmin action={enregistrerRemises.bind(null, id)} className="pile" style={{ gap: 8 }}>
-                {restos.map((r) => (
-                  <label key={r.fournisseur_id} className="ligne-actions" style={{ alignItems: 'center' }}>
-                    <span style={{ minWidth: 200 }}><b>{r.restaurant}</b></span>
-                    <span className="champ-prix"><input type="text" inputMode="decimal" name={`remise_${r.fournisseur_id}`} defaultValue={r.remise != null ? String(r.remise).replace('.', ',') : ''} placeholder={String(d.remise_restaurant).replace('.', ',')} aria-label={`Remise : ${r.restaurant}`} /> %</span>
-                  </label>
-                ))}
-                <span><button className="btn sec petit">Enregistrer les remises</button></span>
-              </FormulaireAdmin>
-            ) : <span className="petit discret">Aucun restaurant n’a encore activé ce distributeur.</span>}
-          </details>
-
-          <details className="carte-bo pile bloc-fiche bloc-distrib" open={sp.q !== undefined || sp.tous !== undefined}>
+  const blocVins = (
+          <details className="carte-bo pile bloc-fiche bloc-distrib" open={vue === 'producteurs' || sp.q !== undefined || sp.tous !== undefined}>
             <summary><h2 style={{ margin: 0 }}>Vins</h2><span className="petit discret">{actifs.length} proposés · {rattaches} d’un producteur de la base · {dansLaBase} vins de la base</span></summary>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline', justifyContent: 'space-between' }}>
               <Link href={`/admin/super/vins?${new URLSearchParams({ distrib: id, statut: 'propose' })}`} className="btn fantome petit">Voir ses vins à valider dans la base →</Link>
@@ -425,6 +271,166 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               </FormulaireAdmin>
             </details>
           </details>
+  );
+  const blocWineMS = frigo ? (
+            <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
+              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
+              <p className="sous" style={{ margin: '4px 0 0' }}>Un vin sur fond orangé a été ajouté depuis WineMS : s’il existe déjà dans la liste, choisissez-le dans « C’est le même vin que » puis enregistrez, il y sera fondu. Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
+              <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
+                <div className="tableau">
+                  <table style={{ minWidth: 640 }}>
+                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th></tr></thead>
+                    <tbody>
+                      {lignesFrigo.map((v) => (
+                        <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
+                          <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
+                            <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
+                            {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
+                              <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
+                            {/* Doublon d'un vin que le catalogue a déjà : on le fond dedans, d'ici, sans chercher l'autre ligne. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>C’est le même vin que
+                              <select name={`fondre_${v.id}`} defaultValue={actifs.find((x) => nomCommun(x.libelle) === nomCommun(v.libelle))?.id ?? ''} className="champ-liste" style={{ maxWidth: 260 }} aria-label={`Même vin que : ${v.libelle}`}>
+                                <option value="">— aucun, c’est un nouveau vin —</option>
+                                {actifs.map((x) => <option key={x.id} value={x.id}>{x.libelle}{x.millesime ? ` ${x.millesime}` : ''}{x.producteur_texte ? ` — ${x.producteur_texte}` : ''}</option>)}
+                              </select></label>}
+                            <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
+                          <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
+                          <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
+                          <td>
+                            <select name={`winems_${v.id}`} defaultValue={v.winems_vin_id ?? ''} className="champ-liste" aria-label={`Vin WineMS : ${v.libelle}`}>
+                              <option value="">— pas relié (au nom, dès qu’une bouteille arrive) —</option>
+                              {v.winems_vin_id && !vinsWineMS.some((w) => w.winems_vin_id === v.winems_vin_id) && <option value={v.winems_vin_id}>Vin WineMS n° {v.winems_vin_id}</option>}
+                              {vinsWineMS.map((w) => <option key={w.winems_vin_id} value={w.winems_vin_id}>{w.nom} (n° {w.winems_vin_id})</option>)}
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="petit discret" style={{ margin: 0 }}>Les prix d’achat et de vente de ces vins se règlent par restaurant, dans la fiche du restaurant (bloc « Frigo connecté »)
+                  {restosFrigo.length > 0 && <> : {restosFrigo.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link href={`/admin/super/restaurants/${encodeURIComponent(r.id)}#frigo`}>{r.nom}</Link></span>)}</>}.</p>
+                {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
+              </FormulaireAdmin>
+            </details>
+  ) : null;
+  // LVQNEP n'a plus de fiche de distributeur : tout se gère dans sa cave et les pages de son menu.
+  if (frigo && !vue) redirect(`/admin/super/lvqnep${sp.ok || sp.erreur ? `?${new URLSearchParams(sp.ok ? { ok: sp.ok } : { erreur: sp.erreur! })}` : ''}`);
+  if (vue) return (
+    <>
+      <Entete titre={vue === 'producteurs' ? 'LVQNEP — producteurs et base' : vue === 'societe' ? 'LVQNEP — données société' : 'Frigo connecté (WineMS)'}
+        texte={vue === 'producteurs' ? 'Les producteurs et les vins de LVQNEP, reliés à la base de Pat (cépages, appellations, étiquettes).'
+          : vue === 'societe' ? 'Coordonnées et logo de LVQNEP. Ses prix viennent de sa cave ; la remise de chaque restaurant se règle dans la fiche du restaurant.'
+          : 'Les vins de LVQNEP reliés aux vins de WineMS, et les vins ajoutés depuis WineMS à valider.'} />
+      <Message ok={sp.ok} erreur={sp.erreur} />
+      {/* La liste des vins porte déjà la liste des producteurs proposés. */}
+      {vue !== 'producteurs' && <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>}
+      {vue === 'producteurs' ? <div className="pile" style={{ gap: 16 }}>{blocProducteurs}{blocVins}</div> : vue === 'societe' ? blocSociete : blocWineMS}
+    </>
+  );
+
+  return (
+    <>
+      <Entete titre={d.nom} texte={frigo ? 'Votre distributeur. Ses vins, leurs prix et leur stock se gèrent dans sa cave ; ici reste le lien de chaque vin avec la base. La remise de chaque restaurant se règle dans la fiche du restaurant.' : 'Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.'}>
+        <Link href="/admin/super/distributeurs" className="btn sec">← Distributeurs</Link>
+      </Entete>
+      <Message ok={sp.ok} erreur={sp.erreur} />
+      {sansPrix > 0 && (
+        <div className="carte-bo" role="alert" style={{ borderColor: 'var(--ocre)', color: 'var(--ocre)' }}>
+          <b>{sansPrix} vin{sansPrix > 1 ? 's' : ''} sans prix pour les restaurants.</b> {frigo
+            ? <>Saisissez leur prix restaurant dans la <Link href="/admin/super/lvqnep" style={{ color: 'inherit' }}>cave de LVQNEP</Link>.</>
+            : <>Le tarif ne donne pas leur prix public : indiquez la <b>remise QV</b> dans
+          « Coordonnées, logo et remises » (le prix public est alors recalculé depuis le prix QV), ou saisissez leur prix public dans la liste des vins.</>}
+        </div>
+      )}
+      {(enCours || rechercheEnCours) && <ActualisationAuto secondes={8} />}
+
+      <div className="rangee">
+        <div className="large" style={{ gap: 16 }}>
+          {!frigo && blocSociete}
+          {/* LVQNEP : pas de tarif à lire (fichier, API). Ses vins, leurs prix et leur stock viennent de sa cave. */}
+          {frigo && (
+            <section className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 8 }}>
+              <h2 style={{ margin: 0 }}>Tarif</h2>
+              <p className="sous" style={{ margin: 0 }}>Le tarif de LVQNEP vient de sa cave : les vins, leur prix d’achat, leur prix restaurant et ce qui est proposé aux restaurants s’y règlent. Il n’y a pas de fichier à déposer, ni de remise générale : la remise de chaque restaurant se règle dans sa fiche.</p>
+              <span className="ligne-actions"><Link href="/admin/super/lvqnep" className="btn">Ouvrir la cave de LVQNEP</Link>
+                <Link href="/admin/super/lvqnep/producteurs" className="btn fantome">Producteurs</Link>
+                <Link href="/admin/super/lvqnep/societe" className="btn fantome">Données société</Link>
+                <Link href="/admin/super/winems" className="btn fantome">Frigo connecté (WineMS)</Link></span>
+            </section>
+          )}
+          <details className="carte-bo pile bloc-fiche bloc-distrib" open={Boolean(sp.ok || sp.erreur)} style={frigo ? { display: 'none' } : undefined}>
+            <summary><h2 style={{ margin: 0 }}>Tarif</h2><span className="petit discret">{d.source === 'api' ? 'API du distributeur' : 'Fichier ou liste collée'}</span></summary>
+            <div><p className="sous">{d.source === 'api'
+              ? 'Le tarif est lu depuis l’API du distributeur. Un tableau dont les colonnes sont reconnues est lu sans IA ; sinon, par Claude.'
+              : 'Déposez le tarif : un PDF ou un document Word (leur texte est lu par Claude, le modèle choisi dans les coordonnées ; les photos d’un document Word vont aux vins), ou un fichier Excel ou CSV (ses colonnes sont reconnues sans IA quand c’est possible).'}
+              {' '}Un vin déjà connu garde son prix imposé et son producteur choisi à la main ; un vin absent du nouveau tarif n’est plus proposé.</p></div>
+            {d.lecture_statut && (
+              <p style={{ margin: 0 }}>
+                {enCours ? <Etat type="propose">Lecture en cours…</Etat> : d.lecture_statut === 'terminee' ? <Etat type="ok">Lu</Etat> : d.lecture_statut === 'echec' ? <Etat type="attention">Échec</Etat> : <Etat type="attention">Interrompue</Etat>}
+                {' '}<span className="petit">{d.lecture_message}</span>{d.lecture_le && <span className="discret petit"> · {date(d.lecture_le)}</span>}
+              </p>
+            )}
+            {(() => {
+              const fichier = (
+                <div className="pile" style={{ gap: 10 }}>
+                  {d.tarif_nom && <p style={{ margin: 0 }}>Dernier fichier : <a href={`/admin/super/distributeurs/${id}/tarif`} target="_blank" rel="noopener"><b>{d.tarif_nom}</b></a> <span className="discret">· déposé le {date(d.tarif_le!)}</span></p>}
+                  <form action={deposerTarif.bind(null, id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                    <input type="file" name="tarif" accept="application/pdf,.xlsx,.docx,.csv,text/csv" required aria-label="Tarif du distributeur (PDF, Excel, Word ou CSV)" />
+                    <button className="btn" disabled={Boolean(enCours)}>Déposer et lire le tarif</button>
+                    <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="ajout" /> Ajouter à la liste existante (tarif en plusieurs fichiers : rien n’est retiré)</label>
+                  </form>
+                  {d.tarif_nom && !enCours && <FormulaireAdmin action={relireTarif.bind(null, id)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>Relire le dernier fichier</button></FormulaireAdmin>}
+                  <details>
+                    <summary className="petit" style={{ cursor: 'pointer' }}>Ou coller la liste copiée depuis le site du distributeur (avec les étiquettes)</summary>
+                    <div style={{ marginTop: 10 }}><CollageTarif action={collerTarif.bind(null, id)} desactive={Boolean(enCours)} /></div>
+                  </details>
+                </div>
+              );
+              const api = (
+                <div className="pile" style={{ gap: 10 }}>
+                  <FormulaireAdmin action={enregistrerApi.bind(null, id)} className="grille" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12, alignItems: 'end' }}>
+                    <div className="champ" style={{ gridColumn: '1 / -1' }}><label htmlFor="api_url">Adresse de l’API (tarif)</label><input id="api_url" name="api_url" type="url" defaultValue={d.api_url ?? ''} placeholder="https://…" /></div>
+                    <div className="champ"><label htmlFor="api_entete">En-tête d’accès</label><input id="api_entete" name="api_entete" defaultValue={d.api_entete ?? ''} placeholder="Authorization, X-API-Key…" /></div>
+                    <div className="champ"><label htmlFor="api_cle">Clé d’accès</label><input id="api_cle" name="api_cle" type="password" autoComplete="off" placeholder={d.api_cle_enregistree ? 'Clé enregistrée (inchangée si vide)' : 'Donnée par le distributeur'} />
+                      {d.api_cle_enregistree && <label className="aide" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="effacer_cle" /> Effacer la clé</label>}</div>
+                    <span><button className="btn sec">Enregistrer l’API</button></span>
+                  </FormulaireAdmin>
+                  {d.api_url && (
+                    <FormulaireAdmin action={synchroniserApi.bind(null, id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                      <button className="btn" disabled={Boolean(enCours)}>Lire le tarif depuis l’API</button>
+                      {d.api_synchro_le && <span className="discret petit">dernière lecture le {date(d.api_synchro_le)}</span>}
+                    </FormulaireAdmin>
+                  )}
+                </div>
+              );
+              return d.source === 'api'
+                ? <>{api}<details><summary style={{ cursor: 'pointer' }} className="petit">Ou déposer un fichier</summary><div style={{ marginTop: 10 }}>{fichier}</div></details></>
+                : <>{fichier}<details><summary style={{ cursor: 'pointer' }} className="petit">Brancher l’API du distributeur</summary><div style={{ marginTop: 10 }}>{api}</div></details></>;
+            })()}
+          </details>
+
+          {!frigo && blocProducteurs}
+
+          <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10, ...(frigo ? { display: 'none' } : {}) }}>
+            <summary><h2 style={{ margin: 0 }}>Restaurants et remises</h2><span className="petit discret">{restos.length} restaurant{restos.length > 1 ? 's' : ''}</span></summary>
+            <div>
+              <p className="sous" style={{ margin: '4px 0 0' }}>Prix du restaurant (HTVA) = prix public moins sa remise, comme s’il commandait en direct. Vide : la remise du distributeur ({String(d.remise_restaurant).replace('.', ',')} %). Les restaurants ne voient ni le prix QV ni la commission de Quid Vinum.</p></div>
+            {restos.length ? (
+              <FormulaireAdmin action={enregistrerRemises.bind(null, id)} className="pile" style={{ gap: 8 }}>
+                {restos.map((r) => (
+                  <label key={r.fournisseur_id} className="ligne-actions" style={{ alignItems: 'center' }}>
+                    <span style={{ minWidth: 200 }}><b>{r.restaurant}</b></span>
+                    <span className="champ-prix"><input type="text" inputMode="decimal" name={`remise_${r.fournisseur_id}`} defaultValue={r.remise != null ? String(r.remise).replace('.', ',') : ''} placeholder={String(d.remise_restaurant).replace('.', ',')} aria-label={`Remise : ${r.restaurant}`} /> %</span>
+                  </label>
+                ))}
+                <span><button className="btn sec petit">Enregistrer les remises</button></span>
+              </FormulaireAdmin>
+            ) : <span className="petit discret">Aucun restaurant n’a encore activé ce distributeur.</span>}
+          </details>
+
+          {blocVins}
         </div>
 
       </div>
