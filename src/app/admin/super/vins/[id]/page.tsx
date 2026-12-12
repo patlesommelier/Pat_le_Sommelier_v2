@@ -156,13 +156,15 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
           {boutique.map((v) => (
             <FormulaireAdmin key={v.id} action={changerVinLvqnep.bind(null, v.id, retour)} className="ligne-actions" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <b>{[c.nom, v.millesime, v.contenance].filter(Boolean).join(' · ')}</b>
-              {autresVins.length > 0 ? <>
-                <select name="cuvee" defaultValue="" className="champ-liste petit" aria-label="Autre vin du producteur" style={{ maxWidth: 280 }}>
-                  <option value="" disabled>Pas le bon vin ? Choisir le bon…</option>
+              <span className="petit discret">Pas le bon vin ?</span>
+              {autresVins.length > 0 && <>
+                <select name="cuvee" defaultValue="" className="champ-liste petit" aria-label="Autre vin du producteur" style={{ maxWidth: 260 }}>
+                  <option value="">Choisir le bon…</option>
                   {autresVins.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
                 </select>
-                <button className="btn sec petit">Changer de vin</button>
-              </> : <span className="petit discret">Aucun autre vin de ce producteur dans la base.</span>}
+                <span className="petit discret">ou</span></>}
+              <input name="nouveau" placeholder="nouveau vin (ex. Munjebel Rosso AV)" aria-label="Nom du nouveau vin du producteur" className="petit" style={{ maxWidth: 260 }} />
+              <button className="btn sec petit">Changer de vin</button>
             </FormulaireAdmin>))}
         </section>
       )}
@@ -175,7 +177,7 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
           {boutique.map((v) => (
             <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="pile" style={{ gap: 6 }}>
               <div className="ligne-actions" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <b>{v.libelle}{v.millesime ? ` ${v.millesime}` : ''}</b>
+                <b>{[c.nom, v.millesime, v.contenance].filter(Boolean).join(' · ')}</b>
                 <span className="petit discret">{!v.propose ? 'pas proposé aux particuliers' : v.prix == null ? 'sans prix public : absent de la boutique' : !v.texte ? 'pas encore de texte' : v.auto ? 'texte automatique' : 'texte corrigé à la main'}</span>
               </div>
               <textarea name="texte" rows={v.texte ? 6 : 2} maxLength={1500} defaultValue={v.texte ?? ''} placeholder="Pas encore de texte : Pat l’écrit, ou écrivez le vôtre." aria-label={`Texte de la boutique : ${v.libelle}`} />
