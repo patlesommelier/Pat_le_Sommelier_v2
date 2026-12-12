@@ -23,7 +23,7 @@ const date = (d: string) => new Date(d).toLocaleString('fr-BE', { dateStyle: 'me
 const ranking = (n: number | null) => (n == null ? 'sans ranking' : `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`);
 const virgule = (n: number | null) => (n == null ? '' : n.toFixed(2).replace('.', ','));
 
-export default async function FicheDistributeur({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string; q?: string; tous?: string; prod?: string }> }) {
+export default async function FicheDistributeur({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string; q?: string; tous?: string; prod?: string; vue?: string }> }) {
   await exigerAdmin();
   const { id } = await params;
   const sp = await searchParams;
@@ -69,16 +69,121 @@ export default async function FicheDistributeur({ params, searchParams }: { para
   ]) : [[], [], []];
   const prixDe = (v: string, r: string) => prixFrigo.find((p) => p.distributeur_vin_id === v && p.restaurant_id === r);
 
+  // Deux blocs de la fiche ont leur propre page pour LVQNEP : « Producteurs » (menu LVQNEP) et « Frigo connecté (WineMS) »
+  // (menu Tech). Ces pages affichent cette fiche avec `vue` : le bloc seul. Les autres distributeurs gardent les producteurs ici.
+  const vue = frigo && (sp.vue === 'producteurs' || sp.vue === 'winems') ? sp.vue : null;
+  const blocProducteurs = (
+          <details className="carte-bo pile bloc-fiche bloc-distrib" id="base" open={Boolean(vue) || sp.prod !== undefined}>
+            <summary><h2 style={{ margin: 0 }}>Producteurs et base Quid Vinum</h2><span className="petit discret">{duTarif.filter((p) => p.producteur_id).length} reliés · {aRelier.length} à relier</span></summary>
+            <div><p className="sous">Chaque producteur du tarif est relié à la base de Pat : celui que Pat a reconnu (avec son ranking), un producteur proche à choisir, ou ajouté à la base, à valider dans Producteurs. Le choix vaut pour tous ses vins, et pour les prochains tarifs.</p></div>
+            <div className="ligne-actions" style={{ alignItems: 'center' }}>
+              <span><b>{duTarif.filter((p) => p.producteur_id).length}</b> reliés · <b>{aRelier.length}</b> à relier</span>
+              <Link href={`?prod=${sp.prod === 'tous' ? '' : 'tous'}#base`} className="btn fantome petit">{sp.prod === 'tous' ? 'Seulement ceux à relier ou à valider' : `Voir les ${duTarif.length} producteurs`}</Link>
+              {sansProposition > 0 && <FormulaireAdmin action={ajouterProducteursSansProposition.bind(null, id)}><button className="btn sec petit">Ajouter à la base les {sansProposition} producteurs sans proposition</button></FormulaireAdmin>}
+            </div>
+            {!listeProducteurs.length && <p className="discret" style={{ margin: 0 }}>{duTarif.length ? 'Tous les producteurs sont reliés à la base de Pat.' : 'Aucun producteur pour l’instant.'}</p>}
+            <div className="pile" style={{ gap: 0 }}>
+              {listeProducteurs.map((p) => (
+                <div key={p.nom || '-'} className="ligne-producteur">
+                  <div style={{ flex: '1 1 260px' }}>
+                    <b>{p.nom || 'Producteur non indiqué'}</b> <span className="discret petit">· {p.vins} vin{p.vins > 1 ? 's' : ''}</span>
+                    {p.producteur_id && (
+                      <div className="petit">Base de Pat : <Link href={`/admin/super/producteurs/${p.producteur_id}`}><b>{p.base_nom}</b></Link>{' '}
+                        <span title="Ranking de Pat" style={{ color: 'var(--encre)' }}>{ranking(p.ranking_pat)}</span>
+                        {p.base_statut === 'propose' && <> · <Etat type="attention">à valider</Etat></>}{!p.manuel && <span className="discret"> · trouvé par Pat</span>}</div>
+                    )}
+                  </div>
+                  {p.nom && (
+                    <div className="pile" style={{ gap: 6, flex: '2 1 380px' }}>
+                      {!p.producteur_id && p.suggestions.map((s) => (
+                        <FormulaireAdmin key={s.id} action={associerProducteur.bind(null, id, p.nom, s.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                          <button className="btn sec petit">Associer</button>
+                          <span className="petit"><b>{s.nom}</b> <span style={{ color: 'var(--encre)' }}>{ranking(s.ranking_pat)}</span>{s.region && <span className="discret"> · {s.region}</span>}{s.statut === 'propose' && <span className="discret"> · à valider</span>}</span>
+                        </FormulaireAdmin>
+                      ))}
+                      <div className="ligne-actions" style={{ alignItems: 'center' }}>
+                        {!p.producteur_id && <FormulaireAdmin action={ajouterProducteur.bind(null, id, p.nom)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>+ Ajouter « {p.nom} » à la base</button></FormulaireAdmin>}
+                        <details>
+                          <summary className="petit" style={{ cursor: 'pointer' }}>{p.producteur_id ? 'Changer' : 'Autre producteur de la base…'}</summary>
+                          <FormulaireAdmin action={associerProducteur.bind(null, id, p.nom, null)} className="ligne-actions" style={{ alignItems: 'center', marginTop: 6 }}>
+                            <input name="nom_base" list="producteurs-base" className="champ-liste" placeholder="Nom dans la base de Pat" aria-label={`Producteur de la base pour ${p.nom}`} style={{ minWidth: 240, width: 'auto' }} />
+                            <button className="btn sec petit">Associer</button>
+                          </FormulaireAdmin>
+                          {p.producteur_id && <FormulaireAdmin action={retirerLienProducteur.bind(null, id, p.nom)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>Retirer le lien</button></FormulaireAdmin>}
+                        </details>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+  );
+  const blocWineMS = frigo ? (
+            <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
+              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
+              <p className="sous" style={{ margin: '4px 0 0' }}>Un vin sur fond orangé a été ajouté depuis WineMS : s’il existe déjà dans la liste, choisissez-le dans « C’est le même vin que » puis enregistrez, il y sera fondu. Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
+              <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
+                <div className="tableau">
+                  <table style={{ minWidth: 640 }}>
+                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th></tr></thead>
+                    <tbody>
+                      {lignesFrigo.map((v) => (
+                        <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
+                          <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
+                            <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
+                            {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
+                              <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
+                            {/* Doublon d'un vin que le catalogue a déjà : on le fond dedans, d'ici, sans chercher l'autre ligne. */}
+                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>C’est le même vin que
+                              <select name={`fondre_${v.id}`} defaultValue={actifs.find((x) => nomCommun(x.libelle) === nomCommun(v.libelle))?.id ?? ''} className="champ-liste" style={{ maxWidth: 260 }} aria-label={`Même vin que : ${v.libelle}`}>
+                                <option value="">— aucun, c’est un nouveau vin —</option>
+                                {actifs.map((x) => <option key={x.id} value={x.id}>{x.libelle}{x.millesime ? ` ${x.millesime}` : ''}{x.producteur_texte ? ` — ${x.producteur_texte}` : ''}</option>)}
+                              </select></label>}
+                            <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
+                          <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
+                          <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
+                          <td>
+                            <select name={`winems_${v.id}`} defaultValue={v.winems_vin_id ?? ''} className="champ-liste" aria-label={`Vin WineMS : ${v.libelle}`}>
+                              <option value="">— pas relié (au nom, dès qu’une bouteille arrive) —</option>
+                              {v.winems_vin_id && !vinsWineMS.some((w) => w.winems_vin_id === v.winems_vin_id) && <option value={v.winems_vin_id}>Vin WineMS n° {v.winems_vin_id}</option>}
+                              {vinsWineMS.map((w) => <option key={w.winems_vin_id} value={w.winems_vin_id}>{w.nom} (n° {w.winems_vin_id})</option>)}
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="petit discret" style={{ margin: 0 }}>Les prix d’achat et de vente de ces vins se règlent par restaurant, dans la fiche du restaurant (bloc « Frigo connecté »)
+                  {restosFrigo.length > 0 && <> : {restosFrigo.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link href={`/admin/super/restaurants/${encodeURIComponent(r.id)}#frigo`}>{r.nom}</Link></span>)}</>}.</p>
+                {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
+              </FormulaireAdmin>
+            </details>
+  ) : null;
+  if (vue) return (
+    <>
+      <Entete titre={vue === 'producteurs' ? 'LVQNEP — producteurs' : 'Frigo connecté (WineMS)'}
+        texte={vue === 'producteurs' ? 'Les producteurs des vins de LVQNEP, reliés à la base de Pat.' : 'Les vins de LVQNEP reliés aux vins de WineMS, et les vins ajoutés depuis WineMS à valider.'} />
+      <Message ok={sp.ok} erreur={sp.erreur} />
+      <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
+      {vue === 'producteurs' ? blocProducteurs : blocWineMS}
+    </>
+  );
+
   return (
     <>
-      <Entete titre={d.nom} texte="Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.">
+      <Entete titre={d.nom} texte={frigo ? 'Votre distributeur. Ses vins, leurs prix et leur stock se gèrent dans sa cave ; ici restent ses coordonnées, les remises des restaurants et le lien de chaque vin avec la base.' : 'Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.'}>
         <Link href="/admin/super/distributeurs" className="btn sec">← Distributeurs</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
       {sansPrix > 0 && (
         <div className="carte-bo" role="alert" style={{ borderColor: 'var(--ocre)', color: 'var(--ocre)' }}>
-          <b>{sansPrix} vin{sansPrix > 1 ? 's' : ''} sans prix pour les restaurants.</b> Le tarif ne donne pas leur prix public : indiquez la <b>remise QV</b> dans
-          « Coordonnées, logo et remises » (le prix public est alors recalculé depuis le prix QV), ou saisissez leur prix public dans la liste des vins.
+          <b>{sansPrix} vin{sansPrix > 1 ? 's' : ''} sans prix pour les restaurants.</b> {frigo
+            ? <>Saisissez leur prix restaurant dans la <Link href="/admin/super/lvqnep" style={{ color: 'inherit' }}>cave de LVQNEP</Link>.</>
+            : <>Le tarif ne donne pas leur prix public : indiquez la <b>remise QV</b> dans
+          « Coordonnées, logo et remises » (le prix public est alors recalculé depuis le prix QV), ou saisissez leur prix public dans la liste des vins.</>}
         </div>
       )}
       {(enCours || rechercheEnCours) && <ActualisationAuto secondes={8} />}
@@ -125,7 +230,17 @@ export default async function FicheDistributeur({ params, searchParams }: { para
           </FormulaireAdmin>
             </div>
           </details>
-          <details className="carte-bo pile bloc-fiche bloc-distrib" open={Boolean(sp.ok || sp.erreur)}>
+          {/* LVQNEP : pas de tarif à lire (fichier, API). Ses vins, leurs prix et leur stock viennent de sa cave. */}
+          {frigo && (
+            <section className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 8 }}>
+              <h2 style={{ margin: 0 }}>Tarif</h2>
+              <p className="sous" style={{ margin: 0 }}>Le tarif de LVQNEP vient de sa cave : les vins, leur prix d’achat, leur prix restaurant et ce qui est proposé aux restaurants s’y règlent. Il n’y a pas de fichier à déposer.</p>
+              <span className="ligne-actions"><Link href="/admin/super/lvqnep" className="btn">Ouvrir la cave de LVQNEP</Link>
+                <Link href="/admin/super/lvqnep/producteurs" className="btn fantome">Producteurs</Link>
+                <Link href="/admin/super/winems" className="btn fantome">Frigo connecté (WineMS)</Link></span>
+            </section>
+          )}
+          <details className="carte-bo pile bloc-fiche bloc-distrib" open={Boolean(sp.ok || sp.erreur)} style={frigo ? { display: 'none' } : undefined}>
             <summary><h2 style={{ margin: 0 }}>Tarif</h2><span className="petit discret">{d.source === 'api' ? 'API du distributeur' : 'Fichier ou liste collée'}</span></summary>
             <div><p className="sous">{d.source === 'api'
               ? 'Le tarif est lu depuis l’API du distributeur. Un tableau dont les colonnes sont reconnues est lu sans IA ; sinon, par Claude.'
@@ -176,95 +291,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
             })()}
           </details>
 
-          <details className="carte-bo pile bloc-fiche bloc-distrib" id="base" open={sp.prod !== undefined}>
-            <summary><h2 style={{ margin: 0 }}>Producteurs et base Quid Vinum</h2><span className="petit discret">{duTarif.filter((p) => p.producteur_id).length} reliés · {aRelier.length} à relier</span></summary>
-            <div><p className="sous">Chaque producteur du tarif est relié à la base de Pat : celui que Pat a reconnu (avec son ranking), un producteur proche à choisir, ou ajouté à la base, à valider dans Producteurs. Le choix vaut pour tous ses vins, et pour les prochains tarifs.</p></div>
-            <div className="ligne-actions" style={{ alignItems: 'center' }}>
-              <span><b>{duTarif.filter((p) => p.producteur_id).length}</b> reliés · <b>{aRelier.length}</b> à relier</span>
-              <Link href={`?prod=${sp.prod === 'tous' ? '' : 'tous'}#base`} className="btn fantome petit">{sp.prod === 'tous' ? 'Seulement ceux à relier ou à valider' : `Voir les ${duTarif.length} producteurs`}</Link>
-              {sansProposition > 0 && <FormulaireAdmin action={ajouterProducteursSansProposition.bind(null, id)}><button className="btn sec petit">Ajouter à la base les {sansProposition} producteurs sans proposition</button></FormulaireAdmin>}
-            </div>
-            {!listeProducteurs.length && <p className="discret" style={{ margin: 0 }}>{duTarif.length ? 'Tous les producteurs sont reliés à la base de Pat.' : 'Aucun producteur pour l’instant.'}</p>}
-            <div className="pile" style={{ gap: 0 }}>
-              {listeProducteurs.map((p) => (
-                <div key={p.nom || '-'} className="ligne-producteur">
-                  <div style={{ flex: '1 1 260px' }}>
-                    <b>{p.nom || 'Producteur non indiqué'}</b> <span className="discret petit">· {p.vins} vin{p.vins > 1 ? 's' : ''}</span>
-                    {p.producteur_id && (
-                      <div className="petit">Base de Pat : <Link href={`/admin/super/producteurs/${p.producteur_id}`}><b>{p.base_nom}</b></Link>{' '}
-                        <span title="Ranking de Pat" style={{ color: 'var(--encre)' }}>{ranking(p.ranking_pat)}</span>
-                        {p.base_statut === 'propose' && <> · <Etat type="attention">à valider</Etat></>}{!p.manuel && <span className="discret"> · trouvé par Pat</span>}</div>
-                    )}
-                  </div>
-                  {p.nom && (
-                    <div className="pile" style={{ gap: 6, flex: '2 1 380px' }}>
-                      {!p.producteur_id && p.suggestions.map((s) => (
-                        <FormulaireAdmin key={s.id} action={associerProducteur.bind(null, id, p.nom, s.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
-                          <button className="btn sec petit">Associer</button>
-                          <span className="petit"><b>{s.nom}</b> <span style={{ color: 'var(--encre)' }}>{ranking(s.ranking_pat)}</span>{s.region && <span className="discret"> · {s.region}</span>}{s.statut === 'propose' && <span className="discret"> · à valider</span>}</span>
-                        </FormulaireAdmin>
-                      ))}
-                      <div className="ligne-actions" style={{ alignItems: 'center' }}>
-                        {!p.producteur_id && <FormulaireAdmin action={ajouterProducteur.bind(null, id, p.nom)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>+ Ajouter « {p.nom} » à la base</button></FormulaireAdmin>}
-                        <details>
-                          <summary className="petit" style={{ cursor: 'pointer' }}>{p.producteur_id ? 'Changer' : 'Autre producteur de la base…'}</summary>
-                          <FormulaireAdmin action={associerProducteur.bind(null, id, p.nom, null)} className="ligne-actions" style={{ alignItems: 'center', marginTop: 6 }}>
-                            <input name="nom_base" list="producteurs-base" className="champ-liste" placeholder="Nom dans la base de Pat" aria-label={`Producteur de la base pour ${p.nom}`} style={{ minWidth: 240, width: 'auto' }} />
-                            <button className="btn sec petit">Associer</button>
-                          </FormulaireAdmin>
-                          {p.producteur_id && <FormulaireAdmin action={retirerLienProducteur.bind(null, id, p.nom)}><button className="btn fantome petit" style={{ paddingLeft: 0 }}>Retirer le lien</button></FormulaireAdmin>}
-                        </details>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </details>
-
-          {frigo && (
-            <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }} open>
-              <summary><h2 style={{ margin: 0 }}>Frigo connecté (WineMS)</h2><span className="petit discret">{actifs.length} vin{actifs.length > 1 ? 's' : ''}{aValider > 0 ? ` · ${aValider} à valider` : ''} · {restosFrigo.length} restaurant{restosFrigo.length > 1 ? 's' : ''} relié{restosFrigo.length > 1 ? 's' : ''}</span></summary>
-              <p className="sous" style={{ margin: '4px 0 0' }}>Un vin sur fond orangé a été ajouté depuis WineMS : s’il existe déjà dans la liste, choisissez-le dans « C’est le même vin que » puis enregistrez, il y sera fondu. Indiquez le producteur de chaque vin : le vin entre dans les Vins de la base (à valider), avec son producteur. Chaque vin est relié au vin du frigo dans WineMS : ses bouteilles y sont rattachées et entrent dans « Ma cave » du restaurant, marquées « Frigo ». Les prix (achat et vente sur la carte, HTVA) sont propres à chaque restaurant ; le prix de vente ne sert qu’à la première mise sur la carte, le restaurant peut ensuite le changer.</p>
-              <FormulaireAdmin action={enregistrerFrigoDistributeur.bind(null, id)} className="pile" style={{ gap: 12 }}>
-                <div className="tableau">
-                  <table style={{ minWidth: 640 }}>
-                    <thead><tr><th>Vin</th><th title="Peut aller dans le frigo : proposé dans Tags et bouteilles">Frigo</th><th>Producteur</th><th>Vin WineMS</th></tr></thead>
-                    <tbody>
-                      {lignesFrigo.map((v) => (
-                        <tr key={v.id} style={v.actif ? undefined : { background: '#FFF7E6' }}>
-                          <td><div className="vin-cell"><Vignette url={v.etiquette_url} taille={36} /><div>
-                            <div className="nom"><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
-                            {/* Ajouté depuis WineMS (vin absent du catalogue) : n'entre dans la cave et sur la carte qu'une fois validé. */}
-                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ocre)', fontWeight: 700 }}>
-                              <input type="checkbox" name={`valider_${v.id}`} /> À valider : vin ajouté depuis WineMS</label>}
-                            {/* Doublon d'un vin que le catalogue a déjà : on le fond dedans, d'ici, sans chercher l'autre ligne. */}
-                            {!v.actif && <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>C’est le même vin que
-                              <select name={`fondre_${v.id}`} defaultValue={actifs.find((x) => nomCommun(x.libelle) === nomCommun(v.libelle))?.id ?? ''} className="champ-liste" style={{ maxWidth: 260 }} aria-label={`Même vin que : ${v.libelle}`}>
-                                <option value="">— aucun, c’est un nouveau vin —</option>
-                                {actifs.map((x) => <option key={x.id} value={x.id}>{x.libelle}{x.millesime ? ` ${x.millesime}` : ''}{x.producteur_texte ? ` — ${x.producteur_texte}` : ''}</option>)}
-                              </select></label>}
-                            <div className="petit">{v.cuvee_id ? <span className="discret">dans les Vins de la base{v.cuvee_statut === 'propose' ? ' (à valider)' : ''}</span> : <span className="discret">pas encore dans la base : indiquez son producteur</span>}</div></div></div></td>
-                          <td><input type="hidden" name={`frigo_vu_${v.id}`} value="1" /><input type="checkbox" name={`frigo_${v.id}`} defaultChecked={v.frigo} aria-label={`Peut aller dans le frigo : ${v.libelle}`} /></td>
-                          <td><input name={`producteur_${v.id}`} defaultValue={v.producteur_texte ?? ''} list="producteurs-base" placeholder="Producteur" aria-label={`Producteur : ${v.libelle}`} style={{ minWidth: 160 }} /></td>
-                          <td>
-                            <select name={`winems_${v.id}`} defaultValue={v.winems_vin_id ?? ''} className="champ-liste" aria-label={`Vin WineMS : ${v.libelle}`}>
-                              <option value="">— pas relié (au nom, dès qu’une bouteille arrive) —</option>
-                              {v.winems_vin_id && !vinsWineMS.some((w) => w.winems_vin_id === v.winems_vin_id) && <option value={v.winems_vin_id}>Vin WineMS n° {v.winems_vin_id}</option>}
-                              {vinsWineMS.map((w) => <option key={w.winems_vin_id} value={w.winems_vin_id}>{w.nom} (n° {w.winems_vin_id})</option>)}
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="petit discret" style={{ margin: 0 }}>Les prix d’achat et de vente de ces vins se règlent par restaurant, dans la fiche du restaurant (bloc « Frigo connecté »)
-                  {restosFrigo.length > 0 && <> : {restosFrigo.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link href={`/admin/super/restaurants/${encodeURIComponent(r.id)}#frigo`}>{r.nom}</Link></span>)}</>}.</p>
-                {lignesFrigo.length > 0 && <span><button className="btn">Enregistrer</button></span>}
-              </FormulaireAdmin>
-            </details>
-          )}
+          {!frigo && blocProducteurs}
 
           <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }}>
             <summary><h2 style={{ margin: 0 }}>Restaurants et remises</h2><span className="petit discret">{restos.length} restaurant{restos.length > 1 ? 's' : ''}</span></summary>
@@ -334,9 +361,9 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               <div className="carte-bo" style={{ padding: 0 }}>
                 <div className="tableau">
                   <table style={{ minWidth: 760 }}>
-                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite">Prix public (HTVA)</th><th className="droite" title={frigo ? 'Prix d’achat de LVQNEP : il se saisit dans « LVQNEP : Cave »' : undefined}>{frigo ? 'Prix d’achat (HTVA)' : 'Prix QV (HTVA)'}{calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
+                    <thead><tr><th>Vin</th><th>Base de Pat</th><th className="droite" title={frigo ? 'Prix restaurant du tarif : il se saisit dans la cave de LVQNEP' : undefined}>{frigo ? 'Prix restaurant du tarif (HTVA)' : 'Prix public (HTVA)'}</th><th className="droite" title={frigo ? 'Prix d’achat de LVQNEP : il se saisit dans « LVQNEP : Cave »' : undefined}>{frigo ? 'Prix d’achat (HTVA)' : 'Prix QV (HTVA)'}{calculQv && <span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_qv).replace('.', ',')} %</span>}</th><th className="droite">Restaurant (HTVA)<span className="discret" style={{ fontWeight: 400 }}> −{String(d.remise_restaurant).replace('.', ',')} %</span></th><th className="droite">Proposé</th></tr></thead>
                     <tbody>
-                      {!vins.length && <tr><td colSpan={5} className="discret">{tous.length ? 'Aucun vin ne correspond.' : 'Aucun vin : déposez le tarif ci-dessus, ou ajoutez les vins à la main.'}</td></tr>}
+                      {!vins.length && <tr><td colSpan={5} className="discret">{tous.length ? 'Aucun vin ne correspond.' : frigo ? 'Aucun vin : ajoutez-les dans la cave de LVQNEP.' : 'Aucun vin : déposez le tarif ci-dessus, ou ajoutez les vins à la main.'}</td></tr>}
                       {vins.map((v) => (
                         <tr key={v.id} style={v.actif ? undefined : { opacity: 0.55 }}>
                           <td>
@@ -353,14 +380,18 @@ export default async function FicheDistributeur({ params, searchParams }: { para
                               <option value="">— pas encore dans la base —</option>
                               {cuvees.filter((c) => c.producteur_id === v.producteur_id).map((c) => <option key={c.id} value={c.id}>{c.nom}{c.statut === 'propose' ? ' (à valider)' : ''}</option>)}
                             </select>
-                          </> : <a href={`?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.tous ? { tous: sp.tous } : {}), prod: '' })}#base`} className="petit discret">producteur à relier</a>}</td>
-                          <td className="droite"><span className="champ-prix"><input type="text" inputMode="decimal" name={`publie_${v.id}`} defaultValue={virgule(v.prix_catalogue)} placeholder="—" aria-label={`Prix public : ${v.libelle}`} /> €</span></td>
+                          </> : <a href={frigo ? '/admin/super/lvqnep/producteurs' : `?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.tous ? { tous: sp.tous } : {}), prod: '' })}#base`} className="petit discret">producteur à relier</a>}</td>
+                          <td className="droite">{frigo
+                            ? <><input type="hidden" name={`publie_${v.id}`} value={virgule(v.prix_catalogue)} /><span style={{ whiteSpace: 'nowrap' }}>{v.prix_catalogue == null ? '—' : euros(Number(v.prix_catalogue))}</span></>
+                            : <span className="champ-prix"><input type="text" inputMode="decimal" name={`publie_${v.id}`} defaultValue={virgule(v.prix_catalogue)} placeholder="—" aria-label={`Prix public : ${v.libelle}`} /> €</span>}</td>
                           <td className="droite">{frigo || (calculQv && v.prix_catalogue != null)
                             ? <><input type="hidden" name={`prix_${v.id}`} value={virgule(v.prix_qv)} /><span style={{ whiteSpace: 'nowrap' }}>{v.prix_qv == null ? '—' : euros(Number(v.prix_qv))}</span></>
                             : <span className="champ-prix"><input type="text" inputMode="decimal" name={`prix_${v.id}`} defaultValue={virgule(v.prix_qv)} aria-label={`Prix QV : ${v.libelle}`} /> €</span>}</td>
                           {/* Prix du restaurant avec la remise par défaut : prix public (sinon recalculé depuis le prix QV) moins la remise. */}
                           <td className="droite" style={{ whiteSpace: 'nowrap' }}>{(() => { const p = prixRestaurant(v.prix_catalogue != null ? Number(v.prix_catalogue) : null, v.prix_qv != null ? Number(v.prix_qv) : null, d.remise_qv, d.remise_restaurant); return p == null ? <span className="discret" title="Pas de prix public ni de remise QV : pas de prix pour les restaurants">—</span> : euros(p); })()}</td>
-                          <td className="droite"><input type="checkbox" name={`actif_${v.id}`} defaultChecked={v.actif} aria-label={`Proposé aux restaurants : ${v.libelle}`} /></td>
+                          <td className="droite">{frigo
+                            ? <>{v.actif && <input type="hidden" name={`actif_${v.id}`} value="on" />}<span title="Se règle dans la cave de LVQNEP">{v.actif ? 'Oui' : 'Non'}</span></>
+                            : <input type="checkbox" name={`actif_${v.id}`} defaultChecked={v.actif} aria-label={`Proposé aux restaurants : ${v.libelle}`} />}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -369,7 +400,8 @@ export default async function FicheDistributeur({ params, searchParams }: { para
               </div>
               {vins.length > 0 && <span><button className="btn">Enregistrer</button></span>}
             </FormulaireAdmin>
-            <details className="carte-bo">
+            {frigo && <p className="petit discret" style={{ margin: 0 }}>Prix, stock et « proposé » se règlent dans la <Link href="/admin/super/lvqnep">cave de LVQNEP</Link>, où l’on ajoute aussi un vin. Ici, on relie chaque vin à son vin de la base.</p>}
+            <details className="carte-bo" style={frigo ? { display: 'none' } : undefined}>
               <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Ajouter un vin à la main</summary>
               <FormulaireAdmin action={ajouterVinDistributeur.bind(null, id)} className="grille" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 12, marginTop: 12, alignItems: 'end' }}>
                 <div className="champ"><label htmlFor="n-prod">Producteur</label><input id="n-prod" name="producteur" /></div>
