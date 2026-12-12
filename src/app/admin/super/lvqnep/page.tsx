@@ -82,7 +82,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
             <table className="table-stocks" style={{ minWidth: 1260 }}>
               <thead><tr><th title="Cochez les vins à archiver" aria-label="Sélection"></th><th>Vin</th><th>Millésime</th><th className="droite">Stock</th><th className="droite">Achat HTVA</th><th className="droite">Restaurant HTVA</th><th className="droite">Marge</th><th className="droite">Public TVAC</th><th className="droite">Marge</th>
                 <th title="Proposé à la vente aux restaurants : dans la liste de prix du distributeur">Restaurants</th><th title="Proposé à la vente aux particuliers">Particuliers</th><th title="Proposé en frigo connecté : il peut être choisi dans Tags et bouteilles">Frigo</th><th aria-label="Déplacer"></th></tr></thead>
-              <TableCarteGlissable key={String(fixe)} colonnes={COLONNES} apres="classement enregistré" fixe={fixe}
+              <TableCarteGlissable key={String(fixe)} aide={false} colonnes={COLONNES} apres="classement enregistré" fixe={fixe}
                 enregistrer={fixe ? undefined : enregistrerOrdreLvqnep}
                 rubriques={categories.flatMap((c, ci) => c.rubriques.filter((r, ri) => ri === 0 || r.vins.length).map((r, ri) => ({
                   cle: `${ci}:${ri}:${c.nom}:${r.nom}`, nom: ri === 0 ? c.nom : r.nom, categorie: ri === 0,
@@ -120,7 +120,6 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                 })))} />
             </table>
           </div>
-          <p className="petit discret" style={{ margin: 0 }}>Chaque changement est enregistré automatiquement, en quittant le champ.</p>
         </FormulaireAdmin>
         </>
       )}
