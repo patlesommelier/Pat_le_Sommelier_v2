@@ -23,7 +23,8 @@ export const lvqnep = async () =>
 
 /** Vins de LVQNEP : ceux proposés aux restaurants et ceux retirés de cette vente mais gardés en stock. Le prix restaurant est le prix du tarif (avant la remise propre à un restaurant). */
 export const vinsLvqnep = (distributeur: string, archives = false) => requete<VinLvqnep>(
-  `select v.id, v.libelle, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime, v.contenance,
+  `-- Nom du vin : celui de la base de Pat quand la ligne y est reliée (un renommage dans la base s'y voit), sinon celui de la ligne.
+  select v.id, coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime, v.contenance,
           -- Couleur de la ligne, sinon celle de son vin de la base (une ligne lue d'un tarif ou venue de WineMS n'en a pas toujours).
           coalesce(v.couleur, c.couleur::text) as couleur, v.cave_categorie, v.cave_rubrique, v.archive_le::text, v.producteur_id, v.cuvee_id,
           coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.stock, v.prix_achat::float8 as prix_achat,
@@ -31,4 +32,4 @@ export const vinsLvqnep = (distributeur: string, archives = false) => requete<Vi
           (select count(*)::int from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.absente_depuis is null) as en_frigo
      from distributeur_vin v left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id
     where v.distributeur_id = $1 and (v.actif or v.hors_vente_restaurant) and (v.archive_le is not null) = $2
-    order by v.cave_ordre nulls last, v.couleur nulls last, coalesce(p.nom, v.producteur_texte) nulls last, v.libelle, v.millesime`, [distributeur, archives]);
+    order by v.cave_ordre nulls last, v.couleur nulls last, coalesce(p.nom, v.producteur_texte) nulls last, 2, v.millesime`, [distributeur, archives]);

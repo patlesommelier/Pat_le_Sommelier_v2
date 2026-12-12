@@ -36,12 +36,12 @@ export async function ecrireTextesBoutique({ maintenant = false } = {}): Promise
     if (!process.env.ANTHROPIC_API_KEY) return { repris: repris.length, ecrits: 0, essayes: 0, restants: -1, manque: 'la clé ANTHROPIC_API_KEY n’est pas lue par le serveur' };
     // 2. Les autres : Pat les écrit, quatre au plus par passage ; un vin resté sans texte n'est repris qu'après six heures.
     const sans = await requete<VinPresentation>(
-      `select v.id, v.libelle as nom, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime,
+      `select v.id, coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as nom, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime,
               coalesce(v.couleur, c.couleur::text, 'rouge') as couleur, coalesce(t.sous_region, t.region) as region, c.cepages, t.nom as descriptif,
               nullif(concat_ws(' ', c.description, p.avis_pat), '') as commentaires
          from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
          left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id left join terroir t on t.id = c.appellation_id
-        where ${A_FAIRE} order by v.cave_ordre nulls last, v.libelle`);
+        where ${A_FAIRE} order by v.cave_ordre nulls last, 2`);
     const cle = (v: VinPresentation) => `${v.id}|${v.millesime ?? ''}`;
     const choisis = aEcrire(sans.map(cle), Date.now(), (id) => (maintenant ? undefined : essais.get(id)));
     if (!choisis.length) return { repris: repris.length, ecrits: 0, essayes: 0, restants: sans.length };
