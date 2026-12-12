@@ -13,7 +13,7 @@ import { restaurantsSuper } from '@/lib/super/donnees';
 import { adresseApp } from '@/lib/admin/qr';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { FormulaireVerrou } from '@/components/admin/FormulaireVerrou';
-import { enregistrerPrixFrigoRestaurant } from '../../frigos-actions';
+import { enregistrerPrixFrigoRestaurant, enregistrerRemiseLvqnep } from '../../frigos-actions';
 import { Entete, Etat, Message } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { getFournisseurs } from '@/lib/admin/stocks';
@@ -57,6 +57,11 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
             or exists (select 1 from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.restaurant_id = $1))
       order by 9 desc, v.libelle, v.millesime`, [id]) : [];
   const virgule = (n: number | null) => (n == null ? '' : n.toFixed(2).replace('.', ','));
+  // Remise de ce restaurant chez LVQNEP (avant : dans la fiche du distributeur). Elle existe dès que le restaurant a LVQNEP
+  // parmi ses distributeurs ; elle s'applique à ses commandes, pas aux vins du frigo, qui ont leurs prix convenus.
+  const [remiseLvqnep] = await requete<{ fournisseur_id: string; remise: number | null }>(
+    `select f.id as fournisseur_id, f.remise::float8 as remise from fournisseur f join distributeur d on d.id = f.distributeur_id
+      where f.restaurant_id = $1 and lower(d.nom) like '%lvqnep%' order by f.id limit 1`, [id]);
   const [r] = await requete<{ id: string; nom: string; ville: string | null; statut: string; distributeur_qv_unique: string | null }>(
     'select id, nom, ville, statut, distributeur_qv_unique from restaurant where id = $1', [id]);
   if (!r) notFound();
@@ -138,6 +143,15 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
               <span className="discret"> · relu le {new Date(f.synchro_le).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></li>)}
           </ul>
         ) : <p className="petit discret" style={{ margin: 0 }}>{winems.client ? 'Aucun frigo lu pour ce client pour l’instant.' : 'Pas de frigo connecté pour ce restaurant.'}</p>}
+        <h3 style={{ margin: '6px 0 0', fontSize: 17 }}>Remise chez LVQNEP</h3>
+        {remiseLvqnep ? (
+          <FormulaireAdmin action={enregistrerRemiseLvqnep.bind(null, id)} className="ligne-actions" style={{ alignItems: 'flex-end' }}>
+            <div className="champ" style={{ margin: 0 }}><label htmlFor="remise_lvqnep">Remise sur le prix restaurant (%)</label>
+              <input id="remise_lvqnep" name="remise" inputMode="decimal" defaultValue={remiseLvqnep.remise != null ? String(remiseLvqnep.remise).replace('.', ',') : ''} placeholder="0" style={{ width: 120 }} /></div>
+            <button className="btn sec petit">Enregistrer la remise</button>
+            <span className="petit discret" style={{ flexBasis: '100%' }}>Elle s’applique aux vins que ce restaurant commande chez LVQNEP : prix restaurant de la cave, moins cette remise. Vide : pas de remise. Les vins du frigo ont leurs prix convenus, plus bas.</span>
+          </FormulaireAdmin>
+        ) : <p className="petit discret" style={{ margin: 0 }}>Ce restaurant n’a pas LVQNEP parmi ses distributeurs : la remise se règle ici dès qu’il l’a activé.</p>}
         {winems.frigos.length > 0 && (
           <FormulaireAdmin action={enregistrerPrixFrigoRestaurant.bind(null, id)} className="pile" style={{ gap: 10 }}>
             <h3 style={{ margin: '6px 0 0', fontSize: 17 }}>Prix des vins du frigo</h3>

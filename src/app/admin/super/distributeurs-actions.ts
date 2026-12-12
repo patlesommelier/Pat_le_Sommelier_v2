@@ -27,7 +27,8 @@ const nombre = (f: FormData, k: string): number | null | undefined => {
   return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined;
 };
 const page = (id: string) => `/admin/super/distributeurs/${id}`;
-const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); };
+// (les deux dernières pages montrent des blocs de la fiche de LVQNEP)
+const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); revalidatePath('/admin/super/lvqnep/producteurs'); revalidatePath('/admin/super/lvqnep/societe'); revalidatePath('/admin/super/winems'); };
 const TARIF_MAX = 20 * 1024 * 1024;
 
 export async function creerDistributeur(f: FormData) {
@@ -59,6 +60,29 @@ export async function enregistrerDistributeur(id: string, f: FormData): Promise<
   await exigerAdmin();
   const nom = txt(f, 'nom')?.slice(0, 120);
   if (!nom) return { erreur: 'Le nom ne peut pas être vide.' };
+  // LVQNEP (« Données société ») : coordonnées et logo seulement. Son tarif vient de sa cave et ses remises se règlent par
+  // restaurant : remises, calcul des prix QV, source et modèle de lecture ne sont ni demandés ni modifiés.
+  const [actuel] = await requete<{ nom: string }>('select nom from distributeur where id = $1', [id]);
+  if (/lvqnep/i.test(actuel?.nom ?? '')) {
+    if (!/lvqnep/i.test(nom)) return { erreur: 'Le nom doit garder « LVQNEP » : c’est à lui que Quid Vinum reconnaît votre distributeur.' };
+    const mail = txt(f, 'email');
+    if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return { erreur: 'L’adresse e-mail ne semble pas valide.' };
+    const image = f.get('logo');
+    let logoLv: string | null | undefined;
+    if (image instanceof File && image.size) {
+      try { logoLv = await deposerImage(await logoAccepte(image), 'distributeurs'); } catch (e) { return { erreur: `Logo non enregistré : ${(e as Error).message}` }; }
+    } else if (f.get('retirer_logo') === 'on') logoLv = null;
+    try {
+      await requete(`update distributeur set nom = $2, adresse = $3, tva = $4, contact = $5, telephone = $6, email = $7, site = $8, notes = $9, actif = $10,
+                     logo_url = case when $11 then $12 else logo_url end, presentation = $13 where id = $1`,
+        [id, nom, txt(f, 'adresse'), txt(f, 'tva'), txt(f, 'contact'), txt(f, 'telephone'), mail, txt(f, 'site'), txt(f, 'notes'), f.get('actif') === 'on',
+          logoLv !== undefined, logoLv ?? null, txt(f, 'presentation')?.slice(0, 400) ?? null]);
+    } catch {
+      return { erreur: `Un autre distributeur s’appelle déjà « ${nom} ».` };
+    }
+    rafraichir(id);
+    return { ok: 'Données société enregistrées.' };
+  }
   const remise = nombre(f, 'remise_qv');
   if (remise === undefined || (remise != null && remise > 100)) return { erreur: 'La remise QV doit être un pourcentage, par exemple 20.' };
   if (txt(f, 'calcul_qv') === 'remise' && remise == null) return { erreur: 'Indiquez la remise QV (%) pour calculer les prix QV, par exemple 10.' };
@@ -221,7 +245,7 @@ export async function enregistrerVins(id: string, f: FormData): Promise<Retour> 
   const ids = [...f.keys()].filter((k) => k.startsWith('prix_')).map((k) => k.slice(5));
   if (!ids.length) return { ok: 'Rien à enregistrer.' };
   const [d] = await requete<{ calcul_qv: string; remise_qv: number | null; nom: string }>('select calcul_qv, remise_qv::float8 as remise_qv, nom from distributeur where id = $1', [id]);
-  // LVQNEP : son prix d'achat se saisit dans « Stock et prix » (un seul prix) ; ici il n'est pas modifié.
+  // LVQNEP : ses prix et ce qui est proposé aux restaurants se règlent dans sa cave ; ici, rien de cela n'est modifié.
   const prixAilleurs = /lvqnep/i.test(d?.nom ?? '');
   const publies = ids.map((v) => (f.has(`publie_${v}`) ? nombre(f, `publie_${v}`) : null));
   // Remise en % : le prix QV suit le prix public ; sinon il est saisi.
@@ -229,7 +253,10 @@ export async function enregistrerVins(id: string, f: FormData): Promise<Retour> 
   const lisibles = (i: number) => prix[i] !== undefined && publies[i] !== undefined;
   const illisibles = ids.filter((_, i) => !lisibles(i)).length;
   await requete(
-    `update distributeur_vin v set prix_qv = case when $6 then v.prix_qv else x.prix end, prix_catalogue = x.publie, actif = x.actif, hors_vente_restaurant = not x.actif, maj_le = now()
+    `update distributeur_vin v set prix_qv = case when $6 then v.prix_qv else x.prix end,
+            prix_catalogue = case when $6 then v.prix_catalogue else x.publie end,
+            actif = case when $6 then v.actif else x.actif end,
+            hors_vente_restaurant = case when $6 then v.hors_vente_restaurant else not x.actif end, maj_le = now()
        from unnest($2::text[], $3::numeric[], $4::bool[], $5::numeric[]) as x(id, prix, actif, publie)
       where v.distributeur_id = $1 and v.id = x.id`,
     [id, ids.filter((_, i) => lisibles(i)), prix.filter((_, i) => lisibles(i)),

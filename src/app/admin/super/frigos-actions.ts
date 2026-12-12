@@ -106,3 +106,19 @@ export async function enregistrerPrixFrigoRestaurant(resto: string, f: FormData)
   revalidatePath(`/admin/${resto}/frigos`);
   return illisibles ? { erreur: `Enregistré, sauf ${illisibles} vin${illisibles > 1 ? 's' : ''} au prix illisible (écrivez par exemple 12,50).` } : { ok: 'Prix des vins du frigo enregistrés.' };
 }
+
+/** Remise d'un restaurant chez LVQNEP (fiche du restaurant) : un pourcentage sur le prix restaurant de la cave ; vide : pas de remise. */
+export async function enregistrerRemiseLvqnep(resto: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const v = f.get('remise');
+  const texte = typeof v === 'string' ? v.replace(/\s|%/g, '').replace(',', '.') : '';
+  const remise = texte === '' ? null : Number(texte);
+  if (remise != null && !(Number.isFinite(remise) && remise >= 0 && remise < 100)) return { erreur: 'La remise doit être un pourcentage, par exemple 8 (ou vide : pas de remise).' };
+  const r = await requete(
+    `update fournisseur f set remise = $2 from distributeur d
+      where d.id = f.distributeur_id and lower(d.nom) like '%lvqnep%' and f.restaurant_id = $1 returning f.id`, [resto, remise == null ? null : Math.round(remise * 100) / 100]);
+  if (!r.length) return { erreur: 'Ce restaurant n’a pas LVQNEP parmi ses distributeurs.' };
+  revalidatePath(`/admin/super/restaurants/${resto}`);
+  revalidatePath(`/admin/${resto}/stocks`);
+  return { ok: remise == null ? 'Remise retirée.' : `Remise de ${String(remise).replace('.', ',')} % enregistrée.` };
+}

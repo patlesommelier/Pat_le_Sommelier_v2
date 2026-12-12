@@ -22,12 +22,15 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   ] },
   { titre: 'LVQNEP', liens: [
     { href: '/admin/super/lvqnep', libelle: 'Cave', icone: 'stock' },
+    { href: '/admin/super/lvqnep/producteurs', libelle: 'Producteurs', icone: 'users' },
     { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
     { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
+    { href: '/admin/super/lvqnep/societe', libelle: 'Données société', icone: 'sliders' },
   ] },
   { titre: 'Tech', liens: [
     { href: '/admin/super/utilisateurs', libelle: 'Utilisateurs de l’App', icone: 'users' },
     { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
+    { href: '/admin/super/winems', libelle: 'Frigo connecté (WineMS)', icone: 'stock' },
     { href: '/admin/super/comparaison', libelle: 'Comparer les modèles', icone: 'sliders' },
     { href: '/admin/super/consommation', libelle: 'Consommation Claude', icone: 'sliders' },
   ] },
@@ -36,11 +39,15 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
 /** Menu de l'espace super-admin (barre foncée). */
 export function NavSuper({ aValider, appellationsAValider = 0 }: { aValider: number; appellationsAValider?: number }) {
   const chemin = usePathname();
-  const ici = (href: string) => (href === '/admin/super' ? chemin === href || chemin.startsWith('/admin/super/restaurants') : chemin.startsWith(href));
+  // Page ouverte : l'entrée dont l'adresse est le plus long début du chemin (« Producteurs » de LVQNEP, pas aussi « Cave »).
+  const tous = [SEUL, ...GROUPES.flatMap((g) => g.liens)];
+  const debut = (href: string) => (href === '/admin/super' ? chemin === href || chemin.startsWith('/admin/super/restaurants') : chemin === href || chemin.startsWith(`${href}/`));
+  const ouverte = tous.filter((l) => debut(l.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const ici = (href: string) => href === ouverte;
   // Groupes repliés en arrivant, sauf celui de la page ouverte ; ceux qu'on ouvre ou ferme restent ainsi pendant la visite.
   const [choix, setChoix] = useState<Record<string, boolean>>({});
   const ouvert = (g: { titre: string; liens: Lien[] }) => choix[g.titre] ?? g.liens.some((l) => ici(l.href));
-  const nombre = (href: string) => (href.endsWith('producteurs') ? aValider : href.endsWith('appellations') ? appellationsAValider : 0);
+  const nombre = (href: string) => (href === '/admin/super/producteurs' ? aValider : href === '/admin/super/appellations' ? appellationsAValider : 0);
   const fleche = <svg className="fleche-section" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
   const lien = (l: Lien, seul = false) => (
     <Link key={l.href} href={l.href} className={`bo-lien${seul ? ' bo-lien-seul' : ''}`} aria-current={ici(l.href) ? 'page' : undefined}>
