@@ -5,13 +5,13 @@ import { adresseSite, compteDuLien, ouvrirSession } from '@/lib/comptes/comptes'
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const brute = url.searchParams.get('suite') ?? '/admin/mot-de-passe';
-  const suite = /^\/(admin|pat)(\/|$)/.test(brute) ? brute : '/admin/mot-de-passe';
+  const suite = /^\/(admin|pat|boutique)(\/|$)/.test(brute) ? brute : '/admin/mot-de-passe';
   const site = await adresseSite(suite);
   const compte = await compteDuLien(url.searchParams.get('jeton') ?? '');
   if (!compte) {
-    const app = suite.startsWith('/pat');
     const erreur = 'Ce lien a expiré ou a déjà servi : demandez-en un nouveau (« Mot de passe oublié »).';
-    return NextResponse.redirect(new URL(`${app ? '/pat/connexion' : '/admin/connexion'}?${new URLSearchParams({ erreur })}`, site));
+    const connexion = suite.startsWith('/pat') ? '/pat/connexion' : suite.startsWith('/boutique') ? '/boutique' : '/admin/connexion';
+    return NextResponse.redirect(new URL(`${connexion}?${new URLSearchParams({ erreur })}`, site));
   }
   await ouvrirSession(compte);
   return NextResponse.redirect(new URL(suite, site));

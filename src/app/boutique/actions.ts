@@ -87,7 +87,7 @@ export async function changerMotDePasseBoutique(f: FormData) {
   if (mdp.length < MDP_MINIMUM) redirect(vers('/boutique/mot-de-passe', { erreur: `${MDP_MINIMUM} caractères minimum.` }));
   if (mdp !== f.get('mdp2')) redirect(vers('/boutique/mot-de-passe', { erreur: 'Les deux mots de passe sont différents.' }));
   await definirMotDePasse(compte!.id, mdp);
-  redirect(vers('/boutique', { info: 'Votre mot de passe est changé.' }));
+  redirect(vers('/boutique', { info: 'Votre mot de passe est enregistré. Bienvenue dans la cave en ligne de LVQNEP.' }));
 }
 
 /** Panier : le nombre de bouteilles d'un vin du catalogue (0 : retiré), sans dépasser le stock. Renvoie le nombre retenu. */
@@ -111,7 +111,7 @@ export async function validerPanierBoutique() {
   if (!compte || client?.statut !== 'valide') redirect('/boutique');
   const [catalogue, panier] = await Promise.all([catalogueBoutique(), panierBoutique(compte!.id)]);
   const { lignes, refus, total } = lignesDemande(catalogue, panier);
-  if (refus.length) redirect(vers('/boutique', { erreur: `Il n’y a plus assez de bouteilles pour : ${refus.join(' ; ')}. Réduisez la quantité.` }));
+  if (refus.length) redirect(vers('/boutique', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
   if (!lignes.length) redirect(vers('/boutique', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
   await requete(`delete from commande_boutique where compte_id = $1 and statut = 'brouillon'`, [compte!.id]);
   const [k] = await requete<{ id: string }>(`insert into commande_boutique (compte_id, statut, total) values ($1, 'brouillon', $2) returning id`, [compte!.id, total]);
