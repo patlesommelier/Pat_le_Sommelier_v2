@@ -21,7 +21,7 @@ let compteur = 0;
  * `colonnes` : nombre de colonnes du tableau (8 sur la carte) ; `apres` : fin des messages d'enregistrement (« l’app est à jour » sur la carte).
  * Une ligne qui contient des champs (page Les vins) ne se prend pas à la souris depuis un champ, un bouton ou un lien : on peut y écrire normalement.
  */
-export function TableCarteGlissable({ rubriques: initiales, enregistrer, fixe = false, colonnes = 8, apres = 'l’app est à jour' }: { rubriques: RubriqueGlissable[]; enregistrer?: (plan: Plan) => Promise<{ ok: boolean }>; fixe?: boolean; colonnes?: number; apres?: string }) {
+export function TableCarteGlissable({ rubriques: initiales, enregistrer, fixe = false, colonnes = 8, apres = 'l’app est à jour', aide = true }: { rubriques: RubriqueGlissable[]; enregistrer?: (plan: Plan) => Promise<{ ok: boolean }>; fixe?: boolean; colonnes?: number; apres?: string; aide?: boolean }) {
   const router = useRouter();
   const [rubriques, setRubriques] = useState(initiales);
   const [glisse, setGlisse] = useState<{ type: 'vin' | 'rubrique'; cle: string } | null>(null);
@@ -202,7 +202,7 @@ export function TableCarteGlissable({ rubriques: initiales, enregistrer, fixe = 
           {avecCategories
             ? <button type="button" className="btn sec petit" onClick={ajouterCategorie}>+ Nouvelle catégorie</button>
             : <button type="button" className="btn sec petit" onClick={ajouter}>+ Ajouter un titre (ex. Bourgogne)</button>}
-          <span className="petit discret" style={{ marginLeft: 10 }}>{avecCategories ? 'Elle s’ajoute tout en bas : nommez-la, puis glissez-y des vins (ou flèche ↓ sur le dernier vin du dessus).' : 'Elle s’ajoute en bas : nommez-la, puis glissez-y des vins (ou flèche ↓ sur le dernier vin du dessus).'}</span>
+          {aide && <span className="petit discret" style={{ marginLeft: 10 }}>{avecCategories ? 'Elle s’ajoute tout en bas : nommez-la, puis glissez-y des vins (ou flèche ↓ sur le dernier vin du dessus).' : 'Elle s’ajoute en bas : nommez-la, puis glissez-y des vins (ou flèche ↓ sur le dernier vin du dessus).'}</span>}
         </td></tr></tbody>
       )}
       {message && <tbody><tr><td colSpan={colonnes} style={{ padding: 0, border: 0 }}><span role="status" className="toast-admin">{message}</span></td></tr></tbody>}

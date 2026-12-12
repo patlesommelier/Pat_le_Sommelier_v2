@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
+import { COULEURS_LVQNEP } from '@/lib/lvqnep/calculs';
 import { randomUUID } from 'node:crypto';
 import { ajouterCuveesManquantes, ajouterProducteurBase, completerDepuisLesCartes, relierProducteur } from '@/lib/distributeurs/rattachement';
 import { cleVin, contenanceTarif } from '@/lib/distributeurs/tarif';
@@ -146,7 +147,14 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
   const r = await requete(
     `insert into distributeur_vin (id, distributeur_id, cle, producteur_texte, libelle, millesime, contenance, couleur, ordre, prix_achat, prix_qv, prix_catalogue, prix_public, stock,
                                    actif, hors_vente_restaurant, vente_particuliers, frigo)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, not $14, $15, $16) on conflict (distributeur_id, cle) do nothing returning id`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, not $14, $15, $16)
+     -- Même vin déjà présent mais invisible dans la cave (ancienne ligne de tarif retirée, ou vin archivé) : on le reprend avec ces valeurs.
+     on conflict (distributeur_id, cle) do update set producteur_texte = excluded.producteur_texte, libelle = excluded.libelle, couleur = excluded.couleur,
+          prix_achat = excluded.prix_achat, prix_qv = excluded.prix_qv, prix_catalogue = excluded.prix_catalogue, prix_public = excluded.prix_public,
+          stock = excluded.stock, actif = excluded.actif, hors_vente_restaurant = excluded.hors_vente_restaurant,
+          vente_particuliers = excluded.vente_particuliers, frigo = excluded.frigo, archive_le = null, maj_le = now()
+        where (not distributeur_vin.actif and not distributeur_vin.hors_vente_restaurant) or distributeur_vin.archive_le is not null
+     returning id`,
     [randomUUID(), d.id, cleVin(v), v.producteur, v.libelle, v.millesime, v.contenance, couleur, ordre, achat, resto, pub, entier(f, 'stock') ?? 0,
       f.get('vente_restaurant') === 'on', f.get('vente_particuliers') === 'on', f.get('frigo') === 'on']);
   if (!r.length) return { erreur: 'Ce vin est déjà dans la liste (même producteur, nom, millésime et contenance).' };
@@ -160,7 +168,9 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
   revalidatePath('/admin/super/lvqnep');
   revalidatePath(`/admin/super/distributeurs/${d.id}`);
   revalidatePath('/admin/super/vins');
-  return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}.` };
+  const [ou] = await requete<{ cat: string | null; couleur: string | null }>('select cave_categorie as cat, couleur from distributeur_vin where id = $1', [r[0].id]);
+  const categorie = ou?.cat ?? COULEURS_LVQNEP.find(([k]) => k === ou?.couleur)?.[1] ?? 'Autres';
+  return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}, en bas de « ${categorie} ».` };
 }
 
 /** Vin archivé remis dans la liste. Il revient sans être proposé : cochez ensuite ses cases (restaurants, particuliers, frigo). */

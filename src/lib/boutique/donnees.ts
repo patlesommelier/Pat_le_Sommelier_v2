@@ -23,13 +23,13 @@ export async function clientConnecte(): Promise<{ compte: { id: string; email: s
 export const catalogueBoutique = () => requete<VinBoutique & { couleur: string | null; contenance: string | null; etiquette_url: string | null; categorie: string | null; appellation: string | null;
   /** Texte du vin (repris d'un texte existant, écrit par Pat, ou corrigé à la main) ; `texte_auto` : pas encore corrigé à la main. */
   texte: string | null; texte_auto: boolean; cuvee_id: string | null }>(
-  `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, coalesce(p.nom, v.producteur_texte) as producteur, v.prix_public::float8 as prix, greatest(v.stock, 0) as stock,
+  `select v.id, coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, nullif(v.millesime, 'NM') as millesime, coalesce(p.nom, v.producteur_texte) as producteur, v.prix_public::float8 as prix, greatest(v.stock, 0) as stock,
           coalesce(v.couleur, c.couleur::text) as couleur, v.contenance, coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.cave_categorie as categorie,
           t.nom as appellation, v.presentation_boutique as texte, v.presentation_boutique_auto as texte_auto, v.cuvee_id
      from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
      left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id left join terroir t on t.id = c.appellation_id
     where v.vente_particuliers and v.prix_public is not null and v.archive_le is null
-    order by v.cave_ordre nulls last, v.couleur nulls last, coalesce(p.nom, v.producteur_texte) nulls last, v.libelle, v.millesime`);
+    order by v.cave_ordre nulls last, v.couleur nulls last, coalesce(p.nom, v.producteur_texte) nulls last, 2, v.millesime`);
 
 export interface Demande { id: string; numero: number; compte_id: string | null; statut: 'brouillon' | 'nouvelle' | 'confirmee' | 'livree' | 'annulee'; adresse: string | null; message: string | null; total: number; cree_le: string;
   client: string; email: string; telephone: string | null; lignes: { libelle: string; quantite: number; prix: number }[] }
