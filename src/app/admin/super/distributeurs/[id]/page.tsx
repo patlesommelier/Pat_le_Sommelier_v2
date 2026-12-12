@@ -71,7 +71,53 @@ export default async function FicheDistributeur({ params, searchParams }: { para
 
   // Deux blocs de la fiche ont leur propre page pour LVQNEP : « Producteurs » (menu LVQNEP) et « Frigo connecté (WineMS) »
   // (menu Tech). Ces pages affichent cette fiche avec `vue` : le bloc seul. Les autres distributeurs gardent les producteurs ici.
-  const vue = frigo && (sp.vue === 'producteurs' || sp.vue === 'winems') ? sp.vue : null;
+  const vue = frigo && (sp.vue === 'producteurs' || sp.vue === 'winems' || sp.vue === 'societe') ? sp.vue : null;
+  const blocSociete = (
+          <details className="carte-bo bloc-fiche bloc-distrib" open={vue === 'societe'}>
+            <summary style={{ cursor: 'pointer', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {d.logo_url && <img src={d.logo_url} alt="" className="logo-distributeur" />}
+              <b style={{ fontSize: 17 }}>{frigo ? 'Données société' : 'Coordonnées, logo et remises'}</b> <span className="discret" style={frigo ? { display: 'none' } : undefined}>{`· remise des restaurants ${String(d.remise_restaurant).replace('.', ',')} % `}{d.remise_qv != null ? `· remise QV ${String(d.remise_qv).replace('.', ',')} %${calculQv ? ' (prix QV calculés)' : ''}` : ''}{d.actif ? '' : ' · masqué aux restaurants'}</span></summary>
+            <div className="grille-coordonnees">
+            <FormulaireAdmin action={enregistrerDistributeur.bind(null, id)} className="pile" style={{ marginTop: 14 }}>
+            <div className="champ"><label htmlFor="nom">Nom</label><input id="nom" name="nom" defaultValue={d.nom} required /></div>
+            {!frigo && <>
+            <div className="champ"><label htmlFor="remise_qv">Remise QV (%)</label><input id="remise_qv" name="remise_qv" inputMode="decimal" defaultValue={d.remise_qv != null ? String(d.remise_qv).replace('.', ',') : ''} /><span className="aide">remise du distributeur à Quid Vinum sur ses prix publics</span></div>
+            <div className="champ"><label htmlFor="remise_restaurant">Remise des restaurants (%)</label><input id="remise_restaurant" name="remise_restaurant" inputMode="decimal" defaultValue={String(d.remise_restaurant).replace('.', ',')} /><span className="aide">remise habituelle d’un restaurant qui commande en direct (ex. 8) ; modifiable par restaurant</span></div>
+            <div className="champ"><label htmlFor="calcul_qv">Prix QV</label>
+              <select id="calcul_qv" name="calcul_qv" defaultValue={d.calcul_qv}>
+                <option value="liste">Lus dans la liste du distributeur (prix barré = prix public)</option>
+                <option value="remise">Calculés : prix public moins la remise QV</option>
+              </select><span className="aide">en « calculés », les prix QV sont recalculés dès l’enregistrement</span></div>
+            </>}
+            <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" name="actif" defaultChecked={d.actif} /> Proposé aux restaurants</label>
+            <div className="champ"><label htmlFor="logo">Logo</label><input id="logo" name="logo" type="file" accept="image/*" />
+              {d.logo_url ? <label className="aide" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="retirer_logo" /> Retirer le logo actuel</label> : <span className="aide">PNG, JPG, WebP ou SVG de préférence (une autre image est convertie)</span>}</div>
+            {!frigo && <>
+            <div className="champ"><label htmlFor="source">Source du tarif</label>
+              <select id="source" name="source" defaultValue={d.source}><option value="fichier">Fichier déposé (PDF, Word, Excel ou CSV)</option><option value="api">API du distributeur</option></select></div>
+            <div className="champ"><label htmlFor="modele_lecture">Lecture par Claude</label>
+              <select id="modele_lecture" name="modele_lecture" defaultValue={d.modele_lecture}>
+                <option value="sonnet">Sonnet (conseillé)</option><option value="haiku">Haiku (le moins cher)</option><option value="opus">Opus (le plus précis, le plus cher)</option>
+              </select><span className="aide">pour les PDF, et les tableaux dont les colonnes ne sont pas reconnues</span></div>
+            </>}
+            <div className="champ"><label htmlFor="contact">Contact</label><input id="contact" name="contact" defaultValue={d.contact ?? ''} /></div>
+            <div className="champ"><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" defaultValue={d.email ?? ''} /></div>
+            <div className="champ"><label htmlFor="telephone">Téléphone</label><input id="telephone" name="telephone" defaultValue={d.telephone ?? ''} /></div>
+            <div className="champ"><label htmlFor="site">Site</label><input id="site" name="site" defaultValue={d.site ?? ''} /></div>
+            <div className="champ"><label htmlFor="presentation">Présentation pour les restaurants</label>
+              <textarea id="presentation" name="presentation" rows={3} maxLength={400} defaultValue={d.presentation ?? ''} placeholder="Ex. Importateur de vins d’Italie depuis 1985 : vignerons familiaux, bio pour la plupart." />
+              <span className="aide">Deux phrases au plus, montrées aux restaurants à côté du nom, avec le lien vers le site.</span></div>
+            <div className="champ"><label htmlFor="adresse">Adresse</label><textarea id="adresse" name="adresse" rows={2} defaultValue={d.adresse ?? ''} /></div>
+            <div className="champ"><label htmlFor="tva">TVA</label><input id="tva" name="tva" defaultValue={d.tva ?? ''} /></div>
+            <div className="champ"><label htmlFor="notes">Notes (internes)</label><textarea id="notes" name="notes" rows={3} defaultValue={d.notes ?? ''} /></div>
+            <div className="ligne-actions"><button className="btn">Enregistrer</button>
+{!frigo && <BoutonSupprimer action={supprimerDistributeur.bind(null, id)} libelle="Supprimer ce distributeur" enCoursLibelle="Suppression…" className="btn fantome petit"
+            question={`Supprimer « ${d.nom} », ses tarifs et ses vins ? Les restaurants qui l’avaient choisi le gardent comme simple fournisseur.`} />}</div>
+          </FormulaireAdmin>
+            </div>
+          </details>
+  );
   const blocProducteurs = (
           <details className="carte-bo pile bloc-fiche bloc-distrib" id="base" open={Boolean(vue) || sp.prod !== undefined}>
             <summary><h2 style={{ margin: 0 }}>Producteurs et base Quid Vinum</h2><span className="petit discret">{duTarif.filter((p) => p.producteur_id).length} reliés · {aRelier.length} à relier</span></summary>
@@ -164,17 +210,19 @@ export default async function FicheDistributeur({ params, searchParams }: { para
   ) : null;
   if (vue) return (
     <>
-      <Entete titre={vue === 'producteurs' ? 'LVQNEP — producteurs' : 'Frigo connecté (WineMS)'}
-        texte={vue === 'producteurs' ? 'Les producteurs des vins de LVQNEP, reliés à la base de Pat.' : 'Les vins de LVQNEP reliés aux vins de WineMS, et les vins ajoutés depuis WineMS à valider.'} />
+      <Entete titre={vue === 'producteurs' ? 'LVQNEP — producteurs' : vue === 'societe' ? 'LVQNEP — données société' : 'Frigo connecté (WineMS)'}
+        texte={vue === 'producteurs' ? 'Les producteurs des vins de LVQNEP, reliés à la base de Pat.'
+          : vue === 'societe' ? 'Coordonnées et logo de LVQNEP. Ses prix viennent de sa cave ; la remise de chaque restaurant se règle dans la fiche du restaurant.'
+          : 'Les vins de LVQNEP reliés aux vins de WineMS, et les vins ajoutés depuis WineMS à valider.'} />
       <Message ok={sp.ok} erreur={sp.erreur} />
       <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
-      {vue === 'producteurs' ? blocProducteurs : blocWineMS}
+      {vue === 'producteurs' ? blocProducteurs : vue === 'societe' ? blocSociete : blocWineMS}
     </>
   );
 
   return (
     <>
-      <Entete titre={d.nom} texte={frigo ? 'Votre distributeur. Ses vins, leurs prix et leur stock se gèrent dans sa cave ; ici restent ses coordonnées, les remises des restaurants et le lien de chaque vin avec la base.' : 'Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.'}>
+      <Entete titre={d.nom} texte={frigo ? 'Votre distributeur. Ses vins, leurs prix et leur stock se gèrent dans sa cave ; ici reste le lien de chaque vin avec la base. La remise de chaque restaurant se règle dans la fiche du restaurant.' : 'Les vins du distributeur : prix publics et prix QV (après la remise de Quid Vinum). Chaque restaurant achète au prix public moins sa remise, comme en direct ; il ne voit ni le prix QV ni la commission.'}>
         <Link href="/admin/super/distributeurs" className="btn sec">← Distributeurs</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
@@ -190,53 +238,15 @@ export default async function FicheDistributeur({ params, searchParams }: { para
 
       <div className="rangee">
         <div className="large" style={{ gap: 16 }}>
-          <details className="carte-bo bloc-fiche bloc-distrib">
-            <summary style={{ cursor: 'pointer', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {d.logo_url && <img src={d.logo_url} alt="" className="logo-distributeur" />}
-              <b style={{ fontSize: 17 }}>Coordonnées, logo et remises</b> <span className="discret">{`· remise des restaurants ${String(d.remise_restaurant).replace('.', ',')} % `}{d.remise_qv != null ? `· remise QV ${String(d.remise_qv).replace('.', ',')} %${calculQv ? ' (prix QV calculés)' : ''}` : ''}{d.actif ? '' : ' · masqué aux restaurants'}</span></summary>
-            <div className="grille-coordonnees">
-            <FormulaireAdmin action={enregistrerDistributeur.bind(null, id)} className="pile" style={{ marginTop: 14 }}>
-            <div className="champ"><label htmlFor="nom">Nom</label><input id="nom" name="nom" defaultValue={d.nom} required /></div>
-            <div className="champ"><label htmlFor="remise_qv">Remise QV (%)</label><input id="remise_qv" name="remise_qv" inputMode="decimal" defaultValue={d.remise_qv != null ? String(d.remise_qv).replace('.', ',') : ''} /><span className="aide">remise du distributeur à Quid Vinum sur ses prix publics</span></div>
-            <div className="champ"><label htmlFor="remise_restaurant">Remise des restaurants (%)</label><input id="remise_restaurant" name="remise_restaurant" inputMode="decimal" defaultValue={String(d.remise_restaurant).replace('.', ',')} /><span className="aide">remise habituelle d’un restaurant qui commande en direct (ex. 8) ; modifiable par restaurant</span></div>
-            <div className="champ"><label htmlFor="calcul_qv">Prix QV</label>
-              <select id="calcul_qv" name="calcul_qv" defaultValue={d.calcul_qv}>
-                <option value="liste">Lus dans la liste du distributeur (prix barré = prix public)</option>
-                <option value="remise">Calculés : prix public moins la remise QV</option>
-              </select><span className="aide">en « calculés », les prix QV sont recalculés dès l’enregistrement</span></div>
-            <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" name="actif" defaultChecked={d.actif} /> Proposé aux restaurants</label>
-            <div className="champ"><label htmlFor="logo">Logo</label><input id="logo" name="logo" type="file" accept="image/*" />
-              {d.logo_url ? <label className="aide" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="retirer_logo" /> Retirer le logo actuel</label> : <span className="aide">PNG, JPG, WebP ou SVG de préférence (une autre image est convertie)</span>}</div>
-            <div className="champ"><label htmlFor="source">Source du tarif</label>
-              <select id="source" name="source" defaultValue={d.source}><option value="fichier">Fichier déposé (PDF, Word, Excel ou CSV)</option><option value="api">API du distributeur</option></select></div>
-            <div className="champ"><label htmlFor="modele_lecture">Lecture par Claude</label>
-              <select id="modele_lecture" name="modele_lecture" defaultValue={d.modele_lecture}>
-                <option value="sonnet">Sonnet (conseillé)</option><option value="haiku">Haiku (le moins cher)</option><option value="opus">Opus (le plus précis, le plus cher)</option>
-              </select><span className="aide">pour les PDF, et les tableaux dont les colonnes ne sont pas reconnues</span></div>
-            <div className="champ"><label htmlFor="contact">Contact</label><input id="contact" name="contact" defaultValue={d.contact ?? ''} /></div>
-            <div className="champ"><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" defaultValue={d.email ?? ''} /></div>
-            <div className="champ"><label htmlFor="telephone">Téléphone</label><input id="telephone" name="telephone" defaultValue={d.telephone ?? ''} /></div>
-            <div className="champ"><label htmlFor="site">Site</label><input id="site" name="site" defaultValue={d.site ?? ''} /></div>
-            <div className="champ"><label htmlFor="presentation">Présentation pour les restaurants</label>
-              <textarea id="presentation" name="presentation" rows={3} maxLength={400} defaultValue={d.presentation ?? ''} placeholder="Ex. Importateur de vins d’Italie depuis 1985 : vignerons familiaux, bio pour la plupart." />
-              <span className="aide">Deux phrases au plus, montrées aux restaurants à côté du nom, avec le lien vers le site.</span></div>
-            <div className="champ"><label htmlFor="adresse">Adresse</label><textarea id="adresse" name="adresse" rows={2} defaultValue={d.adresse ?? ''} /></div>
-            <div className="champ"><label htmlFor="tva">TVA</label><input id="tva" name="tva" defaultValue={d.tva ?? ''} /></div>
-            <div className="champ"><label htmlFor="notes">Notes (internes)</label><textarea id="notes" name="notes" rows={3} defaultValue={d.notes ?? ''} /></div>
-            <div className="ligne-actions"><button className="btn">Enregistrer</button>
-              <BoutonSupprimer action={supprimerDistributeur.bind(null, id)} libelle="Supprimer ce distributeur" enCoursLibelle="Suppression…" className="btn fantome petit"
-            question={`Supprimer « ${d.nom} », ses tarifs et ses vins ? Les restaurants qui l’avaient choisi le gardent comme simple fournisseur.`} /></div>
-          </FormulaireAdmin>
-            </div>
-          </details>
+          {!frigo && blocSociete}
           {/* LVQNEP : pas de tarif à lire (fichier, API). Ses vins, leurs prix et leur stock viennent de sa cave. */}
           {frigo && (
             <section className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 8 }}>
               <h2 style={{ margin: 0 }}>Tarif</h2>
-              <p className="sous" style={{ margin: 0 }}>Le tarif de LVQNEP vient de sa cave : les vins, leur prix d’achat, leur prix restaurant et ce qui est proposé aux restaurants s’y règlent. Il n’y a pas de fichier à déposer.</p>
+              <p className="sous" style={{ margin: 0 }}>Le tarif de LVQNEP vient de sa cave : les vins, leur prix d’achat, leur prix restaurant et ce qui est proposé aux restaurants s’y règlent. Il n’y a pas de fichier à déposer, ni de remise générale : la remise de chaque restaurant se règle dans sa fiche.</p>
               <span className="ligne-actions"><Link href="/admin/super/lvqnep" className="btn">Ouvrir la cave de LVQNEP</Link>
                 <Link href="/admin/super/lvqnep/producteurs" className="btn fantome">Producteurs</Link>
+                <Link href="/admin/super/lvqnep/societe" className="btn fantome">Données société</Link>
                 <Link href="/admin/super/winems" className="btn fantome">Frigo connecté (WineMS)</Link></span>
             </section>
           )}
@@ -293,7 +303,7 @@ export default async function FicheDistributeur({ params, searchParams }: { para
 
           {!frigo && blocProducteurs}
 
-          <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10 }}>
+          <details className="carte-bo pile bloc-fiche bloc-distrib" style={{ gap: 10, ...(frigo ? { display: 'none' } : {}) }}>
             <summary><h2 style={{ margin: 0 }}>Restaurants et remises</h2><span className="petit discret">{restos.length} restaurant{restos.length > 1 ? 's' : ''}</span></summary>
             <div>
               <p className="sous" style={{ margin: '4px 0 0' }}>Prix du restaurant (HTVA) = prix public moins sa remise, comme s’il commandait en direct. Vide : la remise du distributeur ({String(d.remise_restaurant).replace('.', ',')} %). Les restaurants ne voient ni le prix QV ni la commission de Quid Vinum.</p></div>

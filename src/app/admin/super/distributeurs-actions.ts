@@ -28,7 +28,7 @@ const nombre = (f: FormData, k: string): number | null | undefined => {
 };
 const page = (id: string) => `/admin/super/distributeurs/${id}`;
 // (les deux dernières pages montrent des blocs de la fiche de LVQNEP)
-const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); revalidatePath('/admin/super/lvqnep/producteurs'); revalidatePath('/admin/super/winems'); };
+const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); revalidatePath('/admin/super/lvqnep/producteurs'); revalidatePath('/admin/super/lvqnep/societe'); revalidatePath('/admin/super/winems'); };
 const TARIF_MAX = 20 * 1024 * 1024;
 
 export async function creerDistributeur(f: FormData) {
@@ -60,6 +60,29 @@ export async function enregistrerDistributeur(id: string, f: FormData): Promise<
   await exigerAdmin();
   const nom = txt(f, 'nom')?.slice(0, 120);
   if (!nom) return { erreur: 'Le nom ne peut pas être vide.' };
+  // LVQNEP (« Données société ») : coordonnées et logo seulement. Son tarif vient de sa cave et ses remises se règlent par
+  // restaurant : remises, calcul des prix QV, source et modèle de lecture ne sont ni demandés ni modifiés.
+  const [actuel] = await requete<{ nom: string }>('select nom from distributeur where id = $1', [id]);
+  if (/lvqnep/i.test(actuel?.nom ?? '')) {
+    if (!/lvqnep/i.test(nom)) return { erreur: 'Le nom doit garder « LVQNEP » : c’est à lui que Quid Vinum reconnaît votre distributeur.' };
+    const mail = txt(f, 'email');
+    if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return { erreur: 'L’adresse e-mail ne semble pas valide.' };
+    const image = f.get('logo');
+    let logoLv: string | null | undefined;
+    if (image instanceof File && image.size) {
+      try { logoLv = await deposerImage(await logoAccepte(image), 'distributeurs'); } catch (e) { return { erreur: `Logo non enregistré : ${(e as Error).message}` }; }
+    } else if (f.get('retirer_logo') === 'on') logoLv = null;
+    try {
+      await requete(`update distributeur set nom = $2, adresse = $3, tva = $4, contact = $5, telephone = $6, email = $7, site = $8, notes = $9, actif = $10,
+                     logo_url = case when $11 then $12 else logo_url end, presentation = $13 where id = $1`,
+        [id, nom, txt(f, 'adresse'), txt(f, 'tva'), txt(f, 'contact'), txt(f, 'telephone'), mail, txt(f, 'site'), txt(f, 'notes'), f.get('actif') === 'on',
+          logoLv !== undefined, logoLv ?? null, txt(f, 'presentation')?.slice(0, 400) ?? null]);
+    } catch {
+      return { erreur: `Un autre distributeur s’appelle déjà « ${nom} ».` };
+    }
+    rafraichir(id);
+    return { ok: 'Données société enregistrées.' };
+  }
   const remise = nombre(f, 'remise_qv');
   if (remise === undefined || (remise != null && remise > 100)) return { erreur: 'La remise QV doit être un pourcentage, par exemple 20.' };
   if (txt(f, 'calcul_qv') === 'remise' && remise == null) return { erreur: 'Indiquez la remise QV (%) pour calculer les prix QV, par exemple 10.' };
