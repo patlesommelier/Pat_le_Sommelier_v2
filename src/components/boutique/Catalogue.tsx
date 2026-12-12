@@ -38,9 +38,9 @@ export function Catalogue({ groupes, panier, regler, valider }: {
                     <div><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
                     <div className="petit discret">{[v.producteur, v.appellation, v.contenance].filter(Boolean).join(' · ')}</div>
                   </div>
-                  <div style={{ textAlign: 'right', minWidth: 90 }}><b style={{ fontSize: 17 }}>{euros(v.prix)}</b><div className="petit discret">la bouteille, TVAC</div></div>
+                  <div style={{ textAlign: 'right', minWidth: 120, whiteSpace: 'nowrap' }}><b style={{ fontSize: 17 }}>{euros(v.prix)}</b> <span className="petit discret">TVAC</span></div>
                   {v.stock > 0 ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 300, justifyContent: 'flex-end' }}>
                       {(q[v.id] ?? 0) > 0 ? (<>
                         <button type="button" className="btn fantome petit" aria-label={`Une bouteille de moins : ${v.libelle}`} onClick={() => changer(v, q[v.id] - 1)}>−</button>
                         <input inputMode="numeric" value={q[v.id]} onChange={(e) => changer(v, Number(e.target.value))} aria-label={`Bouteilles dans le panier : ${v.libelle}`}
@@ -49,7 +49,7 @@ export function Catalogue({ groupes, panier, regler, valider }: {
                       </>) : <button type="button" className="btn sec petit" aria-label={`Ajouter au panier : ${v.libelle}`} onClick={() => changer(v, 1)}>Ajouter au panier</button>}
                       <span className="petit discret" style={{ minWidth: 88 }}>{v.stock <= 6 ? `${v.stock} disponible${v.stock > 1 ? 's' : ''}` : 'disponible'}</span>
                     </div>
-                  ) : <span className="petit discret" style={{ minWidth: 200, textAlign: 'right' }}>Épuisé pour l’instant</span>}
+                  ) : <span className="petit discret" style={{ width: 300, textAlign: 'right' }}>Épuisé pour l’instant</span>}
                 </div>
                 {v.texte && <p style={{ margin: '10px 0 0', lineHeight: 1.5 }}>{v.texte}</p>}
               </div>
