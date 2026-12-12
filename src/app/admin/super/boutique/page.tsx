@@ -1,10 +1,11 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique } from '../boutique-actions';
+import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Etat } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
-import { euros } from '@/lib/bon-commande';
+import { euros, referenceCommande } from '@/lib/bon-commande';
 import { requete } from '@/lib/db';
 import { STATUTS_DEMANDE, catalogueBoutique, demandes, type ClientBoutique } from '@/lib/boutique/donnees';
 
@@ -20,9 +21,11 @@ export default async function BoutiqueSuper() {
     demandes(), catalogueBoutique()]);
   const attente = clients.filter((c) => c.statut === 'attente'), autres = clients.filter((c) => c.statut !== 'attente');
   const enVente = catalogue.filter((v) => v.stock > 0).length;
+  const sansTexte = catalogue.filter((v) => !v.texte).length;
+  if (sansTexte) lancerTextesBoutique();
   return (
     <>
-      <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils voient le catalogue et envoient des demandes de commande.">
+      <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils remplissent leur panier, approuvent leur bon de commande, et vous le validez.">
         <Link href="/boutique" className="btn sec" target="_blank">Voir la boutique</Link>
       </Entete>
       <p className="petit" style={{ margin: 0 }}>Catalogue : <b>{catalogue.length}</b> vin{catalogue.length > 1 ? 's' : ''} ({enVente} en stock). Un vin y figure s’il est coché « Particuliers » dans la <Link href="/admin/super/lvqnep">cave</Link> et qu’il a un prix public.</p>
@@ -41,13 +44,14 @@ export default async function BoutiqueSuper() {
       </section>
 
       <section className="pile" style={{ gap: 8 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>Demandes de commande</h2>
-        {!liste.length && <p className="discret" style={{ margin: 0 }}>Aucune demande pour l’instant.</p>}
+        <h2 style={{ margin: 0, fontSize: 18 }}>Commandes</h2>
+        {!liste.length && <p className="discret" style={{ margin: 0 }}>Aucune commande pour l’instant. Une commande arrive ici quand le client a approuvé son bon de commande.</p>}
         {liste.map((k) => (
           <div key={k.id} className="carte-bo pile" style={{ gap: 8 }}>
             <div className="ligne-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <span><b>N° {k.numero}</b> · {date(k.cree_le)} · <b>{k.client ?? k.email}</b> <span className="discret petit">{k.email}{k.telephone ? ` · ${k.telephone}` : ''}</span></span>
+              <span><b>{referenceCommande({ numero: k.numero, date: new Date(k.cree_le) })}</b> · {date(k.cree_le)} · <b>{k.client ?? k.email}</b> <span className="discret petit">{k.email}{k.telephone ? ` · ${k.telephone}` : ''}</span></span>
               <FormulaireAdmin action={changerStatutDemande.bind(null, k.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
+                <a href={`/boutique/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon (PDF)</a>
                 <b>{euros(k.total)}</b>
                 <select name="statut" defaultValue={k.statut} aria-label={`Statut de la demande ${k.numero}`}>
                   {Object.entries(STATUTS_DEMANDE).map(([s, libelle]) => <option key={s} value={s}>{libelle}</option>)}
@@ -58,7 +62,7 @@ export default async function BoutiqueSuper() {
             <ul className="petit" style={{ margin: 0, paddingLeft: 18 }}>{k.lignes.map((l, i) => <li key={i}>{l.quantite} × {l.libelle} · {euros(l.prix)}</li>)}</ul>
             {k.message && <p className="petit" style={{ margin: 0 }}><span className="discret">Message :</span> {k.message}</p>}
           </div>))}
-        {liste.length > 0 && <p className="petit discret" style={{ margin: 0 }}>« Livrée » sort les bouteilles du stock de la cave. Les autres statuts ne changent pas le stock.</p>}
+        {liste.length > 0 && <p className="petit discret" style={{ margin: 0 }}>« Validée » : vous acceptez la commande. « Livrée » sort les bouteilles du stock de la cave. Les autres statuts ne changent pas le stock.</p>}
       </section>
 
       <section className="pile" style={{ gap: 8 }}>
@@ -75,6 +79,22 @@ export default async function BoutiqueSuper() {
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></FormulaireAdmin></td>
               </tr>))}</tbody>
           </table></div>)}
+      </section>
+      <section className="pile" style={{ gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Textes du catalogue</h2>
+        <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat, avec un mot sur le millésime.
+          Vous pouvez le corriger : un texte corrigé n’est plus jamais remplacé. Videz-le pour que Pat en écrive un nouveau.
+          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture est en cours, rechargez la page dans quelques minutes.</b>}</p>
+        {!catalogue.length && <p className="discret" style={{ margin: 0 }}>Aucun vin au catalogue pour l’instant.</p>}
+        {catalogue.map((v) => (
+          <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="carte-bo pile" style={{ gap: 8 }}>
+            <div className="ligne-actions" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <span><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''} <span className="discret petit">{v.producteur}</span></span>
+              <span className="petit discret">{!v.texte ? 'pas encore de texte' : v.texte_auto ? 'texte automatique' : 'texte corrigé à la main'}</span>
+            </div>
+            <textarea name="texte" rows={v.texte ? 5 : 2} maxLength={1500} defaultValue={v.texte ?? ''} placeholder="Pas encore de texte : Pat l’écrit, ou écrivez le vôtre." aria-label={`Texte : ${v.libelle}`} />
+            <span><button className="btn sec petit">Enregistrer ce texte</button></span>
+          </FormulaireAdmin>))}
       </section>
     </>
   );
