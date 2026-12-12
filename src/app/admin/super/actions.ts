@@ -294,7 +294,7 @@ const COULEURS_VIN = ['bulles', 'blanc', 'rose', 'rouge', 'orange', 'doux', 'san
 /** Vins des cartes de ce producteur pas encore reliés à un vin de la base : on les relie (s'ils correspondent) et ils reprennent son étiquette. */
 /** Page où revenir après une fiche de vin de la base : la liste des vins (filtres compris) ou la fiche d'un producteur. */
 function retourVin(r: string | null | undefined) {
-  return r && (r.startsWith('/admin/super/vins') || r.startsWith('/admin/super/producteurs/')) ? r : '/admin/super/vins';
+  return r && (r.startsWith('/admin/super/vins') || r.startsWith('/admin/super/producteurs/') || r.startsWith('/admin/super/lvqnep')) ? r : '/admin/super/vins';
 }
 
 async function relierVinsDesCartes(cuveeId: string) {

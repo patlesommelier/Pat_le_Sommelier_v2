@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import { randomUUID } from 'node:crypto';
-import { ajouterCuveesManquantes, ajouterProducteurBase, relierProducteur } from '@/lib/distributeurs/rattachement';
+import { ajouterCuveesManquantes, ajouterProducteurBase, completerDepuisLesCartes, relierProducteur } from '@/lib/distributeurs/rattachement';
 import { cleVin, contenanceTarif } from '@/lib/distributeurs/tarif';
 import { lvqnep } from '@/lib/lvqnep/donnees';
 
@@ -57,6 +57,15 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
     await requete(`update distributeur_vin v set stock = x.stock, maj_le = now() from unnest($2::text[], $3::int[]) as x(id, stock)
                     where v.distributeur_id = $1 and v.id = x.id and v.stock is distinct from x.stock`, [d.id, stocks.map((x) => x.id), stocks.map((x) => x.stock)]);
   }
+  // Vin de la base de Pat choisi (seulement une cuvée du producteur relié) : sa photo suit tout de suite.
+  const liens = await requete<{ id: string; cuvee_id: string | null }>('select id, cuvee_id from distributeur_vin where distributeur_id = $1 and id = any($2)', [d.id, ids]);
+  const cuvees = liens.filter((v) => f.has(`cuvee_${v.id}`) && (txt(f, `cuvee_${v.id}`) ?? '') !== (v.cuvee_id ?? ''));
+  for (const v of cuvees) {
+    await requete(`update distributeur_vin x set cuvee_id = $3, cuvee_manuel = true
+                    where x.distributeur_id = $1 and x.id = $2 and ($3::text is null or exists (select 1 from cuvee c where c.id = $3 and c.producteur_id = x.producteur_id))`,
+      [d.id, v.id, txt(f, `cuvee_${v.id}`)]);
+  }
+  if (cuvees.length) await completerDepuisLesCartes(requete, d.id).catch((e) => console.error('[lvqnep] photos', e));
   // Millésime corrigé : la clé du vin (producteur, nom, millésime, contenance) suit, sauf si elle vient d'une référence ou de
   // WineMS. Refusé si un autre vin de la liste porte déjà ce millésime : ce serait le même vin deux fois.
   const refuses: string[] = [];
