@@ -11,6 +11,9 @@ export default async function LayoutSuper({ children }: { children: React.ReactN
   const u = await exigerAdmin();
   const [[{ n }], [{ a }]] = await Promise.all([requete<{ n: number }>(`select count(*)::int as n from producteur where statut = 'propose'`),
     requete<{ a: number }>(`select count(*)::int as a from terroir where statut = 'propose'`)]);
+  // Boutique des particuliers : accès en attente et demandes reçues, pas encore traitées.
+  const [{ b }] = await requete<{ b: number }>(
+    `select (select count(*) from client_boutique where statut = 'attente')::int + (select count(*) from commande_boutique where statut = 'nouvelle')::int as b`);
   return (
     <div className="bo">
       <aside className="bo-nav sombre">
@@ -19,7 +22,7 @@ export default async function LayoutSuper({ children }: { children: React.ReactN
           <img src="/quidvinum/logo-clair.png" alt="Quid Vinum" className="logo-qv" />
           <span className="sous-marque">Super-admin</span>
         </Link>
-        <NavSuper aValider={n} appellationsAValider={a} />
+        <NavSuper aValider={n} appellationsAValider={a} boutique={b} />
         <div className="bo-bas">
           <Link href="/admin" style={{ color: '#EFEBE9' }}>Espace des restaurants →</Link>
           <span>{u.email}</span>

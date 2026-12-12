@@ -6,6 +6,8 @@ const env = { URL_ADMIN: 'https://quidvinum.com', URL_PUBLIQUE: 'https://patleso
 
 test('domaines : chaque page de son côté', () => {
   assert.equal(cote('/t/04A2B3C4'), 'admin');
+  assert.equal(cote('/boutique'), 'admin');
+  assert.equal(cote('/boutique/inscription'), 'admin');
   assert.equal(cote('/'), 'admin');
   assert.equal(cote('/admin/lola/carte'), 'admin');
   assert.equal(cote('/lola'), 'client');

@@ -1,0 +1,27 @@
+// Boutique LVQNEP — inscription d'un particulier : son compte et sa demande d'accès, que Pat valide.
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { sInscrireBoutique } from '../actions';
+import { Message } from '@/components/admin/Ui';
+import { clientConnecte } from '@/lib/boutique/donnees';
+
+export default async function Inscription({ searchParams }: { searchParams: Promise<{ erreur?: string; nom?: string; email?: string }> }) {
+  if ((await clientConnecte()).compte) redirect('/boutique');
+  const sp = await searchParams;
+  return (
+    <div className="bo bo-connexion">
+      <form action={sInscrireBoutique} className="carte-bo sticker" style={{ maxWidth: 480 }}>
+        <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Créer mon compte</h1><span className="discret">Les Vins Qui N’Existent Pas</span></div>
+        <Message erreur={sp.erreur} />
+        <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required autoComplete="name" defaultValue={sp.nom} /></div>
+        <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>
+        <div className="champ"><label htmlFor="telephone">Téléphone (facultatif)</label><input id="telephone" name="telephone" type="tel" autoComplete="tel" /></div>
+        <div className="champ"><label htmlFor="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" required minLength={10} autoComplete="new-password" /><span className="aide">10 caractères au moins</span></div>
+        <div className="champ"><label htmlFor="mdp2">Confirmer le mot de passe</label><input id="mdp2" name="mdp2" type="password" required autoComplete="new-password" /></div>
+        <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" name="majeur" required style={{ marginTop: 3 }} /> <span>Je confirme avoir 18 ans ou plus.</span></label>
+        <button type="submit" className="btn">Demander mon accès</button>
+        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Votre accès au catalogue est ouvert après validation de votre demande. <Link href="/boutique">J’ai déjà un compte</Link></p>
+      </form>
+    </div>
+  );
+}
