@@ -97,17 +97,13 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                           ? <Link href={`/admin/super/vins/${encodeURIComponent(v.cuvee_id)}?${new URLSearchParams({ retour: `/admin/super/lvqnep#vin-${v.id}` })}`} title="Ouvrir la fiche du vin dans la base de Pat"><b>{v.libelle}</b></Link>
                           : <b>{v.libelle}</b>}</div>
                         <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div>
-                        {/* Vin de la base de Pat : le choisir, ou en changer (« changer » replié), parmi ceux du producteur relié. */}
-                        {v.producteur_id
-                          ? (() => {
-                              const liste = (
-                                <select name={`cuvee_${v.id}`} defaultValue={v.cuvee_id ?? ''} className="champ-liste petit" aria-label={`Vin de la base de Pat : ${v.libelle}`} style={{ marginTop: 4, maxWidth: 240 }}>
-                                  <option value="">{v.cuvee_id ? '— ne plus relier —' : '— relier à un vin de la base —'}</option>
-                                  {cuvees.filter((c) => c.producteur_id === v.producteur_id).map((c) => <option key={c.id} value={c.id}>{c.nom}{c.statut === 'propose' ? ' (à valider)' : ''}</option>)}
-                                </select>);
-                              return v.cuvee_id ? <details className="petit"><summary style={{ cursor: 'pointer', color: 'var(--discret, #8A817C)' }}>changer de vin</summary>{liste}</details> : liste;
-                            })()
-                          : !v.cuvee_id && <a href="#base" className="petit" style={{ color: 'var(--ocre)' }}>producteur à relier à la base ↓</a>}</div></div>
+                        {/* Pas encore relié à un vin de la base : le choisir (producteur relié), ou relier d'abord le producteur. */}
+                        {!v.cuvee_id && (v.producteur_id
+                          ? <select name={`cuvee_${v.id}`} defaultValue="" className="champ-liste petit" aria-label={`Vin de la base de Pat : ${v.libelle}`} style={{ marginTop: 4, maxWidth: 240 }}>
+                              <option value="">— relier à un vin de la base —</option>
+                              {cuvees.filter((c) => c.producteur_id === v.producteur_id).map((c) => <option key={c.id} value={c.id}>{c.nom}{c.statut === 'propose' ? ' (à valider)' : ''}</option>)}
+                            </select>
+                          : <a href="#base" className="petit" style={{ color: 'var(--ocre)' }}>producteur à relier à la base ↓</a>)}</div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
                       <td><input name={`mil_${v.id}`} defaultValue={v.millesime ?? ''} inputMode="numeric" maxLength={4} placeholder="—" aria-label={`Millésime : ${v.libelle}`} style={{ width: 64, textAlign: 'center' }} /></td>
                       <td className="droite"><input name={`stock_${v.id}`} defaultValue={v.stock} inputMode="numeric" aria-label={`Bouteilles en stock : ${v.libelle}`} style={{ width: 64, textAlign: 'right', fontWeight: 700 }} />{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
