@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Quid Vinum",
+    "slug": "quid-vinum",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.lvqnep.quidvinum",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Quid Vinum lit les étiquettes NFC des bouteilles pour les associer à un vin."
+        }
+      ]
+    ]
+  }
+}
