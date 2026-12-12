@@ -1,10 +1,12 @@
 'use server';
 // Super-admin — boutique des particuliers (LVQNEP) : valider les accès, suivre les demandes de commande.
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import { adressePour } from '@/lib/domaines';
-import { envoyerEmail } from '@/lib/email';
+import { envoiEmailConfigure, envoyerEmail } from '@/lib/email';
+import { creerLien } from '@/lib/comptes/comptes';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
 import { emailBoutique, STATUTS_DEMANDE } from '@/lib/boutique/donnees';
 
@@ -24,7 +26,14 @@ export async function enregistrerTexteBoutique(vinId: string, f: FormData): Prom
 }
 
 /** Accès d'un particulier : validé (il voit le catalogue, un e-mail le prévient), refusé, ou remis en attente. */
-export async function deciderAccesBoutique(compteId: string, statut: 'valide' | 'refuse' | 'attente'): Promise<Retour> {
+export async function deciderAccesBoutique(compteId: string, statut: 'valide' | 'refuse' | 'attente') {
+  // Le message (et le lien à transmettre si l'e-mail ne part pas) s'affiche en haut de la page : le client change de liste
+  // dès qu'il est validé, un message attaché à son bouton disparaîtrait avec lui.
+  const r = await deciderAcces(compteId, statut);
+  redirect(`/admin/super/boutique?${new URLSearchParams(r.erreur ? { erreur: r.erreur } : { ok: r.ok ?? '' })}`);
+}
+
+async function deciderAcces(compteId: string, statut: 'valide' | 'refuse' | 'attente'): Promise<{ ok?: string; erreur?: string }> {
   await exigerAdmin();
   const [c] = await requete<{ nom: string; email: string; avant: string }>(
     `with avant as (select statut from client_boutique where compte_id = $1)
@@ -33,9 +42,14 @@ export async function deciderAccesBoutique(compteId: string, statut: 'valide' | 
   if (!c) return { erreur: 'Client introuvable : rechargez la page.' };
   revalidatePath('/admin/super/boutique');
   if (statut === 'valide' && c.avant !== 'valide') {
+    // Un lien (7 jours) pour choisir son mot de passe : il ouvre la session, puis mène au catalogue une fois le mot de passe choisi.
+    const lien = await creerLien(compteId, '/boutique/mot-de-passe', 7);
+    if (!envoiEmailConfigure()) return { erreur: `Accès validé, mais l’envoi d’e-mails n’est pas activé : transmettez vous-même ce lien à ${c.nom} (valable 7 jours) : ${lien}` };
     const erreur = await envoyerEmail({ a: c.email, repondreA: await emailBoutique(), sujet: 'LVQNEP : votre accès au catalogue est ouvert',
-      texte: `Bonjour ${c.nom},\n\nVotre accès est validé. Vous pouvez voir le catalogue et nous envoyer vos demandes :\n${adressePour('/boutique') ?? ''}/boutique\n\nLes Vins Qui N’Existent Pas\n` });
-    return { ok: erreur ? `Accès validé. L’e-mail à ${c.email} n’est pas parti : ${erreur}` : `Accès validé, ${c.nom} est prévenu par e-mail.` };
+      texte: `Bonjour ${c.nom},\n\nVotre accès à la cave en ligne de LVQNEP est validé.\n\nPour choisir votre mot de passe et voir le catalogue, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et ce mot de passe :\n${adressePour('/boutique') ?? ''}/boutique\n\nLes Vins Qui N’Existent Pas\n` });
+    return erreur
+      ? { erreur: `Accès validé, mais l’e-mail à ${c.email} n’est pas parti : ${erreur}. Transmettez-lui ce lien (valable 7 jours) : ${lien}` }
+      : { ok: `Accès validé : ${c.nom} reçoit un e-mail avec un lien pour choisir son mot de passe.` };
   }
   return { ok: statut === 'refuse' ? 'Accès refusé.' : statut === 'valide' ? 'Accès validé.' : 'Remis en attente.' };
 }

@@ -87,7 +87,7 @@ export async function changerMotDePasseBoutique(f: FormData) {
   if (mdp.length < MDP_MINIMUM) redirect(vers('/boutique/mot-de-passe', { erreur: `${MDP_MINIMUM} caractères minimum.` }));
   if (mdp !== f.get('mdp2')) redirect(vers('/boutique/mot-de-passe', { erreur: 'Les deux mots de passe sont différents.' }));
   await definirMotDePasse(compte!.id, mdp);
-  redirect(vers('/boutique', { info: 'Votre mot de passe est changé.' }));
+  redirect(vers('/boutique', { info: 'Votre mot de passe est enregistré. Bienvenue dans la cave en ligne de LVQNEP.' }));
 }
 
 /** Panier : le nombre de bouteilles d'un vin du catalogue (0 : retiré), sans dépasser le stock. Renvoie le nombre retenu. */

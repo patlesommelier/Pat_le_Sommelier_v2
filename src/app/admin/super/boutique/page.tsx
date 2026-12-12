@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique } from '../boutique-actions';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
-import { Entete, Etat } from '@/components/admin/Ui';
+import { Entete, Etat, Message } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { euros, referenceCommande } from '@/lib/bon-commande';
 import { requete } from '@/lib/db';
@@ -13,8 +13,9 @@ export const dynamic = 'force-dynamic';
 
 const date = (d: string) => new Date(d).toLocaleString('fr-BE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Brussels' });
 
-export default async function BoutiqueSuper() {
+export default async function BoutiqueSuper({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
   await exigerAdmin();
+  const sp = await searchParams;
   const [clients, liste, catalogue] = await Promise.all([
     requete<ClientBoutique>(`select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text from client_boutique b join compte c on c.id = b.compte_id
                               order by b.statut = 'attente' desc, b.cree_le desc`),
@@ -28,6 +29,7 @@ export default async function BoutiqueSuper() {
       <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils remplissent leur panier, approuvent leur bon de commande, et vous le validez.">
         <Link href="/boutique" className="btn sec" target="_blank">Voir la boutique</Link>
       </Entete>
+      <Message ok={sp.ok} erreur={sp.erreur} />
       <p className="petit" style={{ margin: 0 }}>Catalogue : <b>{catalogue.length}</b> vin{catalogue.length > 1 ? 's' : ''} ({enVente} en stock). Un vin y figure s’il est coché « Particuliers » dans la <Link href="/admin/super/lvqnep">cave</Link> et qu’il a un prix public.</p>
 
       <section className="pile" style={{ gap: 8 }}>
@@ -37,8 +39,8 @@ export default async function BoutiqueSuper() {
           <div key={c.compte_id} className="carte-bo ligne-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <span><b>{c.nom}</b> · {c.email}{c.telephone ? ` · ${c.telephone}` : ''}<span className="discret petit"> · demandé le {date(c.cree_le)}</span></span>
             <span className="ligne-actions">
-              <FormulaireAdmin action={deciderAccesBoutique.bind(null, c.compte_id, 'valide')}><button className="btn petit">Valider</button></FormulaireAdmin>
-              <FormulaireAdmin action={deciderAccesBoutique.bind(null, c.compte_id, 'refuse')}><button className="btn fantome petit">Refuser</button></FormulaireAdmin>
+              <form action={deciderAccesBoutique.bind(null, c.compte_id, 'valide')}><button className="btn petit">Valider</button></form>
+              <form action={deciderAccesBoutique.bind(null, c.compte_id, 'refuse')}><button className="btn fantome petit">Refuser</button></form>
             </span>
           </div>))}
       </section>
@@ -75,8 +77,8 @@ export default async function BoutiqueSuper() {
               <tr key={c.compte_id}>
                 <td><b>{c.nom}</b></td><td>{c.email}</td><td>{c.telephone ?? '—'}</td>
                 <td>{c.statut === 'valide' ? 'Validé' : 'Refusé'}</td>
-                <td className="droite"><FormulaireAdmin action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
-                  <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></FormulaireAdmin></td>
+                <td className="droite"><form action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
+                  <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></form></td>
               </tr>))}</tbody>
           </table></div>)}
       </section>
