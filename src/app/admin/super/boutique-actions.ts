@@ -10,6 +10,7 @@ import { creerLien } from '@/lib/comptes/comptes';
 import { emailsAdmin } from '@/lib/admin/auth';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
 import { emailBoutique, STATUTS_DEMANDE } from '@/lib/boutique/donnees';
+import { ecrireTextesBoutique } from '@/lib/boutique/textes';
 
 /**
  * Texte d'un vin du catalogue, corrigé à la main : il n'est plus jamais remplacé automatiquement. Vidé : il redevient
@@ -105,4 +106,22 @@ async function supprimerClient(compteId: string): Promise<{ ok?: string; erreur?
   if (!garde) await requete('delete from compte where id = $1', [compteId]); // ses sessions et liens partent avec lui
   revalidatePath('/admin/super/boutique');
   return { ok: garde ? `Accès de ${c.nom} à la boutique supprimé. Son compte sert aussi à l’espace restaurant : il est gardé.` : `Compte de ${c.nom} supprimé.` };
+}
+
+/** « Écrire les textes maintenant » : un passage tout de suite (quatre vins au plus), avec son bilan ou la raison d'un échec. */
+export async function ecrireTextesMaintenant(): Promise<Retour> {
+  await exigerAdmin();
+  try {
+    const b = await ecrireTextesBoutique({ maintenant: true });
+    revalidatePath('/admin/super/boutique');
+    revalidatePath('/boutique');
+    if (b.manque) return { erreur: `Textes non écrits : ${b.manque}.${b.repris ? ` ${b.repris} texte(s) repris d’un frigo.` : ''}` };
+    if (!b.essayes && !b.repris) return { ok: 'Tous les vins du catalogue ont déjà un texte.' };
+    const reste = Math.max(0, b.restants);
+    return b.ecrits || b.repris
+      ? { ok: `${b.ecrits} texte(s) écrit(s), ${b.repris} repris d’un frigo.${reste ? ` Encore ${reste} : cliquez à nouveau.` : ''}` }
+      : { erreur: `Pat n’a écrit aucun des ${b.essayes} textes essayés (réponse refusée par les contrôles de longueur ou de forme). Réessayez, ou écrivez-les à la main.` };
+  } catch (e) {
+    return { erreur: `L’écriture a échoué : ${(e as Error).message.slice(0, 300)}` };
+  }
 }

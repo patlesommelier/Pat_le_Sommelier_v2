@@ -1,6 +1,6 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique, supprimerClientBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, ecrireTextesMaintenant, enregistrerTexteBoutique, supprimerClientBoutique } from '../boutique-actions';
 import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
@@ -91,7 +91,9 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         <h2 style={{ margin: 0, fontSize: 18 }}>Textes du catalogue</h2>
         <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat, avec un mot sur le millésime.
           Vous pouvez le corriger : un texte corrigé n’est plus jamais remplacé. Videz-le pour que Pat en écrive un nouveau.
-          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture est en cours, rechargez la page dans quelques minutes.</b>}</p>
+          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture se fait en arrière-plan, rechargez la page dans quelques minutes.</b>}</p>
+        {sansTexte > 0 && <FormulaireAdmin action={ecrireTextesMaintenant}><button className="btn sec petit">Écrire les textes maintenant</button>
+          <span className="petit discret"> Quatre vins à la fois, une à deux minutes : le résultat, ou la raison d’un échec, s’affiche ensuite.</span></FormulaireAdmin>}
         {!catalogue.length && <p className="discret" style={{ margin: 0 }}>Aucun vin au catalogue pour l’instant.</p>}
         {catalogue.map((v) => (
           <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="carte-bo pile" style={{ gap: 8 }}>

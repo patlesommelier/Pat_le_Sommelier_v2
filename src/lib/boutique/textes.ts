@@ -14,8 +14,12 @@ let enCours = false;
 const A_FAIRE = `v.vente_particuliers and v.prix_public is not null and v.archive_le is null and v.presentation_boutique_auto
   and (v.presentation_boutique is null or v.presentation_boutique_pour is distinct from coalesce(nullif(v.millesime, 'NM'), ''))`;
 
-export async function ecrireTextesBoutique(): Promise<number> {
-  if (enCours) return 0;
+/** Bilan d'un passage : textes repris, écrits, vins essayés, et ce qui manque pour écrire (clé absente…). */
+export interface BilanTextes { repris: number; ecrits: number; essayes: number; restants: number; manque?: string }
+
+/** `maintenant` : bouton du super-admin, sans attendre le délai de six heures entre deux essais d'un même vin. */
+export async function ecrireTextesBoutique({ maintenant = false } = {}): Promise<BilanTextes> {
+  if (enCours) return { repris: 0, ecrits: 0, essayes: 0, restants: 0, manque: 'une écriture est déjà en cours, réessayez dans une minute' };
   enCours = true;
   try {
     // 1. Textes déjà écrits pour le frigo d'un restaurant : même vin de LVQNEP, même millésime.
@@ -29,7 +33,7 @@ export async function ecrireTextesBoutique(): Promise<number> {
                 order by c.distributeur_vin_id, c.presentation_frigo_pour, c.presentation_carte_perso is null) x
         where d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%' and x.distributeur_vin_id = v.id
           and x.pour = coalesce(nullif(v.millesime, 'NM'), '') and ${A_FAIRE} returning v.id`);
-    if (!process.env.ANTHROPIC_API_KEY) return repris.length;
+    if (!process.env.ANTHROPIC_API_KEY) return { repris: repris.length, ecrits: 0, essayes: 0, restants: -1, manque: 'la clé ANTHROPIC_API_KEY n’est pas lue par le serveur' };
     // 2. Les autres : Pat les écrit, quatre au plus par passage ; un vin resté sans texte n'est repris qu'après six heures.
     const sans = await requete<VinPresentation>(
       `select v.id, v.libelle as nom, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime,
@@ -39,8 +43,8 @@ export async function ecrireTextesBoutique(): Promise<number> {
          left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id left join terroir t on t.id = c.appellation_id
         where ${A_FAIRE} order by v.cave_ordre nulls last, v.libelle`);
     const cle = (v: VinPresentation) => `${v.id}|${v.millesime ?? ''}`;
-    const choisis = aEcrire(sans.map(cle), Date.now(), (id) => essais.get(id));
-    if (!choisis.length) return repris.length;
+    const choisis = aEcrire(sans.map(cle), Date.now(), (id) => (maintenant ? undefined : essais.get(id)));
+    if (!choisis.length) return { repris: repris.length, ecrits: 0, essayes: 0, restants: sans.length };
     for (const id of choisis) essais.set(id, Date.now());
     const vins = sans.filter((v) => choisis.includes(cle(v)));
     // Les textes déjà au catalogue sont montrés à Pat : il ne se répète pas.
@@ -55,7 +59,7 @@ export async function ecrireTextesBoutique(): Promise<number> {
         [v.id, textes[v.id], v.millesime ?? '']);
     }
     console.log(`[boutique] textes : ${repris.length} repris, ${Object.keys(textes).length}/${vins.length} écrits`);
-    return repris.length + Object.keys(textes).length;
+    return { repris: repris.length, ecrits: Object.keys(textes).length, essayes: vins.length, restants: sans.length - Object.keys(textes).length };
   } finally { enCours = false; }
 }
 
