@@ -88,19 +88,22 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                   cle: `${ci}:${ri}:${c.nom}:${r.nom}`, nom: ri === 0 ? c.nom : r.nom, categorie: ri === 0,
                   entete: fixe ? <td colSpan={COLONNES}><b className="rubrique-carte">{ri === 0 ? c.nom : r.nom}</b></td> : undefined,
                   vins: r.vins.map((v) => ({
-                    cle: v.id, ids: [v.id], libelle: v.libelle,
+                    cle: v.id, ids: [v.id], libelle: v.libelle, ancre: `vin-${v.id}`,
                     cellules: (<>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" form="archiver" name={`sel_${v.id}`} aria-label={`Sélectionner : ${v.libelle}`} /></td>
                       <td style={{ minWidth: 220 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}<Vignette url={v.etiquette_url} taille={36} /><div>
-                        <div className="nom"><b>{v.libelle}</b></div>
+                        {/* Nom du vin : ouvre sa fiche dans la base de Pat (cépages, appellation, photo, description), puis revient ici. */}
+                        <div className="nom">{v.cuvee_id
+                          ? <Link href={`/admin/super/vins/${encodeURIComponent(v.cuvee_id)}?${new URLSearchParams({ retour: `/admin/super/lvqnep#vin-${v.id}` })}`} title="Ouvrir la fiche du vin dans la base de Pat"><b>{v.libelle}</b></Link>
+                          : <b>{v.libelle}</b>}</div>
                         <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div>
-                        {/* Lien avec la base de Pat (cépages, appellation, photo, texte) : un vin de la base du producteur relié. */}
-                        {v.producteur_id
-                          ? <select name={`cuvee_${v.id}`} defaultValue={v.cuvee_id ?? ''} className="champ-liste petit" aria-label={`Vin de la base de Pat : ${v.libelle}`} style={{ marginTop: 4, maxWidth: 240 }}>
-                              <option value="">— pas encore dans la base —</option>
+                        {/* Pas encore relié à un vin de la base : le choisir (producteur relié), ou relier d'abord le producteur. */}
+                        {!v.cuvee_id && (v.producteur_id
+                          ? <select name={`cuvee_${v.id}`} defaultValue="" className="champ-liste petit" aria-label={`Vin de la base de Pat : ${v.libelle}`} style={{ marginTop: 4, maxWidth: 240 }}>
+                              <option value="">— relier à un vin de la base —</option>
                               {cuvees.filter((c) => c.producteur_id === v.producteur_id).map((c) => <option key={c.id} value={c.id}>{c.nom}{c.statut === 'propose' ? ' (à valider)' : ''}</option>)}
                             </select>
-                          : <a href="#base" className="petit" style={{ color: 'var(--ocre)' }}>producteur à relier à la base ↓</a>}</div></div>
+                          : <a href="#base" className="petit" style={{ color: 'var(--ocre)' }}>producteur à relier à la base ↓</a>)}</div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
                       <td><input name={`mil_${v.id}`} defaultValue={v.millesime ?? ''} inputMode="numeric" maxLength={4} placeholder="—" aria-label={`Millésime : ${v.libelle}`} style={{ width: 64, textAlign: 'center' }} /></td>
                       <td className="droite"><input name={`stock_${v.id}`} defaultValue={v.stock} inputMode="numeric" aria-label={`Bouteilles en stock : ${v.libelle}`} style={{ width: 64, textAlign: 'right', fontWeight: 700 }} />{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
