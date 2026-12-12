@@ -11,7 +11,7 @@ export function lignesDemande(catalogue: VinBoutique[], quantites: Record<string
   for (const v of catalogue) {
     const q = Math.floor(Number(quantites[v.id] ?? 0));
     if (!Number.isFinite(q) || q <= 0) continue;
-    if (q > v.stock) { refus.push(`${v.libelle}${v.millesime ? ` ${v.millesime}` : ''} (${v.stock} disponible${v.stock > 1 ? 's' : ''})`); continue; }
+    if (q > v.stock) { refus.push(`${v.libelle}${v.millesime ? ` ${v.millesime}` : ''}`); continue; }
     lignes.push({ id: v.id, libelle: [v.libelle, v.millesime, v.producteur ? `— ${v.producteur}` : null].filter(Boolean).join(' '), quantite: q, prix: v.prix });
   }
   return { lignes, refus, total: Math.round(lignes.reduce((s, l) => s + l.quantite * l.prix, 0) * 100) / 100 };

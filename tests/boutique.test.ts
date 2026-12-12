@@ -15,5 +15,5 @@ test('boutique : une demande ne garde que les vins du catalogue, en quantités p
 test('boutique : une quantité au-dessus du stock est refusée, avec ce qui reste', () => {
   const r = lignesDemande([v('a', 20, 2), v('b', 10, 0)], { a: 3, b: 1 });
   assert.deepEqual(r.lignes, []);
-  assert.deepEqual(r.refus, ['Vin a 2022 (2 disponibles)', 'Vin b 2022 (0 disponible)']);
+  assert.deepEqual(r.refus, ['Vin a 2022', 'Vin b 2022']);
 });

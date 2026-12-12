@@ -111,7 +111,7 @@ export async function validerPanierBoutique() {
   if (!compte || client?.statut !== 'valide') redirect('/boutique');
   const [catalogue, panier] = await Promise.all([catalogueBoutique(), panierBoutique(compte!.id)]);
   const { lignes, refus, total } = lignesDemande(catalogue, panier);
-  if (refus.length) redirect(vers('/boutique', { erreur: `Il n’y a plus assez de bouteilles pour : ${refus.join(' ; ')}. Réduisez la quantité.` }));
+  if (refus.length) redirect(vers('/boutique', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
   if (!lignes.length) redirect(vers('/boutique', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
   await requete(`delete from commande_boutique where compte_id = $1 and statut = 'brouillon'`, [compte!.id]);
   const [k] = await requete<{ id: string }>(`insert into commande_boutique (compte_id, statut, total) values ($1, 'brouillon', $2) returning id`, [compte!.id, total]);
