@@ -7,8 +7,10 @@ import { requete } from '@/lib/db';
 import { adressePour } from '@/lib/domaines';
 import { envoiEmailConfigure, envoyerEmail } from '@/lib/email';
 import { creerLien } from '@/lib/comptes/comptes';
+import { emailsAdmin } from '@/lib/admin/auth';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
 import { emailBoutique, STATUTS_DEMANDE } from '@/lib/boutique/donnees';
+import { ecrireTextesBoutique, effacerTextesAutomatiques, lancerTextesBoutique } from '@/lib/boutique/textes';
 
 /**
  * Texte d'un vin du catalogue, corrigé à la main : il n'est plus jamais remplacé automatiquement. Vidé : il redevient
@@ -77,4 +79,59 @@ export async function changerStatutDemande(id: string, f: FormData): Promise<Ret
   revalidatePath('/admin/super/boutique');
   revalidatePath('/boutique');
   return { ok: sens < 0 ? 'Demande livrée : les bouteilles sont sorties du stock.' : sens > 0 ? 'Statut changé : les bouteilles sont revenues dans le stock.' : 'Statut enregistré.' };
+}
+
+/**
+ * Supprime l'accès d'un client à la boutique, et son compte s'il ne sert à rien d'autre. Ses commandes envoyées restent,
+ * avec son nom et son e-mail ; son panier et un bon pas encore approuvé disparaissent. Un compte qui sert aussi à un
+ * restaurant (ou au super-admin) est gardé : seul son accès à la boutique est supprimé.
+ */
+export async function supprimerClientBoutique(compteId: string) {
+  // Message en haut de la page : la ligne du client, et son bouton, disparaissent.
+  const r = await supprimerClient(compteId);
+  redirect(`/admin/super/boutique?${new URLSearchParams(r.erreur ? { erreur: r.erreur } : { ok: r.ok ?? '' })}`);
+}
+
+async function supprimerClient(compteId: string): Promise<{ ok?: string; erreur?: string }> {
+  await exigerAdmin();
+  const [c] = await requete<{ nom: string; email: string; restaurant: boolean }>(
+    `select b.nom, c.email, exists (select 1 from acces_restaurant a where a.user_id = c.id or lower(a.email) = lower(c.email)) as restaurant
+       from client_boutique b join compte c on c.id = b.compte_id where b.compte_id = $1`, [compteId]);
+  if (!c) return { erreur: 'Client introuvable : rechargez la page.' };
+  await requete(`update commande_boutique set client_nom = $2, client_email = $3 where compte_id = $1`, [compteId, c.nom, c.email]);
+  await requete(`delete from commande_boutique where compte_id = $1 and statut = 'brouillon'`, [compteId]);
+  await requete('delete from panier_boutique where compte_id = $1', [compteId]);
+  await requete('delete from client_boutique where compte_id = $1', [compteId]);
+  const garde = c.restaurant || emailsAdmin().includes(c.email.toLowerCase());
+  if (!garde) await requete('delete from compte where id = $1', [compteId]); // ses sessions et liens partent avec lui
+  revalidatePath('/admin/super/boutique');
+  return { ok: garde ? `Accès de ${c.nom} à la boutique supprimé. Son compte sert aussi à l’espace restaurant : il est gardé.` : `Compte de ${c.nom} supprimé.` };
+}
+
+/** « Écrire les textes maintenant » : un passage tout de suite (quatre vins au plus), avec son bilan ou la raison d'un échec. */
+export async function ecrireTextesMaintenant(): Promise<Retour> {
+  await exigerAdmin();
+  try {
+    const b = await ecrireTextesBoutique({ maintenant: true });
+    revalidatePath('/admin/super/boutique');
+    revalidatePath('/boutique');
+    if (b.manque) return { erreur: `Textes non écrits : ${b.manque}.${b.repris ? ` ${b.repris} texte(s) repris d’un frigo.` : ''}` };
+    if (!b.essayes && !b.repris) return { ok: 'Tous les vins du catalogue ont déjà un texte.' };
+    const reste = Math.max(0, b.restants);
+    // Le premier passage a réussi : les suivants s'enchaînent en arrière-plan jusqu'au dernier vin.
+    if (reste && (b.ecrits || b.repris)) lancerTextesBoutique({ maintenant: true });
+    return b.ecrits || b.repris
+      ? { ok: `${b.ecrits} texte(s) écrit(s), ${b.repris} repris d’un frigo.${reste ? ` Les ${reste} autres s’écrivent en arrière-plan : rechargez la page dans quelques minutes.` : ''}` }
+      : { erreur: `Pat n’a écrit aucun des ${b.essayes} textes essayés (réponse refusée par les contrôles de longueur ou de forme). Réessayez, ou écrivez-les à la main.` };
+  } catch (e) {
+    return { erreur: `L’écriture a échoué : ${(e as Error).message.slice(0, 300)}` };
+  }
+}
+
+/** « Réécrire tous les textes » : les textes automatiques sont effacés puis réécrits (Fable) ; ceux corrigés à la main restent. */
+export async function reecrireTextesBoutique(): Promise<Retour> {
+  await exigerAdmin();
+  const n = await effacerTextesAutomatiques();
+  const r = await ecrireTextesMaintenant();
+  return r && 'erreur' in r && r.erreur ? r : { ok: `${n} texte(s) effacé(s). ${r && 'ok' in r ? r.ok ?? '' : ''}` };
 }

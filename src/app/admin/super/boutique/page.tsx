@@ -1,6 +1,7 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, ecrireTextesMaintenant, enregistrerTexteBoutique, reecrireTextesBoutique, supprimerClientBoutique } from '../boutique-actions';
+import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Etat, Message } from '@/components/admin/Ui';
@@ -41,6 +42,8 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
             <span className="ligne-actions">
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'valide')}><button className="btn petit">Valider</button></form>
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'refuse')}><button className="btn fantome petit">Refuser</button></form>
+              <BoutonSupprimer action={supprimerClientBoutique.bind(null, c.compte_id)} libelle="Supprimer" className="btn fantome petit"
+                question={`Supprimer la demande et le compte de ${c.nom} (${c.email}) ? C’est définitif.`} />
             </span>
           </div>))}
       </section>
@@ -72,21 +75,27 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         {!autres.length && <p className="discret" style={{ margin: 0 }}>Aucun client validé pour l’instant.</p>}
         {autres.length > 0 && (
           <div className="tableau" style={{ maxWidth: 900 }}><table>
-            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>Accès</th><th></th></tr></thead>
+            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>Accès</th><th></th><th></th></tr></thead>
             <tbody>{autres.map((c) => (
               <tr key={c.compte_id}>
                 <td><b>{c.nom}</b></td><td>{c.email}</td><td>{c.telephone ?? '—'}</td>
                 <td>{c.statut === 'valide' ? 'Validé' : 'Refusé'}</td>
                 <td className="droite"><form action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></form></td>
+                <td className="droite"><BoutonSupprimer action={supprimerClientBoutique.bind(null, c.compte_id)} libelle="Supprimer le compte" className="btn fantome petit"
+                  question={`Supprimer le compte de ${c.nom} (${c.email}) ? C’est définitif. Ses commandes déjà envoyées restent dans la liste.`} /></td>
               </tr>))}</tbody>
           </table></div>)}
       </section>
       <section className="pile" style={{ gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Textes du catalogue</h2>
-        <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat, avec un mot sur le millésime.
+        <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat (modèle Fable), avec un mot sur le millésime.
           Vous pouvez le corriger : un texte corrigé n’est plus jamais remplacé. Videz-le pour que Pat en écrive un nouveau.
-          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture est en cours, rechargez la page dans quelques minutes.</b>}</p>
+          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture se fait en arrière-plan, rechargez la page dans quelques minutes.</b>}</p>
+        {sansTexte > 0 && <FormulaireAdmin action={ecrireTextesMaintenant}><button className="btn sec petit">Écrire les textes maintenant</button>
+          <span className="petit discret"> Quatre vins d’abord (une à deux minutes) : le résultat, ou la raison d’un échec, s’affiche ; les autres suivent en arrière-plan.</span></FormulaireAdmin>}
+        {catalogue.some((v) => v.texte && v.texte_auto) && <span><BoutonSupprimer action={reecrireTextesBoutique} libelle="Réécrire tous les textes automatiques" enCoursLibelle="Réécriture…" className="btn fantome petit"
+          question="Effacer tous les textes écrits automatiquement et les faire réécrire ? Les textes corrigés à la main restent." /></span>}
         {!catalogue.length && <p className="discret" style={{ margin: 0 }}>Aucun vin au catalogue pour l’instant.</p>}
         {catalogue.map((v) => (
           <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="carte-bo pile" style={{ gap: 8 }}>

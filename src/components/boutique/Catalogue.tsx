@@ -64,7 +64,7 @@ export function Catalogue({ groupes, panier, regler, valider }: {
                     {v.stock > 0 ? (<>
                       <span className="petit discret" style={{ whiteSpace: 'nowrap' }}>Disponible</span>
                       <Ajout v={v} dansPanier={q[v.id] ?? 0} ajouter={(n) => changer(v, (q[v.id] ?? 0) + n)} />
-                    </>) : <span className="petit discret">Pas disponible pour l’instant</span>}
+                    </>) : <span className="petit discret">Indisponible</span>}
                   </div>
                 </div>
                 {v.texte && <p style={{ margin: '12px 0 0', lineHeight: 1.5 }}>{v.texte}</p>}
