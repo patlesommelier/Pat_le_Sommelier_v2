@@ -1,6 +1,7 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique, supprimerClientBoutique } from '../boutique-actions';
+import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Etat, Message } from '@/components/admin/Ui';
@@ -41,6 +42,8 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
             <span className="ligne-actions">
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'valide')}><button className="btn petit">Valider</button></form>
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'refuse')}><button className="btn fantome petit">Refuser</button></form>
+              <BoutonSupprimer action={supprimerClientBoutique.bind(null, c.compte_id)} libelle="Supprimer" className="btn fantome petit"
+                question={`Supprimer la demande et le compte de ${c.nom} (${c.email}) ? C’est définitif.`} />
             </span>
           </div>))}
       </section>
@@ -72,13 +75,15 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         {!autres.length && <p className="discret" style={{ margin: 0 }}>Aucun client validé pour l’instant.</p>}
         {autres.length > 0 && (
           <div className="tableau" style={{ maxWidth: 900 }}><table>
-            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>Accès</th><th></th></tr></thead>
+            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>Accès</th><th></th><th></th></tr></thead>
             <tbody>{autres.map((c) => (
               <tr key={c.compte_id}>
                 <td><b>{c.nom}</b></td><td>{c.email}</td><td>{c.telephone ?? '—'}</td>
                 <td>{c.statut === 'valide' ? 'Validé' : 'Refusé'}</td>
                 <td className="droite"><form action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></form></td>
+                <td className="droite"><BoutonSupprimer action={supprimerClientBoutique.bind(null, c.compte_id)} libelle="Supprimer le compte" className="btn fantome petit"
+                  question={`Supprimer le compte de ${c.nom} (${c.email}) ? C’est définitif. Ses commandes déjà envoyées restent dans la liste.`} /></td>
               </tr>))}</tbody>
           </table></div>)}
       </section>
