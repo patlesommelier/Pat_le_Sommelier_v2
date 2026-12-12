@@ -25,6 +25,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     { href: '/admin/super/lvqnep/producteurs', libelle: 'Producteurs', icone: 'users' },
     { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
     { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
+    { href: '/admin/super/boutique', libelle: 'Boutique particuliers', icone: 'users' },
     { href: '/admin/super/lvqnep/societe', libelle: 'Données société', icone: 'sliders' },
   ] },
   { titre: 'Tech', liens: [
@@ -37,7 +38,8 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
 ];
 
 /** Menu de l'espace super-admin (barre foncée). */
-export function NavSuper({ aValider, appellationsAValider = 0 }: { aValider: number; appellationsAValider?: number }) {
+export function NavSuper({ aValider, appellationsAValider = 0, boutique = 0 }: { aValider: number; appellationsAValider?: number;
+  /** Boutique des particuliers : accès à valider et demandes de commande pas encore traitées. */ boutique?: number }) {
   const chemin = usePathname();
   // Page ouverte : l'entrée dont l'adresse est le plus long début du chemin (« Producteurs » de LVQNEP, pas aussi « Cave »).
   const tous = [SEUL, ...GROUPES.flatMap((g) => g.liens)];
@@ -47,13 +49,13 @@ export function NavSuper({ aValider, appellationsAValider = 0 }: { aValider: num
   // Groupes repliés en arrivant, sauf celui de la page ouverte ; ceux qu'on ouvre ou ferme restent ainsi pendant la visite.
   const [choix, setChoix] = useState<Record<string, boolean>>({});
   const ouvert = (g: { titre: string; liens: Lien[] }) => choix[g.titre] ?? g.liens.some((l) => ici(l.href));
-  const nombre = (href: string) => (href === '/admin/super/producteurs' ? aValider : href === '/admin/super/appellations' ? appellationsAValider : 0);
+  const nombre = (href: string) => (href === '/admin/super/producteurs' ? aValider : href === '/admin/super/appellations' ? appellationsAValider : href === '/admin/super/boutique' ? boutique : 0);
   const fleche = <svg className="fleche-section" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
   const lien = (l: Lien, seul = false) => (
     <Link key={l.href} href={l.href} className={`bo-lien${seul ? ' bo-lien-seul' : ''}`} aria-current={ici(l.href) ? 'page' : undefined}>
       <span className="bo-num" style={{ border: 0 }}><Icone nom={l.icone} /></span>
       <span style={{ flexGrow: 1 }}>{l.libelle}</span>
-      {nombre(l.href) > 0 && <b style={{ fontSize: 12.5 }} title={`${nombre(l.href)} à valider`}>{nombre(l.href)}</b>}
+      {nombre(l.href) > 0 && <b style={{ fontSize: 12.5 }} title={`${nombre(l.href)} à ${l.href === '/admin/super/boutique' ? 'traiter' : 'valider'}`}>{nombre(l.href)}</b>}
     </Link>
   );
   return (
