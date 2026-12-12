@@ -80,5 +80,7 @@ export function etatClaude() {
  * On ne lit plus ANTHROPIC_MODEL, souvent réglé sur Opus dans Netlify.
  */
 export const modeleAccords = () => process.env.PAT_MODELE_ACCORDS || 'claude-sonnet-5-5';
+/** Textes des vins de la boutique des particuliers (LVQNEP) : Fable (PAT_MODELE_BOUTIQUE pour changer). */
+export const modeleBoutique = () => process.env.PAT_MODELE_BOUTIQUE || 'claude-fable-5-2';
 /** Lecture des cartes et des menus à l'inscription : Opus, plus sûr pour lire des photos (PAT_MODELE_LECTURE pour changer). */
 export const modeleLecture = () => process.env.PAT_MODELE_LECTURE || 'claude-opus-5-5';

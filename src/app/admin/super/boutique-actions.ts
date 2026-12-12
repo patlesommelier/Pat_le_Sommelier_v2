@@ -10,7 +10,7 @@ import { creerLien } from '@/lib/comptes/comptes';
 import { emailsAdmin } from '@/lib/admin/auth';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
 import { emailBoutique, STATUTS_DEMANDE } from '@/lib/boutique/donnees';
-import { ecrireTextesBoutique } from '@/lib/boutique/textes';
+import { ecrireTextesBoutique, effacerTextesAutomatiques, lancerTextesBoutique } from '@/lib/boutique/textes';
 
 /**
  * Texte d'un vin du catalogue, corrigé à la main : il n'est plus jamais remplacé automatiquement. Vidé : il redevient
@@ -118,10 +118,20 @@ export async function ecrireTextesMaintenant(): Promise<Retour> {
     if (b.manque) return { erreur: `Textes non écrits : ${b.manque}.${b.repris ? ` ${b.repris} texte(s) repris d’un frigo.` : ''}` };
     if (!b.essayes && !b.repris) return { ok: 'Tous les vins du catalogue ont déjà un texte.' };
     const reste = Math.max(0, b.restants);
+    // Le premier passage a réussi : les suivants s'enchaînent en arrière-plan jusqu'au dernier vin.
+    if (reste && (b.ecrits || b.repris)) lancerTextesBoutique({ maintenant: true });
     return b.ecrits || b.repris
-      ? { ok: `${b.ecrits} texte(s) écrit(s), ${b.repris} repris d’un frigo.${reste ? ` Encore ${reste} : cliquez à nouveau.` : ''}` }
+      ? { ok: `${b.ecrits} texte(s) écrit(s), ${b.repris} repris d’un frigo.${reste ? ` Les ${reste} autres s’écrivent en arrière-plan : rechargez la page dans quelques minutes.` : ''}` }
       : { erreur: `Pat n’a écrit aucun des ${b.essayes} textes essayés (réponse refusée par les contrôles de longueur ou de forme). Réessayez, ou écrivez-les à la main.` };
   } catch (e) {
     return { erreur: `L’écriture a échoué : ${(e as Error).message.slice(0, 300)}` };
   }
+}
+
+/** « Réécrire tous les textes » : les textes automatiques sont effacés puis réécrits (Fable) ; ceux corrigés à la main restent. */
+export async function reecrireTextesBoutique(): Promise<Retour> {
+  await exigerAdmin();
+  const n = await effacerTextesAutomatiques();
+  const r = await ecrireTextesMaintenant();
+  return r && 'erreur' in r && r.erreur ? r : { ok: `${n} texte(s) effacé(s). ${r && 'ok' in r ? r.ok ?? '' : ''}` };
 }

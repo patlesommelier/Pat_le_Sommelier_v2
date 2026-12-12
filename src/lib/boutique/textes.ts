@@ -4,7 +4,7 @@ import 'server-only';
 // 2. sinon, Pat l'écrit (même rédaction longue que pour les vins du frigo : lieu, style, millésime, table).
 // Un texte corrigé à la main (presentation_boutique_auto = false) n'est jamais touché.
 import { requete } from '@/lib/db';
-import { clientClaude, modeleAccords } from '@/lib/claude';
+import { clientClaude, modeleBoutique } from '@/lib/claude';
 import { genererPresentations, type VinPresentation } from '@/lib/generation/presentations';
 import { aEcrire } from '@/lib/frigos/reprise';
 
@@ -52,7 +52,7 @@ export async function ecrireTextesBoutique({ maintenant = false } = {}): Promise
       `select coalesce(v.couleur, 'rouge') as couleur, v.presentation_boutique as texte from distributeur_vin v join distributeur d on d.id = v.distributeur_id
         where lower(d.nom) like '%lvqnep%' and v.vente_particuliers and v.presentation_boutique is not null and not (v.id = any($1))`, [vins.map((v) => v.id)]);
     const textes = await genererPresentations(vins, 'LVQNEP (cave en ligne, vente aux particuliers)',
-      clientClaude({ maxRetries: 2, suivi: { poste: 'présentations' } }), modeleAccords(), { existants, frigo: true });
+      clientClaude({ maxRetries: 2, suivi: { poste: 'présentations' } }), modeleBoutique(), { existants, frigo: true });
     for (const v of vins) {
       if (!textes[v.id]) continue;
       await requete(`update distributeur_vin set presentation_boutique = $2, presentation_boutique_pour = $3, maj_le = now() where id = $1 and presentation_boutique_auto`,
@@ -63,5 +63,23 @@ export async function ecrireTextesBoutique({ maintenant = false } = {}): Promise
   } finally { enCours = false; }
 }
 
-/** À appeler sans attendre : les textes arrivent en arrière-plan, la page ne les attend pas. */
-export const lancerTextesBoutique = () => { void ecrireTextesBoutique().catch((e) => console.error('[boutique] textes', (e as Error).message)); };
+/**
+ * À appeler sans attendre : les textes arrivent en arrière-plan, la page ne les attend pas. Les passages s'enchaînent
+ * (quatre vins chacun) jusqu'à ce que tous les vins aient leur texte, ou qu'un passage n'en écrive plus aucun.
+ */
+export function lancerTextesBoutique({ maintenant = false } = {}) {
+  void (async () => {
+    for (let n = 0; n < 50; n++) {
+      const b = await ecrireTextesBoutique({ maintenant });
+      if (b.manque || b.restants <= 0 || !(b.ecrits + b.repris)) break;
+    }
+  })().catch((e) => console.error('[boutique] textes', (e as Error).message));
+}
+
+/** Tous les textes automatiques sont effacés, pour être réécrits (les textes corrigés à la main restent). */
+export async function effacerTextesAutomatiques(): Promise<number> {
+  const r = await requete(`update distributeur_vin set presentation_boutique = null, presentation_boutique_pour = null
+                            where presentation_boutique_auto and presentation_boutique is not null returning id`);
+  essais.clear();
+  return r.length;
+}
