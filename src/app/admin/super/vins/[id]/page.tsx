@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { enregistrerCuvee, fusionnerCuvee } from '../../actions';
 import { enregistrerTexteBoutique } from '../../boutique-actions';
+import { changerVinLvqnep } from '../../lvqnep-actions';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { memeVinQue } from '@/lib/admin/doublons-recherche';
 import { FormulaireFusion } from '@/components/admin/FormulaireFusion';
@@ -26,11 +27,14 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
     requete<{ nom: string; lieu: string | null }>(`select distinct on (nom) nom, nullif(concat_ws(', ', region, pays), '') as lieu from producteur where statut <> 'retire' order by nom`)]);
   if (!c) notFound();
   // Lignes de la cave LVQNEP reliées à ce vin (un millésime chacune) : leur texte de la boutique des particuliers.
-  const boutique = await requete<{ id: string; libelle: string; millesime: string | null; texte: string | null; auto: boolean; propose: boolean; prix: number | null }>(
-    `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, v.presentation_boutique as texte, v.presentation_boutique_auto as auto,
+  const boutique = await requete<{ id: string; libelle: string; millesime: string | null; contenance: string | null; texte: string | null; auto: boolean; propose: boolean; prix: number | null }>(
+    `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, v.contenance, v.presentation_boutique as texte, v.presentation_boutique_auto as auto,
             v.vente_particuliers as propose, v.prix_public::float8 as prix
        from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
       where v.cuvee_id = $1 and v.archive_le is null order by v.millesime nulls first`, [c.id]);
+  // Les autres vins du producteur : pour relier une ligne de la cave LVQNEP au bon vin, si elle a été mise sur celui-ci par erreur.
+  const autresVins = boutique.length ? await requete<{ id: string; nom: string }>(
+    `select id, nom from cuvee where producteur_id = $1 and id <> $2 and statut <> 'retire' order by nom`, [c.producteur_id, c.id]) : [];
   // Doublons possibles : les autres vins du même producteur, ceux du même nom chez un autre producteur, et ceux qui ont
   // tous les mots du nom (producteur compris), ex. « Molino a Vento Nero d'Avola Bio » (Orestadi) et « Nero d'Avola Bio » (Molino a Vento).
   const sans = (x: string) => `translate(lower(${x}), 'àâäáéèêëíîïóôöúùûüç-''', 'aaaaeeeeiiiooouuuuc  ')`;
@@ -145,6 +149,23 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
           </PhotoEtiquette>
         </aside>
       </form>
+      {/* Lignes de la cave LVQNEP reliées à ce vin : en changer si ce n'est pas le bon (ex. un magnum d'une autre cuvée). */}
+      {boutique.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 10 }}>
+          <h2 style={{ margin: 0 }}>Dans la cave LVQNEP</h2>
+          {boutique.map((v) => (
+            <FormulaireAdmin key={v.id} action={changerVinLvqnep.bind(null, v.id, retour)} className="ligne-actions" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <b>{[c.nom, v.millesime, v.contenance].filter(Boolean).join(' · ')}</b>
+              {autresVins.length > 0 ? <>
+                <select name="cuvee" defaultValue="" className="champ-liste petit" aria-label="Autre vin du producteur" style={{ maxWidth: 280 }}>
+                  <option value="" disabled>Pas le bon vin ? Choisir le bon…</option>
+                  {autresVins.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
+                </select>
+                <button className="btn sec petit">Changer de vin</button>
+              </> : <span className="petit discret">Aucun autre vin de ce producteur dans la base.</span>}
+            </FormulaireAdmin>))}
+        </section>
+      )}
       {/* Texte de la boutique des particuliers (LVQNEP), par millésime de la cave : hors du formulaire de la fiche, enregistré à part. */}
       {boutique.length > 0 && (
         <section className="carte-bo pile" style={{ gap: 10 }}>

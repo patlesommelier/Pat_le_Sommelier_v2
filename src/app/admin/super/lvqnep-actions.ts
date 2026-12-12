@@ -62,7 +62,9 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   const liens = await requete<{ id: string; cuvee_id: string | null }>('select id, cuvee_id from distributeur_vin where distributeur_id = $1 and id = any($2)', [d.id, ids]);
   const cuvees = liens.filter((v) => f.has(`cuvee_${v.id}`) && (txt(f, `cuvee_${v.id}`) ?? '') !== (v.cuvee_id ?? ''));
   for (const v of cuvees) {
-    await requete(`update distributeur_vin x set cuvee_id = $3, cuvee_manuel = true
+    await requete(`update distributeur_vin x set cuvee_id = $3, cuvee_manuel = true,
+                        -- Photo reprise d'une carte pour l'ancien vin : elle repart avec lui.
+                        etiquette_url = case when x.image_source = 'carte' then null else x.etiquette_url end
                     where x.distributeur_id = $1 and x.id = $2 and ($3::text is null or exists (select 1 from cuvee c where c.id = $3 and c.producteur_id = x.producteur_id))`,
       [d.id, v.id, txt(f, `cuvee_${v.id}`)]);
   }
@@ -228,4 +230,28 @@ export async function archiverVinsLvqnep(f: FormData): Promise<Retour> {
   revalidatePath(`/admin/super/distributeurs/${d.id}`);
   revalidatePath('/admin/tags');
   return { ok: `${r.length} vin${r.length > 1 ? 's' : ''} archivé${r.length > 1 ? 's' : ''}.` };
+}
+
+/** Fiche d'un vin de la base : une ligne de la cave LVQNEP reliée au mauvais vin passe sur un autre vin du même producteur.
+ *  Stock, prix et millésime restent ; le nom et la photo suivent le nouveau vin. On arrive ensuite sur la fiche de ce vin. */
+export async function changerVinLvqnep(ligneId: string, retour: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  const cuvee = txt(f, 'cuvee');
+  if (!cuvee) return { erreur: 'Choisissez un vin dans la liste.' };
+  const r = await requete(
+    `update distributeur_vin x set cuvee_id = c.id, cuvee_manuel = true, producteur_id = c.producteur_id,
+            etiquette_url = case when x.image_source = 'carte' then null else x.etiquette_url end, maj_le = now()
+       from cuvee c, distributeur_vin avant
+      where x.distributeur_id = $1 and x.id = $2 and avant.id = x.id and c.id = $3 and c.statut <> 'retire'
+        and c.producteur_id = (select producteur_id from cuvee where id = avant.cuvee_id)
+     returning x.id`, [d.id, ligneId, cuvee]);
+  if (!r.length) return { erreur: 'Ce vin n’a pas pu être choisi : il doit être du même producteur.' };
+  await completerDepuisLesCartes(requete, d.id).catch((e) => console.error('[lvqnep] photos', e));
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath('/admin/super/vins', 'layout');
+  revalidatePath('/boutique');
+  const suite = retour.startsWith('/admin/super/') ? retour : '/admin/super/lvqnep';
+  redirect(`/admin/super/vins/${encodeURIComponent(cuvee)}?${new URLSearchParams({ retour: suite, ok: 'Vin changé : la ligne de la cave est maintenant reliée à ce vin.' })}`);
 }
