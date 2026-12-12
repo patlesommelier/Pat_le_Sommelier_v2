@@ -13,6 +13,8 @@ export interface VinLvqnep {
   /** Classement choisi (comme la cave d'un restaurant) : catégorie, sous-catégorie. Vide : la catégorie de sa couleur. */
   cave_categorie: string | null; cave_rubrique: string | null;
   archive_le: string | null;
+  /** Lien avec la base de Pat : producteur relié (sinon « à relier »), vin de la base choisi. */
+  producteur_id: string | null; cuvee_id: string | null;
 }
 
 export const lvqnep = async () =>
@@ -23,7 +25,7 @@ export const lvqnep = async () =>
 export const vinsLvqnep = (distributeur: string, archives = false) => requete<VinLvqnep>(
   `select v.id, v.libelle, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime, v.contenance,
           -- Couleur de la ligne, sinon celle de son vin de la base (une ligne lue d'un tarif ou venue de WineMS n'en a pas toujours).
-          coalesce(v.couleur, c.couleur::text) as couleur, v.cave_categorie, v.cave_rubrique, v.archive_le::text,
+          coalesce(v.couleur, c.couleur::text) as couleur, v.cave_categorie, v.cave_rubrique, v.archive_le::text, v.producteur_id, v.cuvee_id,
           coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.stock, v.prix_achat::float8 as prix_achat,
           v.prix_catalogue::float8 as prix_restaurant, v.prix_public::float8 as prix_public, v.actif as vente_restaurant, v.vente_particuliers, v.frigo,
           (select count(*)::int from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.absente_depuis is null) as en_frigo

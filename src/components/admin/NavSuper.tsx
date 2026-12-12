@@ -22,7 +22,6 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   ] },
   { titre: 'LVQNEP', liens: [
     { href: '/admin/super/lvqnep', libelle: 'Cave', icone: 'stock' },
-    { href: '/admin/super/lvqnep/producteurs', libelle: 'Producteurs', icone: 'users' },
     { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
     { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
     { href: '/admin/super/boutique', libelle: 'Boutique particuliers', icone: 'users' },

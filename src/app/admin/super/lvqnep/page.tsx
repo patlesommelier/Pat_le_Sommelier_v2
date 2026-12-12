@@ -1,6 +1,7 @@
 // Super-admin — LVQNEP, le distributeur de Pat : son stock et ses prix (achat, restaurants, particuliers).
 // Le tableau s'enregistre tout seul à chaque changement (stock compris) ; l'inventaire reste pour un comptage complet.
 import Link from 'next/link';
+import FicheDistributeur from '../distributeurs/[id]/page';
 import { ajouterVinLvqnep, archiverVinsLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
 import { TableCarteGlissable } from '@/components/admin/TableCarteGlissable';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
@@ -18,13 +19,17 @@ const virgule = (n: number | null) => (n == null ? '' : n.toFixed(2).replace('.'
 const pourcent = (n: number | null) => (n == null ? '—' : `${String(n).replace('.', ',')} %`);
 const date = (d: string) => new Date(d).toLocaleString('fr-BE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Brussels' });
 
-export default async function Lvqnep({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; q?: string; archives?: string }> }) {
+export default async function Lvqnep({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; q?: string; archives?: string; prod?: string }> }) {
   await exigerAdmin();
   const sp = await searchParams;
   const d = await lvqnep();
   if (!d) return <><Entete titre="LVQNEP" /><Message erreur="Le distributeur LVQNEP est introuvable dans les Distributeurs." /></>;
-  const [tous, archives, producteurs, inventaires] = await Promise.all([vinsLvqnep(d.id), vinsLvqnep(d.id, true),
+  const [tous, archives, producteurs, cuvees, inventaires] = await Promise.all([vinsLvqnep(d.id), vinsLvqnep(d.id, true),
     requete<{ nom: string }>(`select distinct nom from producteur where statut <> 'retire' order by nom`),
+    // Vins de la base de Pat des producteurs reliés : choisis vin par vin dans la cave.
+    requete<{ id: string; nom: string; producteur_id: string; statut: string }>(
+      `select c.id, c.nom, c.producteur_id, c.statut::text as statut from cuvee c where c.statut <> 'retire'
+          and c.producteur_id in (select producteur_id from distributeur_vin where distributeur_id = $1 and producteur_id is not null) order by c.nom`, [d.id]),
     requete<{ id: string; fait_le: string; par: string | null; vins: number; changes: number }>(
       'select id, fait_le::text, par, vins, changes from distributeur_inventaire where distributeur_id = $1 order by fait_le desc limit 5', [d.id])]);
   const q = sansAccents(sp.q?.trim() ?? '');
@@ -88,7 +93,14 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                       <td style={{ textAlign: 'center' }}><input type="checkbox" form="archiver" name={`sel_${v.id}`} aria-label={`Sélectionner : ${v.libelle}`} /></td>
                       <td style={{ minWidth: 220 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}<Vignette url={v.etiquette_url} taille={36} /><div>
                         <div className="nom"><b>{v.libelle}</b></div>
-                        <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div></div></div>
+                        <div className="petit discret">{[v.producteur, v.contenance].filter(Boolean).join(' · ')}</div>
+                        {/* Lien avec la base de Pat (cépages, appellation, photo, texte) : un vin de la base du producteur relié. */}
+                        {v.producteur_id
+                          ? <select name={`cuvee_${v.id}`} defaultValue={v.cuvee_id ?? ''} className="champ-liste petit" aria-label={`Vin de la base de Pat : ${v.libelle}`} style={{ marginTop: 4, maxWidth: 240 }}>
+                              <option value="">— pas encore dans la base —</option>
+                              {cuvees.filter((c) => c.producteur_id === v.producteur_id).map((c) => <option key={c.id} value={c.id}>{c.nom}{c.statut === 'propose' ? ' (à valider)' : ''}</option>)}
+                            </select>
+                          : <a href="#base" className="petit" style={{ color: 'var(--ocre)' }}>producteur à relier à la base ↓</a>}</div></div>
                         <input type="hidden" name={`vu_${v.id}`} value="1" /></td>
                       <td><input name={`mil_${v.id}`} defaultValue={v.millesime ?? ''} inputMode="numeric" maxLength={4} placeholder="—" aria-label={`Millésime : ${v.libelle}`} style={{ width: 64, textAlign: 'center' }} /></td>
                       <td className="droite"><input name={`stock_${v.id}`} defaultValue={v.stock} inputMode="numeric" aria-label={`Bouteilles en stock : ${v.libelle}`} style={{ width: 64, textAlign: 'right', fontWeight: 700 }} />{v.en_frigo > 0 && <div className="petit discret">+ {v.en_frigo} en frigo</div>}</td>
@@ -143,7 +155,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           <span><button className="btn sec">Ajouter</button></span>
         </FormulaireAdmin>
         <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
-        <p className="petit discret" style={{ margin: '10px 0 0' }}>Photo, appellation et rattachement à la base se règlent dans <Link href="/admin/super/lvqnep/producteurs">Producteurs</Link>.</p>
+        <p className="petit discret" style={{ margin: '10px 0 0' }}>Son producteur se relie à la base de Pat plus bas, dans « Producteurs et base Quid Vinum » ; son vin de la base se choisit ensuite sur sa ligne.</p>
       </details>
       {inventaires.length > 0 && (
         <section className="pile" style={{ gap: 8 }}>
@@ -154,6 +166,10 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           </table></div>
         </section>
       )}
+      {/* Le lien avec la base de Pat (avant : page « Producteurs ») : producteurs à relier, recherche des cépages, appellations et photos. */}
+      <section id="base" className="pile" style={{ gap: 8, scrollMarginTop: 80 }}>
+        <FicheDistributeur params={Promise.resolve({ id: d.id })} searchParams={Promise.resolve({ vue: 'base', ...(sp.prod !== undefined ? { prod: sp.prod } : {}) })} />
+      </section>
     </>
   );
 }

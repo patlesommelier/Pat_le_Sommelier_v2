@@ -28,7 +28,7 @@ const nombre = (f: FormData, k: string): number | null | undefined => {
 };
 const page = (id: string) => `/admin/super/distributeurs/${id}`;
 // (les deux dernières pages montrent des blocs de la fiche de LVQNEP)
-const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); revalidatePath('/admin/super/lvqnep/producteurs'); revalidatePath('/admin/super/lvqnep/societe'); revalidatePath('/admin/super/winems'); };
+const rafraichir = (id?: string) => { revalidatePath('/admin/super/distributeurs'); if (id) revalidatePath(page(id)); revalidatePath('/admin/super/lvqnep'); revalidatePath('/admin/super/lvqnep/societe'); revalidatePath('/admin/super/winems'); };
 const TARIF_MAX = 20 * 1024 * 1024;
 
 export async function creerDistributeur(f: FormData) {
