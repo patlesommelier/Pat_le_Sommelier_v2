@@ -19,10 +19,12 @@ export async function clientConnecte(): Promise<{ compte: { id: string; email: s
  * Le catalogue : les vins de LVQNEP cochés « Particuliers », avec un prix public, non archivés. Le stock dit ce qui peut être
  * demandé (0 : affiché « épuisé »). Classés comme la cave.
  */
-export const catalogueBoutique = () => requete<VinBoutique & { couleur: string | null; contenance: string | null; etiquette_url: string | null; categorie: string | null; appellation: string | null }>(
+export const catalogueBoutique = () => requete<VinBoutique & { couleur: string | null; contenance: string | null; etiquette_url: string | null; categorie: string | null; appellation: string | null;
+  /** Texte du vin (repris d'un texte existant, écrit par Pat, ou corrigé à la main) ; `texte_auto` : pas encore corrigé à la main. */
+  texte: string | null; texte_auto: boolean }>(
   `select v.id, v.libelle, nullif(v.millesime, 'NM') as millesime, coalesce(p.nom, v.producteur_texte) as producteur, v.prix_public::float8 as prix, greatest(v.stock, 0) as stock,
           coalesce(v.couleur, c.couleur::text) as couleur, v.contenance, coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.cave_categorie as categorie,
-          t.nom as appellation
+          t.nom as appellation, v.presentation_boutique as texte, v.presentation_boutique_auto as texte_auto
      from distributeur_vin v join distributeur d on d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%'
      left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id left join terroir t on t.id = c.appellation_id
     where v.vente_particuliers and v.prix_public is not null and v.archive_le is null

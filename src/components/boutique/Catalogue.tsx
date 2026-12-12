@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 export interface VinCatalogue { id: string; libelle: string; millesime: string | null; producteur: string | null; appellation: string | null; contenance: string | null;
-  etiquette_url: string | null; prix: number; stock: number }
+  etiquette_url: string | null; prix: number; stock: number; texte: string | null }
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 
@@ -20,7 +20,8 @@ export function Catalogue({ groupes, envoyer }: { groupes: { titre: string; vins
           <h2 style={{ margin: 0, fontSize: 20 }}>{g.titre}</h2>
           <div className="pile" style={{ gap: 10 }}>
             {g.vins.map((v) => (
-              <div key={v.id} className="carte-bo" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', padding: '12px 16px' }}>
+              <div key={v.id} className="carte-bo" style={{ padding: '12px 16px' }}>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {v.etiquette_url ? <img src={v.etiquette_url} alt="" style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 10, background: '#fff' }} /> : <span style={{ width: 64 }} aria-hidden="true" />}
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
@@ -37,6 +38,8 @@ export function Catalogue({ groupes, envoyer }: { groupes: { titre: string; vins
                     <span className="petit discret" style={{ minWidth: 88 }}>{v.stock <= 6 ? `${v.stock} disponible${v.stock > 1 ? 's' : ''}` : 'disponible'}</span>
                   </div>
                 ) : <span className="petit discret" style={{ minWidth: 200, textAlign: 'right' }}>Épuisé pour l’instant</span>}
+              </div>
+              {v.texte && <p style={{ margin: '10px 0 0', lineHeight: 1.5 }}>{v.texte}</p>}
               </div>
             ))}
           </div>

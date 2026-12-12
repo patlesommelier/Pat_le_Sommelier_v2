@@ -8,6 +8,21 @@ import { envoyerEmail } from '@/lib/email';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
 import { emailBoutique, STATUTS_DEMANDE } from '@/lib/boutique/donnees';
 
+/**
+ * Texte d'un vin du catalogue, corrigé à la main : il n'est plus jamais remplacé automatiquement. Vidé : il redevient
+ * automatique (repris d'un texte existant, ou écrit par Pat, à la prochaine visite du catalogue).
+ */
+export async function enregistrerTexteBoutique(vinId: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const v = f.get('texte');
+  const texte = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 1500) : '';
+  await requete(`update distributeur_vin set presentation_boutique = $2, presentation_boutique_auto = $3, presentation_boutique_pour = null, maj_le = now() where id = $1`,
+    [vinId, texte || null, !texte]);
+  revalidatePath('/admin/super/boutique');
+  revalidatePath('/boutique');
+  return { ok: texte ? 'Texte enregistré : il ne sera plus remplacé automatiquement.' : 'Texte vidé : Pat en écrira un nouveau.' };
+}
+
 /** Accès d'un particulier : validé (il voit le catalogue, un e-mail le prévient), refusé, ou remis en attente. */
 export async function deciderAccesBoutique(compteId: string, statut: 'valide' | 'refuse' | 'attente'): Promise<Retour> {
   await exigerAdmin();

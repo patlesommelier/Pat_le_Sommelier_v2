@@ -5,6 +5,7 @@ import { demanderAccesBoutique, envoyerDemande, motDePasseOublieBoutique, seConn
 import { Catalogue } from '@/components/boutique/Catalogue';
 import { Message } from '@/components/admin/Ui';
 import { STATUTS_DEMANDE, catalogueBoutique, clientConnecte, demandes } from '@/lib/boutique/donnees';
+import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { classer } from '@/lib/lvqnep/calculs';
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
@@ -70,6 +71,8 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
   );
 
   const [vins, mesDemandes] = await Promise.all([catalogueBoutique(), demandes(compte.id)]);
+  // Un vin du catalogue sans texte : il est repris ou écrit en arrière-plan, et apparaît à une prochaine visite.
+  if (vins.some((v) => !v.texte)) lancerTextesBoutique();
   // Même classement que la cave de LVQNEP : ses catégories, puis ses sous-catégories.
   const groupes = classer(vins.map((v) => ({ ...v, cave_categorie: v.categorie, cave_rubrique: null as string | null })))
     .map((c) => ({ titre: c.nom, vins: c.rubriques.flatMap((r) => r.vins) })).filter((g) => g.vins.length);

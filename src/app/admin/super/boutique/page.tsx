@@ -1,6 +1,7 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, enregistrerTexteBoutique } from '../boutique-actions';
+import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Etat } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
@@ -20,6 +21,8 @@ export default async function BoutiqueSuper() {
     demandes(), catalogueBoutique()]);
   const attente = clients.filter((c) => c.statut === 'attente'), autres = clients.filter((c) => c.statut !== 'attente');
   const enVente = catalogue.filter((v) => v.stock > 0).length;
+  const sansTexte = catalogue.filter((v) => !v.texte).length;
+  if (sansTexte) lancerTextesBoutique();
   return (
     <>
       <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils voient le catalogue et envoient des demandes de commande.">
@@ -75,6 +78,22 @@ export default async function BoutiqueSuper() {
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></FormulaireAdmin></td>
               </tr>))}</tbody>
           </table></div>)}
+      </section>
+      <section className="pile" style={{ gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Textes du catalogue</h2>
+        <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat, avec un mot sur le millésime.
+          Vous pouvez le corriger : un texte corrigé n’est plus jamais remplacé. Videz-le pour que Pat en écrive un nouveau.
+          {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture est en cours, rechargez la page dans quelques minutes.</b>}</p>
+        {!catalogue.length && <p className="discret" style={{ margin: 0 }}>Aucun vin au catalogue pour l’instant.</p>}
+        {catalogue.map((v) => (
+          <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="carte-bo pile" style={{ gap: 8 }}>
+            <div className="ligne-actions" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <span><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''} <span className="discret petit">{v.producteur}</span></span>
+              <span className="petit discret">{!v.texte ? 'pas encore de texte' : v.texte_auto ? 'texte automatique' : 'texte corrigé à la main'}</span>
+            </div>
+            <textarea name="texte" rows={v.texte ? 5 : 2} maxLength={1500} defaultValue={v.texte ?? ''} placeholder="Pas encore de texte : Pat l’écrit, ou écrivez le vôtre." aria-label={`Texte : ${v.libelle}`} />
+            <span><button className="btn sec petit">Enregistrer ce texte</button></span>
+          </FormulaireAdmin>))}
       </section>
     </>
   );
