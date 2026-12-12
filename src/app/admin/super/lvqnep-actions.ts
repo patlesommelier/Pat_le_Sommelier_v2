@@ -62,7 +62,9 @@ export async function enregistrerPrixLvqnep(f: FormData): Promise<Retour> {
   const liens = await requete<{ id: string; cuvee_id: string | null }>('select id, cuvee_id from distributeur_vin where distributeur_id = $1 and id = any($2)', [d.id, ids]);
   const cuvees = liens.filter((v) => f.has(`cuvee_${v.id}`) && (txt(f, `cuvee_${v.id}`) ?? '') !== (v.cuvee_id ?? ''));
   for (const v of cuvees) {
-    await requete(`update distributeur_vin x set cuvee_id = $3, cuvee_manuel = true
+    await requete(`update distributeur_vin x set cuvee_id = $3, cuvee_manuel = true,
+                        -- Photo reprise d'une carte pour l'ancien vin : elle repart avec lui.
+                        etiquette_url = case when x.image_source = 'carte' then null else x.etiquette_url end
                     where x.distributeur_id = $1 and x.id = $2 and ($3::text is null or exists (select 1 from cuvee c where c.id = $3 and c.producteur_id = x.producteur_id))`,
       [d.id, v.id, txt(f, `cuvee_${v.id}`)]);
   }
