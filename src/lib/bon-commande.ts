@@ -4,7 +4,9 @@ import { couper, DocumentPdf } from './pdf-simple';
 
 export interface Coordonnees { nom: string; adresse?: string | null; facturation?: string | null; tva?: string | null; contact?: string | null; telephone?: string | null; email?: string | null }
 export interface LigneBon { libelle: string; detail?: string | null; quantite: number; prix_achat?: number | null }
-export interface BonCommande { numero: number; date: Date; restaurant: Coordonnees; fournisseur: Coordonnees; lignes: LigneBon[]; referenceInterne?: string | null }
+export interface BonCommande { numero: number; date: Date; restaurant: Coordonnees; fournisseur: Coordonnees; lignes: LigneBon[]; referenceInterne?: string | null;
+  /** Bon d'un particulier (boutique LVQNEP) : prix TVA comprise, marque et pied de page de LVQNEP, sans paiement en ligne. */
+  particulier?: boolean }
 
 // Charte Quid Vinum : bordeaux, rouge du logo pour la marque, gris neutres.
 const BORDEAUX = '#610420', ROUGE_QV = '#F7371C', DISCRET = '#595959', LIGNE = '#E5E5E5';
@@ -21,7 +23,7 @@ export function genererBonCommande(b: BonCommande): Uint8Array {
 
   // En-tête : restaurant à gauche, référence et date à droite.
   d.texte(marge, y, b.restaurant.nom, { corps: 18, gras: true, couleur: BORDEAUX });
-  d.texte(droite, y - 22, 'QUID VINUM', { corps: 9, gras: true, couleur: ROUGE_QV, aligne: 'droite' });
+  d.texte(droite, y - 22, b.particulier ? 'LVQNEP' : 'QUID VINUM', { corps: 9, gras: true, couleur: ROUGE_QV, aligne: 'droite' });
   d.texte(droite, y - 4, 'BON DE COMMANDE', { corps: 9, gras: true, couleur: DISCRET, aligne: 'droite' });
   d.texte(droite, y + 12, `N° ${referenceCommande(b)}`, { corps: 12, gras: true, aligne: 'droite' });
   d.texte(droite, y + 27, b.date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Brussels' }), { corps: 10, couleur: DISCRET, aligne: 'droite' });
@@ -46,7 +48,7 @@ export function genererBonCommande(b: BonCommande): Uint8Array {
     for (const l of lignes) for (const morceau of couper(l, largeurUtile / 2 - 20, 9.5)) { d.texte(x, yy, morceau, { corps: 9.5 }); yy += 13; }
     return yy;
   };
-  y = Math.max(bloc(marge, 'COMMANDÉ PAR', b.restaurant), bloc(marge + largeurUtile / 2 + 10, 'FOURNISSEUR', b.fournisseur)) + 22;
+  y = Math.max(bloc(marge, 'COMMANDÉ PAR', b.restaurant), bloc(marge + largeurUtile / 2 + 10, b.particulier ? 'VENDEUR' : 'FOURNISSEUR', b.fournisseur)) + 22;
 
   // Tableau des vins ; avec les prix d'achat HTVA quand il y en a (prix unitaire et total de la ligne).
   const avecPrix = b.lignes.some((l) => l.prix_achat != null);
@@ -57,8 +59,8 @@ export function genererBonCommande(b: BonCommande): Uint8Array {
     d.texte(marge + 8, y + 1, 'VIN', { corps: 8, gras: true, couleur: DISCRET });
     d.texte(colQuantite, y + 1, 'BOUTEILLES', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
     if (avecPrix) {
-      d.texte(colPrix, y + 1, 'PRIX HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
-      d.texte(colTotal, y + 1, 'TOTAL HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
+      d.texte(colPrix, y + 1, b.particulier ? 'PRIX TVAC' : 'PRIX HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
+      d.texte(colTotal, y + 1, b.particulier ? 'TOTAL TVAC' : 'TOTAL HTVA', { corps: 8, gras: true, couleur: DISCRET, aligne: 'droite' });
     }
     y += 22;
   };
@@ -83,14 +85,16 @@ export function genererBonCommande(b: BonCommande): Uint8Array {
     y += 6;
   }
   d.texte(avecPrix ? colQuantite : colTotal, y + 6, `${total} bouteille${total > 1 ? 's' : ''}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
-  if (avecPrix) d.texte(colTotal, y + 6, `Total HTVA : ${euros(montant)}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
+  if (avecPrix) d.texte(colTotal, y + 6, `${b.particulier ? 'Total TVAC' : 'Total HTVA'} : ${euros(montant)}`, { corps: 11, gras: true, couleur: BORDEAUX, aligne: 'droite' });
   y += 40;
 
   // Pied : demande de confirmation.
   if (y > d.hauteurPage - 110) { d.nouvellePage(); y = 64; }
-  const confirmation = `Merci de confirmer la commande et la date de livraison${b.restaurant.email ? ` à ${b.restaurant.email}` : ''}${b.restaurant.telephone ? ` ou au ${b.restaurant.telephone}` : ''}.`;
+  const confirmation = b.particulier
+    ? 'Cette commande n’est pas encore payée. LVQNEP la valide, puis vous écrit pour confirmer la disponibilité, la remise des bouteilles et le paiement.'
+    : `Merci de confirmer la commande et la date de livraison${b.restaurant.email ? ` à ${b.restaurant.email}` : ''}${b.restaurant.telephone ? ` ou au ${b.restaurant.telephone}` : ''}.`;
   for (const l of couper(confirmation, largeurUtile, 10)) { d.texte(marge, y, l, { corps: 10 }); y += 14; }
-  d.texte(marge, d.hauteurPage - 40, 'Bon de commande — Quid Vinum', { corps: 8, couleur: DISCRET });
+  d.texte(marge, d.hauteurPage - 40, b.particulier ? 'Bon de commande — LVQNEP, Les Vins Qui N’Existent Pas' : 'Bon de commande — Quid Vinum', { corps: 8, couleur: DISCRET });
   return d.octets();
 }
 

@@ -1,10 +1,11 @@
 // Boutique LVQNEP pour les particuliers. Selon la personne : connexion ; demande d'accès ; attente de validation ; catalogue
 // (vins de LVQNEP proposés aux particuliers) avec ses demandes de commande.
 import Link from 'next/link';
-import { demanderAccesBoutique, envoyerDemande, motDePasseOublieBoutique, seConnecterBoutique, seDeconnecterBoutique } from './actions';
+import { demanderAccesBoutique, motDePasseOublieBoutique, reglerPanierBoutique, seConnecterBoutique, seDeconnecterBoutique, validerPanierBoutique } from './actions';
 import { Catalogue } from '@/components/boutique/Catalogue';
 import { Message } from '@/components/admin/Ui';
-import { STATUTS_DEMANDE, catalogueBoutique, clientConnecte, demandes } from '@/lib/boutique/donnees';
+import { catalogueBoutique, clientConnecte, demandes, libelleStatut, panierBoutique } from '@/lib/boutique/donnees';
+import { referenceCommande } from '@/lib/bon-commande';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { classer } from '@/lib/lvqnep/calculs';
 
@@ -70,7 +71,7 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
     </div>
   );
 
-  const [vins, mesDemandes] = await Promise.all([catalogueBoutique(), demandes(compte.id)]);
+  const [vins, mesDemandes, panier] = await Promise.all([catalogueBoutique(), demandes(compte.id), panierBoutique(compte.id)]);
   // Un vin du catalogue sans texte : il est repris ou écrit en arrière-plan, et apparaît à une prochaine visite.
   if (vins.some((v) => !v.texte)) lancerTextesBoutique();
   // Même classement que la cave de LVQNEP : ses catégories, puis ses sous-catégories.
@@ -83,16 +84,20 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
           <Marque />{pied}
         </header>
         <Message erreur={sp.erreur} ok={sp.info} />
-        {groupes.length ? <Catalogue groupes={groupes} envoyer={envoyerDemande} />
+        {groupes.length ? <Catalogue groupes={groupes} panier={panier} regler={reglerPanierBoutique} valider={validerPanierBoutique} />
           : <p className="discret">Le catalogue est vide pour l’instant. Revenez bientôt.</p>}
         {mesDemandes.length > 0 && (
           <section className="pile" style={{ gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 20 }}>Mes demandes</h2>
+            <h2 style={{ margin: 0, fontSize: 20 }}>Mes commandes</h2>
             {mesDemandes.map((k) => (
               <div key={k.id} className="carte-bo pile" style={{ gap: 6, padding: '12px 16px' }}>
                 <div style={{ display: 'flex', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                  <b>Demande n° {k.numero} · {jour(k.cree_le)}</b><span>{STATUTS_DEMANDE[k.statut]} · <b>{euros(k.total)}</b></span></div>
+                  <b>Commande {referenceCommande({ numero: k.numero, date: new Date(k.cree_le) })} · {jour(k.cree_le)}</b><span>{libelleStatut(k.statut)} · <b>{euros(k.total)}</b></span></div>
                 <ul className="petit" style={{ margin: 0, paddingLeft: 18 }}>{k.lignes.map((l, i) => <li key={i}>{l.quantite} × {l.libelle} · {euros(l.prix)}</li>)}</ul>
+                <span className="ligne-actions">
+                  {k.statut === 'brouillon' && <Link href={`/boutique/commande/${k.id}`} className="btn petit">Relire et approuver</Link>}
+                  <a href={`/boutique/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon de commande (PDF)</a>
+                </span>
               </div>))}
           </section>
         )}
