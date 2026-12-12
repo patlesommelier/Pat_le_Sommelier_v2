@@ -90,22 +90,31 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
       <section className="pile" style={{ gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Textes du catalogue</h2>
         <p className="petit discret" style={{ margin: 0 }}>Chaque vin du catalogue a un texte : repris d’un texte déjà écrit pour ce vin (frigo d’un restaurant), sinon écrit par Pat (modèle Fable), avec un mot sur le millésime.
-          Vous pouvez le corriger : un texte corrigé n’est plus jamais remplacé. Videz-le pour que Pat en écrive un nouveau.
+          Pour lire ou corriger un texte, ouvrez le vin (son nom) : le texte est sur sa fiche, sous « Texte dans la boutique LVQNEP ». Un texte corrigé n’est plus jamais remplacé.
           {sansTexte > 0 && <b> {sansTexte} vin{sansTexte > 1 ? 's' : ''} sans texte : l’écriture se fait en arrière-plan, rechargez la page dans quelques minutes.</b>}</p>
         {sansTexte > 0 && <FormulaireAdmin action={ecrireTextesMaintenant}><button className="btn sec petit">Écrire les textes maintenant</button>
           <span className="petit discret"> Quatre vins d’abord (une à deux minutes) : le résultat, ou la raison d’un échec, s’affiche ; les autres suivent en arrière-plan.</span></FormulaireAdmin>}
         {catalogue.some((v) => v.texte && v.texte_auto) && <span><BoutonSupprimer action={reecrireTextesBoutique} libelle="Réécrire tous les textes automatiques" enCoursLibelle="Réécriture…" className="btn fantome petit"
           question="Effacer tous les textes écrits automatiquement et les faire réécrire ? Les textes corrigés à la main restent." /></span>}
         {!catalogue.length && <p className="discret" style={{ margin: 0 }}>Aucun vin au catalogue pour l’instant.</p>}
-        {catalogue.map((v) => (
-          <FormulaireAdmin key={v.id} action={enregistrerTexteBoutique.bind(null, v.id)} className="carte-bo pile" style={{ gap: 8 }}>
-            <div className="ligne-actions" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <span><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''} <span className="discret petit">{v.producteur}</span></span>
-              <span className="petit discret">{!v.texte ? 'pas encore de texte' : v.texte_auto ? 'texte automatique' : 'texte corrigé à la main'}</span>
-            </div>
-            <textarea name="texte" rows={v.texte ? 5 : 2} maxLength={1500} defaultValue={v.texte ?? ''} placeholder="Pas encore de texte : Pat l’écrit, ou écrivez le vôtre." aria-label={`Texte : ${v.libelle}`} />
-            <span><button className="btn sec petit">Enregistrer ce texte</button></span>
-          </FormulaireAdmin>))}
+        {catalogue.length > 0 && (
+          <div className="tableau" style={{ maxWidth: 900 }}><table>
+            <thead><tr><th>Vin</th><th>Texte</th></tr></thead>
+            <tbody>{catalogue.map((v) => (
+              <tr key={v.id}>
+                <td>{v.cuvee_id
+                  ? <Link href={`/admin/super/vins/${encodeURIComponent(v.cuvee_id)}?${new URLSearchParams({ retour: '/admin/super/lvqnep' })}`}><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</Link>
+                  : <><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</>}
+                  <span className="discret petit"> · {v.producteur}</span></td>
+                <td className="petit">{!v.texte ? 'pas encore de texte' : v.texte_auto ? 'automatique' : 'corrigé à la main'}
+                  {!v.cuvee_id && <details><summary className="discret" style={{ cursor: 'pointer' }}>Corriger (vin pas encore relié à la base)</summary>
+                    <FormulaireAdmin action={enregistrerTexteBoutique.bind(null, v.id)} className="pile" style={{ gap: 6, marginTop: 6 }}>
+                      <textarea name="texte" rows={5} maxLength={1500} defaultValue={v.texte ?? ''} aria-label={`Texte : ${v.libelle}`} />
+                      <span><button className="btn sec petit">Enregistrer ce texte</button></span>
+                    </FormulaireAdmin></details>}</td>
+              </tr>))}</tbody>
+          </table></div>
+        )}
       </section>
     </>
   );
