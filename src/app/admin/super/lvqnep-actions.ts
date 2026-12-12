@@ -234,12 +234,29 @@ export async function archiverVinsLvqnep(f: FormData): Promise<Retour> {
 
 /** Fiche d'un vin de la base : une ligne de la cave LVQNEP reliée au mauvais vin passe sur un autre vin du même producteur.
  *  Stock, prix et millésime restent ; le nom et la photo suivent le nouveau vin. On arrive ensuite sur la fiche de ce vin. */
+const slugVin = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+
 export async function changerVinLvqnep(ligneId: string, retour: string, f: FormData): Promise<Retour> {
   await exigerAdmin();
   const d = await lvqnep();
   if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
-  const cuvee = txt(f, 'cuvee');
-  if (!cuvee) return { erreur: 'Choisissez un vin dans la liste.' };
+  // Le bon vin : choisi dans la liste, ou créé dans la base sous ce nom (même producteur, couleur, cépages et appellation).
+  const nouveau = txt(f, 'nouveau')?.replace(/\s+/g, ' ').slice(0, 200);
+  let cuvee = txt(f, 'cuvee');
+  if (nouveau) {
+    const [base] = await requete<{ producteur_id: string }>(
+      'select c.producteur_id from distributeur_vin v join cuvee c on c.id = v.cuvee_id where v.distributeur_id = $1 and v.id = $2', [d.id, ligneId]);
+    if (!base) return { erreur: 'Ligne de la cave introuvable.' };
+    const [meme] = await requete<{ id: string }>(
+      `select id from cuvee where producteur_id = $1 and lower(nom) = lower($2) and statut <> 'retire' limit 1`, [base.producteur_id, nouveau]);
+    cuvee = meme?.id ?? `${base.producteur_id}-cuv-${slugVin(nouveau)}`.slice(0, 160);
+    if (!meme) await requete(
+      `insert into cuvee (id, producteur_id, nom, couleur, cepages, appellation_texte, appellation_id, statut, source)
+       select $1, a.producteur_id, $2, a.couleur, a.cepages, a.appellation_texte, a.appellation_id, 'valide', 'super-admin'
+         from distributeur_vin v join cuvee a on a.id = v.cuvee_id where v.id = $3
+       on conflict (id) do nothing`, [cuvee, nouveau, ligneId]);
+  }
+  if (!cuvee) return { erreur: 'Choisissez un vin dans la liste, ou écrivez le nom du nouveau vin.' };
   const r = await requete(
     `update distributeur_vin x set cuvee_id = c.id, cuvee_manuel = true, producteur_id = c.producteur_id,
             etiquette_url = case when x.image_source = 'carte' then null else x.etiquette_url end, maj_le = now()
