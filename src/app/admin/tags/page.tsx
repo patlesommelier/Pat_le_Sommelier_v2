@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
-import { nomVin, tagsDeLaSeance, vinsDuFrigo } from '@/lib/centiloc/appairage';
+import { derniersTags, nomVin, tagsDeLaSeance, vinsDuFrigo } from '@/lib/centiloc/appairage';
 import { lireSeance } from '@/lib/centiloc/seance';
 import { lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { centilocConfigure } from '@/lib/centiloc/client';
@@ -17,6 +17,7 @@ import { ChoixVin } from './ChoixVin';
 
 export const dynamic = 'force-dynamic';
 
+const jourHeure = (iso: string) => new Date(iso).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-BE', { timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit' });
 
 export default async function Tags({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
@@ -28,6 +29,7 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
   const vin = seance ? vins.find((v) => v.lignes.some((l) => l.id === seance.vin)) : undefined;
   const associes = seance && vin ? await tagsDeLaSeance(requete, u.email, seance.depuis) : [];
   const tagScanne = (await searchParams).tag;
+  const derniers = await derniersTags(requete);
   // App iPhone : ses accès, et le code qui vient d'être créé (montré une seule fois, deux minutes).
   const [acces, codeNeuf, adresse] = [await listerAcces(requete), (await cookies()).get('qv_code_app')?.value ?? null, await adresseSite('/admin')];
   return (
@@ -77,6 +79,16 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
               </div>))}
           </section>
         </>)}
+      {/* Derniers tags associés (app iPhone ou site) : pour vérifier un scan, et retirer une erreur. */}
+      <section className="carte-bo pile" style={{ gap: 8 }}>
+        <h2 style={{ margin: 0 }}>Derniers tags associés</h2>
+        {!derniers.length && <p className="discret" style={{ margin: 0 }}>Aucun tag associé à un vin.</p>}
+        {derniers.map((t) => (
+          <div key={t.uid} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', borderTop: '1px solid var(--separation)', paddingTop: 8 }}>
+            <span><b>{t.vin}</b><br /><span className="petit discret"><span style={{ fontFamily: 'ui-monospace, monospace' }}>{t.uid}</span> · {jourHeure(t.appaire_le)}{t.par?.startsWith('app:') ? ` · app ${t.par.slice(4)}` : ''}</span></span>
+            <FormulaireAdmin action={retirerAssociation.bind(null, t.uid)}><button className="btn fantome petit">Retirer</button></FormulaireAdmin>
+          </div>))}
+      </section>
       <section className="carte-bo pile" style={{ gap: 8 }}>
         <h2 style={{ margin: 0 }}>Scan avec l’iPhone</h2>
         <p className="petit" style={{ margin: 0 }}>Un iPhone ouvre le lien inscrit sur le tag. Pour qu’il mène ici, ce lien doit pointer vers Quid Vinum. {compte.lies} tag{compte.lies > 1 ? 's' : ''} sur {compte.total} y mènent déjà ; {compte.associes} ont un vin.</p>

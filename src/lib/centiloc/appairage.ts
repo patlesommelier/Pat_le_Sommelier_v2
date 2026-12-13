@@ -78,3 +78,10 @@ export const tagsDeLaSeance = (q: Base, par: string, depuis: string) => q<TagAss
   `select t.uid, dv.libelle || coalesce(' ' || t.millesime, '') as vin, t.etat, t.appaire_le::text, t.lien
      from centiloc_tag t join distributeur_vin dv on dv.id = t.distributeur_vin_id
     where t.appaire_par = $1 and t.appaire_le >= $2::timestamptz order by t.appaire_le desc limit 200`, [par, depuis]);
+
+/** Les derniers tags associés à un vin, par l'app iPhone ou le site : pour vérifier un scan. */
+export const derniersTags = (q: Base, n = 30) => q<TagAssocie & { par: string | null }>(
+  `select t.uid, coalesce(case when c.statut::text <> 'retire' then c.nom end, dv.libelle) || coalesce(' ' || t.millesime, '') as vin,
+          t.etat, t.appaire_le::text, t.lien, t.appaire_par as par
+     from centiloc_tag t join distributeur_vin dv on dv.id = t.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
+    where t.appaire_le is not null order by t.appaire_le desc limit $1`, [n]);
