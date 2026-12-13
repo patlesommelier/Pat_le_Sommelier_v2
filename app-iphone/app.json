@@ -21,6 +21,12 @@
         {
           "nfcPermission": "Quid Vinum lit les étiquettes NFC des bouteilles pour les associer à un vin."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "mode": "development"
+        }
       ]
     ]
   }
