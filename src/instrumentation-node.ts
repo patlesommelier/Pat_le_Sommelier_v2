@@ -5,6 +5,8 @@ import { envoyerRappelsInventaire } from './lib/inscription/rappel-inventaire';
 import { catalogueDepuisWineMS, synchroniserFrigos } from './lib/frigos/winems';
 import { traiterFrigos } from './lib/frigos/mouvements';
 import { releverCentiloc } from './lib/centiloc/tache';
+import { envoyerAlertesFrigos } from './lib/alertes/frigos';
+import { requete } from './lib/db';
 
 const passer = () => {
   envoyerRelances()
@@ -38,3 +40,11 @@ setInterval(bonsFrigos, 10 * 60 * 1000);
 const centiloc = () => releverCentiloc().catch((e) => console.error('[centiloc]', (e as Error).message));
 setTimeout(centiloc, 75 * 1000);
 setInterval(centiloc, 60 * 1000);
+
+// Alertes des frigos pour l'app iPhone (retraits, ventes, anomalies), toutes les minutes, juste après le relevé Centiloc.
+// Sans réglages APNS_* : rien.
+const alertes = () => envoyerAlertesFrigos(requete)
+  .then((n) => { if (n) console.log(`[alertes] ${n} notification(s) envoyée(s)`); })
+  .catch((e) => console.error('[alertes]', (e as Error).message));
+setTimeout(alertes, 105 * 1000);
+setInterval(alertes, 60 * 1000);

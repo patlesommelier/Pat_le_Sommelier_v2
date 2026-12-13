@@ -57,3 +57,8 @@ export const associerTags = (a: Acces, vin: string, millesime: number | null, ui
   appel<{ resultats: ResultatTag[] }>(a, '/api/app/tags', { vin, millesime, uids, remplacer }).then((r) => r.resultats);
 export const listerFrigos = (a: Acces) => appel<{ frigos: Frigo[]; releve_le: string | null }>(a, '/api/app/frigos');
 export const changerCycle = (a: Acces, id: string, cycle: 0 | 1 | 2) => appel<{ ok: true }>(a, `/api/app/frigos/${id}`, { cycle });
+
+export interface ChoixAlertes { retraits: boolean; ventes: boolean; anomalies: boolean }
+export const inscrireAlertes = (a: Acces, token: string, choix: ChoixAlertes) =>
+  appel<{ ok: true } & ChoixAlertes>(a, '/api/app/appareil', { token, ...choix });
+export const alerteEssai = (a: Acces, token: string) => appel<{ ok: true }>(a, '/api/app/appareil/essai', { token });

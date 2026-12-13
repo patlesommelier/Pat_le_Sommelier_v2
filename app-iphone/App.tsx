@@ -7,15 +7,18 @@ import { Acces, accesEnregistre, oublierAcces } from './src/api';
 import Connexion from './src/Connexion';
 import Associer from './src/Associer';
 import Frigos from './src/Frigos';
+import Alertes, { choixEnregistres, inscrire } from './src/Alertes';
 import { C, s } from './src/style';
 
-type Onglet = 'associer' | 'frigos';
+type Onglet = 'associer' | 'frigos' | 'alertes';
 
 export default function App() {
   const [acces, setAcces] = useState<Acces | null | undefined>(undefined);
   const [onglet, setOnglet] = useState<Onglet>('associer');
 
   useEffect(() => { accesEnregistre().then(setAcces).catch(() => setAcces(null)); }, []);
+  // Inscription aux alertes dès la connexion (le jeton de notification peut changer d'un lancement à l'autre).
+  useEffect(() => { if (acces) choixEnregistres().then((c) => inscrire(acces, c, true)).catch(() => {}); }, [acces]);
 
   async function deconnecter() {
     await oublierAcces();
@@ -35,10 +38,10 @@ export default function App() {
       {!acces ? <Connexion surConnexion={setAcces} /> : (
         <>
           <View style={{ flex: 1 }}>
-            {onglet === 'associer' ? <Associer acces={acces} surRefus={codeRefuse} /> : <Frigos acces={acces} surRefus={codeRefuse} />}
+            {onglet === 'associer' ? <Associer acces={acces} surRefus={codeRefuse} /> : onglet === 'frigos' ? <Frigos acces={acces} surRefus={codeRefuse} /> : <Alertes acces={acces} />}
           </View>
           <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.ligne, backgroundColor: C.blanc }}>
-            {([['associer', 'Associer'], ['frigos', 'Frigos']] as [Onglet, string][]).map(([o, libelle]) => (
+            {([['associer', 'Associer'], ['frigos', 'Frigos'], ['alertes', 'Alertes']] as [Onglet, string][]).map(([o, libelle]) => (
               <Pressable key={o} style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }} onPress={() => setOnglet(o)}>
                 <Text style={{ fontSize: 16, fontWeight: onglet === o ? '700' : '500', color: onglet === o ? C.vin : C.doux }}>{libelle}</Text>
               </Pressable>

@@ -40,7 +40,29 @@ npx expo run:ios --device --configuration Release
 1. Dans l'admin Quid Vinum, « Tags et bouteilles », créer un code d'accès.
 2. Le copier, l'envoyer sur l'iPhone (AirDrop, Notes), le coller dans l'app.
 
-## 5. Plus tard : TestFlight
+## 5. Alertes (notifications)
+
+L'onglet **Alertes** choisit ce que l'iPhone reçoit : bouteille retirée, bouteille vendue, anomalies (frigo déconnecté,
+température hors 4–20 °C, bouteille sortie d'un frigo qui n'est pas en service). Le site vérifie toutes les minutes.
+
+Réglage une seule fois, sur le compte Apple Developer :
+
+1. https://developer.apple.com/account → « Certificates, IDs & Profiles » → **Keys** → « + ».
+2. Nom : « Quid Vinum notifications ». Cocher **Apple Push Notifications service (APNs)**, « Configure » :
+   environnement **Sandbox & Production**, restriction **Team Scoped (All Topics)**. Continuer, enregistrer.
+3. **Télécharger** le fichier `AuthKey_XXXXXXXXXX.p8` (une seule fois possible : le garder en lieu sûr).
+   Noter le **Key ID** (10 caractères) et le **Team ID** (en haut à droite de la page, ou dans « Membership »).
+4. Dans Coolify, variables de l'application :
+   - `APNS_KEY` : tout le contenu du fichier .p8 (ouvert avec TextEdit), lignes BEGIN et END comprises ;
+   - `APNS_KEY_ID` : le Key ID ;
+   - `APNS_TEAM_ID` : le Team ID.
+   Puis « Deploy ».
+5. Dans l'app, onglet Alertes : « Envoyer une alerte d'essai ».
+
+Après l'ajout des alertes, l'app doit être réinstallée depuis le Mac (nouveau téléchargement, puis étapes 3 et la
+« Team » dans Xcode si elle est redemandée).
+
+## 6. Plus tard : TestFlight
 
 Pour installer l'app sans câble ni Mac, il faudra la publier sur TestFlight (App Store Connect, identifiant `com.lvqnep.quidvinum`). À faire une fois le compte développeur actif.
 
