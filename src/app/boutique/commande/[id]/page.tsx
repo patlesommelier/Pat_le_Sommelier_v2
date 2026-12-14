@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { approuverCommandeBoutique, modifierPanierBoutique } from '../../actions';
 import { Message } from '@/components/admin/Ui';
+import { EnteteBoutique, TitreSection } from '@/components/boutique/Entete';
 import { referenceCommande } from '@/lib/bon-commande';
 import { clientConnecte, demande, libelleStatut } from '@/lib/boutique/donnees';
 
@@ -17,9 +18,9 @@ export default async function CommandeBoutique({ params, searchParams }: { param
   const ref = referenceCommande({ numero: k.numero, date: new Date(k.cree_le) });
   const bouteilles = k.lignes.reduce((n, l) => n + l.quantite, 0);
   return (
-    <div className="bo" style={{ minHeight: '100vh' }}>
-      <main className="pile" style={{ gap: 16, maxWidth: 760, margin: '0 auto', padding: '28px 16px 40px' }}>
-        <header><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Bon de commande {ref}</h1>
+    <div className="bo"><EnteteBoutique email={compte!.email} compact />
+      <main className="pile lv-page" style={{ gap: 16, maxWidth: 800 }}>
+        <header className="pile" style={{ gap: 6, alignItems: 'center' }}><TitreSection>Bon de commande {ref}</TitreSection>
           <span className="discret">{k.statut === 'brouillon' ? 'À relire et à approuver avant l’envoi à LVQNEP' : libelleStatut(k.statut)}</span></header>
         <Message erreur={(await searchParams).erreur} />
         <section className="carte-bo pile" style={{ gap: 10 }}>

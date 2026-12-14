@@ -1,0 +1,71 @@
+/* Boutique LVQNEP — identité « axe 2 » de Loyal Wines (Become Studio) : aubergine #3F143C, bordeaux #690F17, noir #231F20,
+   crème #F3F1E1 ; titres en capitales fines très espacées (Josefin Sans, proche de la RNS Camelia de la charte), texte en Jost
+   (proche de l'Avenir). Les pages gardent les classes du back-office (.bo, .carte-bo, .btn…), recolorées ici. */
+.lvqnep .bo {
+  --encre: #3F143C; --encre-fonce: #2C0D2A; --rouge: #690F17; --fuchsia: #690F17;
+  --texte: #231F20; --discret: #5E5652; --etiquette: #5E5652;
+  --ligne: #E2DCC6; --ligne-forte: #CFC7AC; --separation: #ECE7D5;
+  --fond: #F3F1E1; --carte: #FFFDF6; --survol: #F8F5E8; --rose: #EFE7EC; --rose-pale: #EFE7EC;
+  --ombre: 0 18px 40px -32px rgba(35, 31, 32, 0.45);
+  --police-lv: 'Jost', 'Avenir Next', Avenir, 'Helvetica Neue', sans-serif;
+  font-weight: 400; background: var(--fond); display: block;
+}
+.lvqnep.lvqnep .bo, .lvqnep.lvqnep .bo * { font-family: var(--police-lv); }
+.lvqnep .lv-fin, .lvqnep .bo .lv-fin { --police-lv: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300; }
+.lvqnep .bo b, .lvqnep .bo strong { font-weight: 500; }
+.lvqnep .bo h1, .lvqnep .bo h2, .lvqnep .bo h3 { font-weight: 400; letter-spacing: 0; }
+
+/* En-tête */
+.lv-entete { background: #3F143C; color: #F3F1E1; padding: 14px 16px 30px; }
+.lv-barre { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 28px; flex-wrap: wrap; }
+.lv-petites-capitales { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: rgba(243, 241, 225, .72); }
+.lv-compte { display: flex; align-items: center; gap: 14px; margin: 0; min-width: 0; }
+.lv-email { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; font-size: 12.5px; }
+.lv-lien-capitales { background: none; border: 0; border-bottom: 1px solid rgba(243, 241, 225, .5); padding: 2px 0; cursor: pointer; color: #F3F1E1;
+  font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+.lv-lien-capitales:hover { border-bottom-color: #F3F1E1; }
+.lv-logo { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 10px auto 0; width: fit-content; text-decoration: none; color: #F3F1E1 !important; }
+.lv-logo:hover { color: #FFFFFF !important; }
+.lv-logo svg { margin-bottom: 18px; }
+.lv-les-vins { font-size: clamp(30px, 6vw, 44px); letter-spacing: .42em; text-transform: uppercase; line-height: 1; margin-right: -.42em; }
+.lv-sous-titre { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: clamp(11px, 2.4vw, 13.5px); letter-spacing: .38em; text-transform: uppercase; white-space: nowrap; }
+.lv-sous-titre i, .lv-titre-section i { display: block; width: 22px; height: 1px; background: currentColor; flex: none; }
+.lv-sous-titre i:last-child { margin-left: -.38em; }
+
+/* Corps */
+.lv-page { max-width: 980px; margin: 0 auto; padding: 36px 16px 56px; box-sizing: border-box; }
+.lvqnep .bo .lv-titre-section { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0 4px !important;
+  font-size: clamp(19px, 3vw, 24px) !important; letter-spacing: .3em; text-transform: uppercase; color: #3F143C; text-align: center; }
+.lv-titre-section i { width: 34px; }
+.lvqnep .carte-bo { border-radius: 2px; }
+.lvqnep .lv-vin { padding: 18px 20px !important; }
+.lvqnep .lv-vin-nom { font-size: 17px; font-weight: 500; letter-spacing: .01em; }
+.lvqnep .lv-vin-texte { margin: 14px 0 0; line-height: 1.6; color: #3A3335; font-size: 15px; }
+.lvqnep .lv-prix { font-size: 18px; font-weight: 500; }
+.lvqnep .lv-dispo { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--discret); }
+
+/* Boutons : rectangles, capitales espacées */
+.lvqnep .bo .btn { border-radius: 2px; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 500; }
+.lvqnep .bo .btn.petit { font-size: 11.5px; }
+.lvqnep .bo .btn.fantome { letter-spacing: .1em; }
+.lvqnep .bo .bouton-panier { letter-spacing: 0; }
+.lvqnep .panier-flottant { border-radius: 2px !important; }
+.lvqnep .bo input, .lvqnep .bo textarea, .lvqnep .bo select { border-radius: 2px !important; }
+
+/* Pages de connexion : la carte sous l'en-tête, centrée */
+.lvqnep .bo-connexion { min-height: 0; padding: 40px 16px 64px; }
+.lvqnep .bo-connexion .carte-bo { margin: 0 auto; }
+.lvqnep .lv-intro { text-align: center; }
+.lvqnep .bo .lv-intro h1 { font-size: 22px; letter-spacing: .24em; text-transform: uppercase; color: #3F143C; }
+
+/* Colonnes d'un vin : alignées d'une ligne à l'autre sur ordinateur, les unes sous les autres sur téléphone. */
+.lvqnep .lv-sans-photo { width: 64px; }
+.lvqnep .lv-colonne-prix { text-align: right; min-width: 120px; white-space: nowrap; }
+.lvqnep .lv-colonne-panier { display: flex; align-items: center; gap: 12px; width: 290px; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .lvqnep .lv-sans-photo { display: none; }
+  .lvqnep .lv-colonne-prix { text-align: left; min-width: 0; }
+  .lvqnep .lv-colonne-panier { width: auto; flex: 1 1 auto; }
+  .lv-entete { padding-bottom: 24px; }
+  .lv-barre { justify-content: center; text-align: center; }
+}
