@@ -13,7 +13,7 @@ export default async function MotDePasse({ searchParams }: { searchParams: Promi
     <div className="bo"><EnteteBoutique compact />
     <div className="bo-connexion">
       <form action={changerMotDePasseBoutique} className="carte-bo sticker">
-        <div className="lv-intro"><h1 className="lv-fin">Mon mot de passe</h1><span className="discret">{u!.email}</span></div>
+        <div className="lv-intro"><h1 className="lv-bellota">Mon mot de passe</h1><span className="discret">{u!.email}</span></div>
         <Message erreur={erreur} />
         <div className="champ"><label htmlFor="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" required minLength={10} autoComplete="new-password" /><span className="aide">10 caractères au moins</span></div>
         <div className="champ"><label htmlFor="mdp2">Confirmer</label><input id="mdp2" name="mdp2" type="password" required autoComplete="new-password" /></div>

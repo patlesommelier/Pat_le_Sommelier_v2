@@ -13,7 +13,7 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
     <div className="bo"><EnteteBoutique compact />
     <div className="bo-connexion">
       <form action={sInscrireBoutique} className="carte-bo sticker" style={{ maxWidth: 480 }}>
-        <div className="lv-intro"><h1 className="lv-fin">Créer mon compte</h1></div>
+        <div className="lv-intro"><h1 className="lv-bellota">Créer mon compte</h1></div>
         <Message erreur={sp.erreur} />
         <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required autoComplete="name" defaultValue={sp.nom} /></div>
         <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>

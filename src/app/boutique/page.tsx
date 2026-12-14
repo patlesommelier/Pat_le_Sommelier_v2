@@ -12,7 +12,7 @@ import { classer } from '@/lib/lvqnep/calculs';
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 const jour = (d: string) => new Date(d).toLocaleDateString('fr-BE', { dateStyle: 'long', timeZone: 'Europe/Brussels' });
-const Intro = ({ titre }: { titre: string }) => <div className="lv-intro"><h1 className="lv-fin">{titre}</h1></div>;
+const Intro = ({ titre }: { titre: string }) => <div className="lv-intro"><h1 className="lv-bellota">{titre}</h1></div>;
 
 export default async function Boutique({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string; oubli?: string; email?: string }> }) {
   const sp = await searchParams;

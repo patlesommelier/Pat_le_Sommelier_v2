@@ -15,7 +15,7 @@ export default function BoutiqueLayout({ children }: { children: React.ReactNode
   return (
     <div className="lvqnep">
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Jost:wght@400;500&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellota+Text:wght@400&family=Jost:wght@300;400;500;600&display=swap" precedence="default" />
       {children}
     </div>
   );
