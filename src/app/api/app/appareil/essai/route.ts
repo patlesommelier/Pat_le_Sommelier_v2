@@ -7,6 +7,13 @@ import { notifier } from '@/lib/alertes/frigos';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  try { return await traiter(req); } catch (e) {
+    console.error('[alertes]', e);
+    return Response.json({ erreur: `Erreur du serveur : ${(e as Error).message}` }, { status: 500 });
+  }
+}
+
+async function traiter(req: Request) {
   const acces = await accesDe(requete, req.headers.get('authorization'));
   if (!acces) return Response.json({ erreur: 'Code d’accès refusé.' }, { status: 401 });
   const r = reglagesApns();

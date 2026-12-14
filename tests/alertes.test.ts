@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { composerAlertes } from '../src/lib/alertes/frigos';
-import { jetonApns, reglagesApns } from '../src/lib/alertes/apns';
+import { cleP8, jetonApns, reglagesApns } from '../src/lib/alertes/apns';
 
 test('alertes : une notification par restaurant et par sorte', () => {
   const s = (cle: string, restaurant: string, en_service: boolean, vin: string) => ({ cle, restaurant, frigo: 'Frigo 1', en_service, vin });
@@ -36,4 +36,16 @@ test('APNs : réglages et jeton ES256 vérifiable', () => {
   assert.deepEqual(JSON.parse(Buffer.from(h, 'base64url').toString()), { alg: 'ES256', kid: 'ABC123' });
   assert.deepEqual(JSON.parse(Buffer.from(c, 'base64url').toString()), { iss: 'TEAM42', iat: 1_700_000_000 });
   assert.ok(verify('sha256', Buffer.from(`${h}.${c}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
+});
+
+test('APNs : clé collée sans retours à la ligne, ou avec guillemets', () => {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  const attendu = cleP8(pem);
+  assert.equal(cleP8(pem.replace(/\n/g, ' ')), attendu);
+  assert.equal(cleP8(`"${pem.replace(/\n/g, '\\n')}"`), attendu);
+  assert.equal(cleP8(pem.replace(/\n/g, '')), attendu);
+  assert.equal(cleP8('  '), null);
+  const r = reglagesApns({ APNS_KEY: pem.replace(/\n/g, ' '), APNS_KEY_ID: 'K', APNS_TEAM_ID: 'T' })!;
+  assert.ok(jetonApns(r, 1).split('.').length === 3);
 });

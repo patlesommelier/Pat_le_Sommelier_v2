@@ -5,6 +5,13 @@ import { accesDe } from '@/lib/app-iphone/acces';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  try { return await traiter(req); } catch (e) {
+    console.error('[alertes]', e);
+    return Response.json({ erreur: `Erreur du serveur : ${(e as Error).message}` }, { status: 500 });
+  }
+}
+
+async function traiter(req: Request) {
   const acces = await accesDe(requete, req.headers.get('authorization'));
   if (!acces) return Response.json({ erreur: 'Code d’accès refusé.' }, { status: 401 });
   const c = await req.json().catch(() => null) as { token?: unknown; retraits?: unknown; ventes?: unknown; anomalies?: unknown } | null;
