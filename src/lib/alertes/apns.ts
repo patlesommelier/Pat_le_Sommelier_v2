@@ -7,9 +7,16 @@ import { createPrivateKey, sign } from 'node:crypto';
 export interface ReglagesApns { cle: string; cleId: string; equipe: string; sujet: string }
 
 export function reglagesApns(env: Record<string, string | undefined> = process.env): ReglagesApns | null {
-  const cle = env.APNS_KEY?.replace(/\\n/g, '\n').trim();
+  const cle = cleP8(env.APNS_KEY);
   if (!cle || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) return null;
   return { cle, cleId: env.APNS_KEY_ID.trim(), equipe: env.APNS_TEAM_ID.trim(), sujet: env.APNS_TOPIC?.trim() || 'com.lvqnep.quidvinum' };
+}
+
+/** La clé .p8 telle que collée dans Coolify (guillemets, « \\n », retours à la ligne perdus ou espaces) remise en forme PEM. */
+export function cleP8(brut: string | undefined): string | null {
+  const corps = (brut ?? '').replace(/\\n/g, '\n').replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/["'\s]/g, '');
+  if (!corps) return null;
+  return `-----BEGIN PRIVATE KEY-----\n${corps.match(/.{1,64}/g)!.join('\n')}\n-----END PRIVATE KEY-----\n`;
 }
 
 const b64 = (x: Buffer | string) => Buffer.from(x).toString('base64url');
@@ -32,13 +39,15 @@ const HOTES = { production: 'https://api.push.apple.com', sandbox: 'https://api.
 
 /** Envoie une notification à un iPhone. « mauvais-environnement » : le jeton est de l'autre serveur Apple (app de test ou App Store). */
 export function envoyerApns(r: ReglagesApns, token: string, env: keyof typeof HOTES, n: Notification): Promise<{ resultat: ResultatEnvoi; detail?: string }> {
+  let auth: string;
+  try { auth = jetonApns(r); } catch (e) { return Promise.resolve({ resultat: 'erreur', detail: `clé APNS_KEY illisible (${(e as Error).message})` }); }
   return new Promise((ok) => {
     const client = connect(HOTES[env]);
     const fin = (resultat: ResultatEnvoi, detail?: string) => { client.close(); ok({ resultat, detail }); };
     client.on('error', (e) => fin('erreur', e.message));
     const req = client.request({
       ':method': 'POST', ':path': `/3/device/${token}`,
-      authorization: `bearer ${jetonApns(r)}`, 'apns-topic': r.sujet, 'apns-push-type': 'alert', 'apns-priority': '10',
+      authorization: `bearer ${auth}`, 'apns-topic': r.sujet, 'apns-push-type': 'alert', 'apns-priority': '10',
       'content-type': 'application/json',
     });
     let statut = 0, reponse = '';
