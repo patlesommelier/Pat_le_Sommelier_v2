@@ -30,7 +30,7 @@ const STOCK: { vin: string; stock: number; etat: string; alerte?: boolean }[] = 
 
 // Les chiffres mis en avant (demande du 14 décembre 2026) : un grand nombre en tête de chaque carte, « jusqu'à » au-dessus.
 const GAINS: { titre: string; icone: string; chiffre: string; mesure: string; points: string[] }[] = [
-  { titre: 'Vos revenus vin qui augmentent', icone: 'coeur', chiffre: '+15 %', mesure: 'de chiffre d’affaires vin',
+  { titre: 'Vos revenus vin qui augmentent', icone: 'coeur', chiffre: '+14 %', mesure: 'de chiffre d’affaires',
     points: ['Des clients mieux conseillés', 'Une offre mieux présentée', 'Une équipe formée au vin', 'Des vins d’exception à la carte'] },
   { titre: 'Moins de coûts', icone: 'stock', chiffre: '−25 %', mesure: 'de coûts',
     points: ['Une carte des vins mieux construite', 'Moins de stock qui dort', 'Moins d’argent immobilisé', 'Des commandes plus simples'] },
