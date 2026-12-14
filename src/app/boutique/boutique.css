@@ -56,8 +56,8 @@
 .lvqnep .bo input, .lvqnep .bo textarea, .lvqnep .bo select { border-radius: 0 !important; }
 
 /* Pages de connexion */
-.lvqnep .bo-connexion { min-height: 0; padding: 44px 16px 64px; background: #F7F4EF; }
-.lvqnep .bo-connexion .carte-bo { margin: 0 auto; }
+.lvqnep .bo-connexion { min-height: 0; padding: 44px 16px 64px; background: #FFFFFF; }
+.lvqnep .bo-connexion .carte-bo { margin: 0 auto; box-shadow: none; }
 .lvqnep .lv-intro { text-align: center; }
 .lvqnep .bo .lv-intro h1 { font-size: 30px; font-weight: 400; color: #231F20; }
 
