@@ -1,0 +1,73 @@
+/* Boutique LVQNEP — charte « axe 3 » de Loyal Wines (Become Studio), avec le logo de l'« axe 2 » : fond blanc, noir #231F20, rouge #8E181D, sable #C5B9A8,
+   or #C19C47 ; le nom en capitales géométriques espacées (Jost, proche de l'Avenir du logotype), les titres d'accroche en
+   Bellota (police de la charte), le texte en Jost. Les pages gardent les classes du back-office (.bo, .carte-bo, .btn…), recolorées ici. */
+.lvqnep .bo {
+  --encre: #8E181D; --encre-fonce: #6F1216; --rouge: #8E181D; --fuchsia: #8E181D;
+  --texte: #231F20; --discret: #6A625C; --etiquette: #6A625C;
+  --ligne: #E6E0D6; --ligne-forte: #C5B9A8; --separation: #EFEAE2;
+  --fond: #FFFFFF; --carte: #FFFFFF; --survol: #FAF8F4; --rose: #F6EFEA; --rose-pale: #F6EFEA;
+  --or: #C19C47; --sable: #C5B9A8; --noir: #231F20;
+  --ombre: 0 18px 40px -34px rgba(35, 31, 32, 0.5);
+  --police-lv: 'Jost', 'Avenir Next', Avenir, 'Helvetica Neue', sans-serif;
+  font-weight: 400; background: var(--fond); display: block;
+}
+.lvqnep.lvqnep .bo, .lvqnep.lvqnep .bo * { font-family: var(--police-lv); }
+.lvqnep .lv-bellota, .lvqnep .bo .lv-bellota { --police-lv: 'Bellota Text', 'Jost', sans-serif; }
+.lvqnep .bo b, .lvqnep .bo strong { font-weight: 500; }
+.lvqnep .bo h1, .lvqnep .bo h2, .lvqnep .bo h3 { font-weight: 500; letter-spacing: 0; }
+
+/* En-tête : blanc, le logo au centre, un filet sable dessous */
+.lv-entete { background: #FFFFFF; color: #231F20; padding: 14px 16px 34px; border-bottom: 1px solid #E6E0D6; }
+.lv-barre { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 28px; flex-wrap: wrap; }
+.lv-petites-capitales { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: #6A625C; }
+.lv-compte { display: flex; align-items: center; gap: 14px; margin: 0; min-width: 0; }
+.lv-email { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .03em; font-size: 12.5px; }
+.lv-lien-capitales { background: none; border: 0; border-bottom: 1.5px solid #8E181D; padding: 2px 0; cursor: pointer; color: #231F20;
+  font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; }
+.lv-logo { display: flex; flex-direction: column; align-items: center; margin: 14px auto 0; width: fit-content; text-decoration: none; color: #231F20 !important; }
+.lv-logo:hover { color: #8E181D !important; }
+/* Logo de l'axe 2 : sceau, « LES VINS » en capitales fines très espacées (Josefin Sans, proche de la RNS Camelia), sous-titre entre deux traits. */
+.lvqnep .lv-logo-fin, .lvqnep .bo .lv-logo-fin { --police-lv: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300; }
+.lv-logo svg { margin-bottom: 18px; }
+.lv-les-vins { font-size: clamp(30px, 6vw, 44px); letter-spacing: .42em; text-transform: uppercase; line-height: 1; margin-right: -.42em; }
+.lv-sous-titre { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: clamp(11px, 2.4vw, 13.5px); letter-spacing: .38em; text-transform: uppercase; white-space: nowrap; }
+.lv-sous-titre i { display: block; width: 22px; height: 1px; background: currentColor; flex: none; }
+.lv-sous-titre i:last-child { margin-left: -.38em; }
+
+/* Corps */
+.lv-page { max-width: 980px; margin: 0 auto; padding: 40px 16px 60px; box-sizing: border-box; }
+.lvqnep .bo .lv-titre-section { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0 6px !important;
+  font-size: clamp(16px, 2.6vw, 19px) !important; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: #231F20; text-align: center; }
+.lv-titre-section span { color: #8E181D; font-weight: 600; }
+.lvqnep .carte-bo { border-radius: 0; border-color: #E6E0D6; }
+.lvqnep .lv-vin { padding: 18px 20px !important; border-left: 3px solid #C5B9A8 !important; }
+.lvqnep .lv-vin:hover { border-left-color: #C19C47 !important; }
+.lvqnep .lv-vin-nom { font-size: 17px; font-weight: 500; }
+.lvqnep .lv-vin-texte { margin: 14px 0 0; line-height: 1.6; color: #3A3335; font-size: 15px; }
+.lvqnep .lv-prix { font-size: 18px; font-weight: 500; }
+.lvqnep .lv-dispo { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #6A625C; font-weight: 500; }
+
+/* Boutons : rectangles, capitales espacées, rouge de la charte */
+.lvqnep .bo .btn { border-radius: 0; text-transform: uppercase; letter-spacing: .16em; font-size: 11.5px; font-weight: 600; }
+.lvqnep .bo .btn.sec { border-color: #231F20; color: #231F20 !important; }
+.lvqnep .bo .btn.fantome { letter-spacing: .1em; }
+.lvqnep .bo .bouton-panier { letter-spacing: 0; }
+.lvqnep .panier-flottant { border-radius: 0 !important; }
+.lvqnep .bo input, .lvqnep .bo textarea, .lvqnep .bo select { border-radius: 0 !important; }
+
+/* Pages de connexion */
+.lvqnep .bo-connexion { min-height: 0; padding: 44px 16px 64px; background: #F7F4EF; }
+.lvqnep .bo-connexion .carte-bo { margin: 0 auto; }
+.lvqnep .lv-intro { text-align: center; }
+.lvqnep .bo .lv-intro h1 { font-size: 30px; font-weight: 400; color: #231F20; }
+
+/* Colonnes d'un vin : alignées d'une ligne à l'autre sur ordinateur, les unes sous les autres sur téléphone. */
+.lvqnep .lv-sans-photo { width: 64px; }
+.lvqnep .lv-colonne-prix { text-align: right; min-width: 120px; white-space: nowrap; }
+.lvqnep .lv-colonne-panier { display: flex; align-items: center; gap: 12px; width: 290px; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .lvqnep .lv-sans-photo { display: none; }
+  .lvqnep .lv-colonne-prix { text-align: left; min-width: 0; }
+  .lvqnep .lv-colonne-panier { width: auto; flex: 1 1 auto; }
+  .lv-barre { justify-content: center; text-align: center; }
+}

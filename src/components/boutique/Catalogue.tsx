@@ -4,6 +4,7 @@
 // fenêtre (bouteilles modifiables, retirer, vider) pour être validé. Il est enregistré à chaque changement et gardé d'une visite à l'autre.
 import { useState, useTransition } from 'react';
 import { Superposition } from '@/components/admin/Superposition';
+import { TitreSection } from './Entete';
 
 export interface VinCatalogue { id: string; libelle: string; millesime: string | null; producteur: string | null; appellation: string | null; contenance: string | null;
   etiquette_url: string | null; prix: number; stock: number; texte: string | null }
@@ -43,31 +44,31 @@ export function Catalogue({ groupes, panier, regler, valider }: {
     lancer(async () => { const retenu = await regler(v.id, voulu); setQ((x) => ({ ...x, [v.id]: retenu })); });
   };
   return (
-    <div className="pile" style={{ gap: 18 }}>
+    <div className="pile" style={{ gap: 34 }}>
       {groupes.map((g) => (
-        <section key={g.titre} className="pile" style={{ gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>{g.titre}</h2>
-          <div className="pile" style={{ gap: 10 }}>
+        <section key={g.titre} className="pile" style={{ gap: 14 }}>
+          <TitreSection>{g.titre}</TitreSection>
+          <div className="pile" style={{ gap: 12 }}>
             {g.vins.map((v) => (
-              <div key={v.id} className="carte-bo" style={{ padding: '12px 16px' }}>
+              <div key={v.id} className="carte-bo lv-vin">
                 {/* « n au panier » s'affiche sous le bouton : de la place lui est laissée avant le texte du vin. */}
                 <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginBottom: (q[v.id] ?? 0) > 0 ? 16 : 0 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {v.etiquette_url ? <img src={v.etiquette_url} alt="" style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 10, background: '#fff' }} /> : <span style={{ width: 64 }} aria-hidden="true" />}
+                  {v.etiquette_url ? <img src={v.etiquette_url} alt="" style={{ width: 64, height: 84, objectFit: 'contain' }} /> : <span className="lv-sans-photo" aria-hidden="true" />}
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                    <div><b>{v.libelle}</b>{v.millesime ? ` ${v.millesime}` : ''}</div>
+                    <div className="lv-vin-nom">{v.libelle}{v.millesime ? ` ${v.millesime}` : ''}</div>
                     <div className="petit discret">{[v.producteur, v.appellation, v.contenance].filter(Boolean).join(' · ')}</div>
                   </div>
-                  <div style={{ textAlign: 'right', minWidth: 120, whiteSpace: 'nowrap' }}><b style={{ fontSize: 17 }}>{euros(v.prix)}</b> <span className="petit discret">TVAC</span></div>
+                  <div className="lv-colonne-prix"><span className="lv-prix">{euros(v.prix)}</span> <span className="petit discret">TVAC</span></div>
                   {/* Disponibilité, puis le panier : colonne de largeur fixe, pour que les prix s'alignent d'une ligne à l'autre. */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: 290, justifyContent: 'flex-end' }}>
+                  <div className="lv-colonne-panier">
                     {v.stock > 0 ? (<>
-                      <span className="petit discret" style={{ whiteSpace: 'nowrap' }}>Disponible</span>
+                      <span className="lv-dispo" style={{ whiteSpace: 'nowrap' }}>Disponible</span>
                       <Ajout v={v} dansPanier={q[v.id] ?? 0} ajouter={(n) => changer(v, (q[v.id] ?? 0) + n)} />
-                    </>) : <span className="petit discret">Indisponible</span>}
+                    </>) : <span className="lv-dispo">Indisponible</span>}
                   </div>
                 </div>
-                {v.texte && <p style={{ margin: '12px 0 0', lineHeight: 1.5 }}>{v.texte}</p>}
+                {v.texte && <p className="lv-vin-texte">{v.texte}</p>}
               </div>
             ))}
           </div>
