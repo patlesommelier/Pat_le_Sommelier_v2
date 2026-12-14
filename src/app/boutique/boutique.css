@@ -1,4 +1,4 @@
-/* Boutique LVQNEP — identité « axe 3 » de Loyal Wines (Become Studio) : fond blanc, noir #231F20, rouge #8E181D, sable #C5B9A8,
+/* Boutique LVQNEP — charte « axe 3 » de Loyal Wines (Become Studio), avec le logo de l'« axe 2 » : fond blanc, noir #231F20, rouge #8E181D, sable #C5B9A8,
    or #C19C47 ; le nom en capitales géométriques espacées (Jost, proche de l'Avenir du logotype), les titres d'accroche en
    Bellota (police de la charte), le texte en Jost. Les pages gardent les classes du back-office (.bo, .carte-bo, .btn…), recolorées ici. */
 .lvqnep .bo {
@@ -26,12 +26,13 @@
   font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; }
 .lv-logo { display: flex; flex-direction: column; align-items: center; margin: 14px auto 0; width: fit-content; text-decoration: none; color: #231F20 !important; }
 .lv-logo:hover { color: #8E181D !important; }
-/* Le cercle s'ouvre à droite : « ES VINS » y entre, à la place du « OYAL » de Loyal (mêmes proportions). */
-.lv-ligne-logo { display: flex; align-items: center; }
-.lv-es-vins { margin-left: calc(var(--h) * -0.09); transform: translateY(calc(var(--h) * 0.045)); font-size: calc(var(--h) * 0.41);
-  font-weight: 400; letter-spacing: .36em; text-transform: uppercase; line-height: 1; white-space: nowrap; margin-right: -.36em; }
-.lv-sous-titre { margin-top: 12px; font-size: clamp(10.5px, 2.4vw, 12.5px); letter-spacing: .42em; text-transform: uppercase; white-space: nowrap; font-weight: 500;
-  margin-right: -.42em; padding-left: calc(var(--h, 104px) * .1); }
+/* Logo de l'axe 2 : sceau, « LES VINS » en capitales fines très espacées (Josefin Sans, proche de la RNS Camelia), sous-titre entre deux traits. */
+.lvqnep .lv-logo-fin, .lvqnep .bo .lv-logo-fin { --police-lv: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300; }
+.lv-logo svg { margin-bottom: 18px; }
+.lv-les-vins { font-size: clamp(30px, 6vw, 44px); letter-spacing: .42em; text-transform: uppercase; line-height: 1; margin-right: -.42em; }
+.lv-sous-titre { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: clamp(11px, 2.4vw, 13.5px); letter-spacing: .38em; text-transform: uppercase; white-space: nowrap; }
+.lv-sous-titre i { display: block; width: 22px; height: 1px; background: currentColor; flex: none; }
+.lv-sous-titre i:last-child { margin-left: -.38em; }
 
 /* Corps */
 .lv-page { max-width: 980px; margin: 0 auto; padding: 40px 16px 60px; box-sizing: border-box; }
@@ -69,6 +70,4 @@
   .lvqnep .lv-colonne-prix { text-align: left; min-width: 0; }
   .lvqnep .lv-colonne-panier { width: auto; flex: 1 1 auto; }
   .lv-barre { justify-content: center; text-align: center; }
-  .lv-ligne-logo { --h: 64px !important; }
-  .lv-ligne-logo svg { height: 64px; width: 64px; }
 }

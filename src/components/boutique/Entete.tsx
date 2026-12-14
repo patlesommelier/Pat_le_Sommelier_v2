@@ -1,5 +1,5 @@
-// En-tête de la boutique LVQNEP (identité « axe 3 ») : fond blanc, le L bouclé dans son cercle ouvert suivi de « ES VINS »
-// (comme « LOYAL »), « · QUI N'EXISTENT PAS · » dessous ; en haut, l'accès membres et la déconnexion.
+// En-tête de la boutique LVQNEP : charte de l'« axe 3 » (fond blanc, noir, rouge) avec le logo de l'« axe 2 » — sceau ovale au
+// L bouclé, « LES VINS » en capitales fines espacées, « — QUI N'EXISTENT PAS — » dessous ; en haut, l'accès membres et la déconnexion.
 import Link from 'next/link';
 import { Sceau } from './Sceau';
 import { seDeconnecterBoutique } from '@/app/boutique/actions';
@@ -17,10 +17,9 @@ export function EnteteBoutique({ email, compact = false }: { email?: string | nu
         )}
       </div>
       <Link href="/boutique" className="lv-logo" aria-label="Les Vins Qui N’Existent Pas — catalogue">
-        <span className="lv-ligne-logo" style={{ '--h': `${compact ? 74 : 104}px` } as React.CSSProperties} aria-hidden="true">
-          <Sceau hauteur={compact ? 74 : 104} /><span className="lv-es-vins">es vins</span>
-        </span>
-        <span className="lv-sous-titre" aria-hidden="true">· Qui N’Existent Pas ·</span>
+        <Sceau hauteur={compact ? 64 : 92} />
+        <span className="lv-logo-fin lv-les-vins" aria-hidden="true">Les Vins</span>
+        <span className="lv-logo-fin lv-sous-titre" aria-hidden="true"><i />Qui N’Existent Pas<i /></span>
       </Link>
     </header>
   );
