@@ -28,9 +28,12 @@ const STOCK: { vin: string; stock: number; etat: string; alerte?: boolean }[] = 
   { vin: 'Moulin-à-Vent 2014', stock: 2, etat: 'Commande envoyée', alerte: true },
 ];
 
-const GAINS: { titre: string; icone: string; points: string[] }[] = [
-  { titre: 'Moins de coûts', icone: 'stock', points: ['Une carte des vins mieux construite', 'Moins de stock qui dort', 'Moins d’argent immobilisé', 'Des commandes plus simples'] },
-  { titre: 'Vos revenus vin qui augmentent', icone: 'coeur', points: ['Des clients mieux conseillés', 'Une offre mieux présentée', 'Une équipe formée au vin', 'Des vins d’exception à la carte'] },
+// Les chiffres mis en avant (demande du 14 décembre 2026) : un grand nombre en tête de chaque carte, « jusqu'à » au-dessus.
+const GAINS: { titre: string; icone: string; chiffre: string; mesure: string; points: string[] }[] = [
+  { titre: 'Vos revenus vin qui augmentent', icone: 'coeur', chiffre: '+14 %', mesure: 'de chiffre d’affaires',
+    points: ['Des clients mieux conseillés', 'Une offre mieux présentée', 'Une équipe formée au vin', 'Des vins d’exception à la carte'] },
+  { titre: 'Moins de coûts', icone: 'stock', chiffre: '−25 %', mesure: 'de coûts',
+    points: ['Une carte des vins mieux construite', 'Moins de stock qui dort', 'Moins d’argent immobilisé', 'Des commandes plus simples'] },
 ];
 
 const RAISONS: { titre: string; texte: string }[] = [
@@ -143,7 +146,13 @@ export function PageIntroduction({ illustration }: { illustration?: string }) {
         <div className={`${s.large} ${s.gains}`}>
           {GAINS.map((g) => (
             <article key={g.titre} className={s.gain}>
-              <span className={s.icone}><Icone nom={g.icone} taille={24} /></span>
+              <div className={s.chiffreBloc}>
+                <span className={s.jusqua}>jusqu’à</span>
+                <span className={s.chiffre}>
+                  {g.chiffre}
+                </span>
+                <span className={s.mesure}>{g.mesure}</span>
+              </div>
               <h3>{g.titre}</h3>
               <ul>{g.points.map((p) => <li key={p}>{p}</li>)}</ul>
             </article>

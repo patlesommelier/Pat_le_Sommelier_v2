@@ -103,7 +103,12 @@
 .gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--espace-m); }
 .gain { background: #FFFFFF; border: 1px solid var(--ligne); border-radius: var(--rayon-l); padding: clamp(24px, 3.4vw, 40px); box-shadow: var(--ombre-douce); }
 .icone { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 16px; border-radius: 14px; background: rgba(235, 74, 31, .1); color: var(--qv); }
-.gain h3 { font-size: clamp(24px, 2.6vw, 30px); margin-bottom: 14px; }
+.gain h3 { font-size: clamp(22px, 2.4vw, 27px); margin-bottom: 14px; }
+/* Le chiffre de chaque bénéfice : grand, orange, avec « jusqu'à » au-dessus et ce qu'il mesure en dessous. */
+.chiffreBloc { display: flex; flex-direction: column; margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--ligne); }
+.jusqua { font: 600 15px Outfit, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
+.chiffre { font: 700 clamp(64px, 9vw, 104px)/1 Outfit, sans-serif; letter-spacing: -.03em; color: var(--qv); margin: 6px 0 8px; }
+.mesure { font: 600 clamp(18px, 1.8vw, 21px) Outfit, sans-serif; color: var(--encre); }
 .gain ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .gain li { position: relative; padding-left: 28px; font-size: 17px; }
 .gain li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--qv); font-weight: 700; }
