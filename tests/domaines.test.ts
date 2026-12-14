@@ -6,8 +6,9 @@ const env = { URL_ADMIN: 'https://quidvinum.com', URL_PUBLIQUE: 'https://patleso
 
 test('domaines : chaque page de son côté', () => {
   assert.equal(cote('/t/04A2B3C4'), 'admin');
-  assert.equal(cote('/boutique'), 'admin');
-  assert.equal(cote('/boutique/inscription'), 'admin');
+  assert.equal(cote('/boutique'), 'boutique');
+  assert.equal(cote('/boutique/inscription'), 'boutique');
+  assert.equal(cote('/boutiques'), 'client');
   assert.equal(cote('/'), 'admin');
   assert.equal(cote('/admin/lola/carte'), 'admin');
   assert.equal(cote('/lola'), 'client');
@@ -40,4 +41,27 @@ test('domaines : liens envoyés par e-mail', () => {
   assert.equal(adressePour('/pat/mot-de-passe', env), 'https://patlesommelier.com');
   assert.equal(adressePour('/admin/mot-de-passe', { URL_PUBLIQUE: 'https://patlesommelier.com' }), 'https://patlesommelier.com');
   assert.equal(adressePour('/admin', {}), null);
+});
+
+test('domaines : la boutique sur lvqnep.com', () => {
+  const sans = (host: string, chemin: string) => redirectionDomaine(host, chemin, env);
+  assert.equal(sans('quidvinum.com', '/boutique'), null); // sans URL_BOUTIQUE : reste sur quidvinum.com
+  assert.equal(sans('patlesommelier.com', '/boutique'), 'https://quidvinum.com');
+  assert.equal(adressePour('/boutique', env), 'https://quidvinum.com');
+  const e = { ...env, URL_BOUTIQUE: 'https://lvqnep.com' };
+  const r = (host: string, chemin: string) => redirectionDomaine(host, chemin, e);
+  assert.equal(r('lvqnep.com', '/'), 'https://lvqnep.com/boutique#');
+  assert.equal(r('www.lvqnep.com', '/'), 'https://lvqnep.com/boutique#');
+  assert.equal(r('lvqnep.com', '/boutique'), null);
+  assert.equal(r('lvqnep.com', '/boutique/commande/12'), null);
+  assert.equal(r('www.lvqnep.com', '/boutique'), 'https://lvqnep.com');
+  assert.equal(r('quidvinum.com', '/boutique'), 'https://lvqnep.com');
+  assert.equal(r('quidvinum.com', '/boutique/inscription'), 'https://lvqnep.com');
+  assert.equal(r('lvqnep.com', '/admin'), 'https://quidvinum.com');
+  assert.equal(r('lvqnep.com', '/lola'), 'https://patlesommelier.com');
+  assert.equal(r('lvqnep.com', '/connexion/lien'), null);
+  assert.equal(r('lvqnep.com', '/api/app/vins'), null);
+  assert.equal(r('quidvinum.com', '/'), null);
+  assert.equal(adressePour('/boutique/mot-de-passe', e), 'https://lvqnep.com');
+  assert.equal(adressePour('/admin', e), 'https://quidvinum.com');
 });
