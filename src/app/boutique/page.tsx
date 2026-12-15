@@ -38,7 +38,7 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
             <Link href="/boutique?oubli=1" className="discret">Mot de passe oublié ?</Link>
           </form>
         )}
-        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Pas encore de compte ? <Link href="/boutique/inscription">Créer mon compte</Link></p>
+        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Pas encore membre ? <Link href="/boutique/inscription">Demander l’accès</Link></p>
       </div>
     </div></div>
   );
