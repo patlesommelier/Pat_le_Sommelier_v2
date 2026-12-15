@@ -1,7 +1,7 @@
 // Plusieurs adresses pour un même site : l'espace des restaurateurs (URL_ADMIN, quidvinum.com : inscription, espace restaurant,
 // super-admin), les apps des clients (URL_PUBLIQUE, patlesommelier.com : /<restaurant>, /pat, QR codes) et, si elle est
-// réglée, la boutique des particuliers de LVQNEP (URL_BOUTIQUE, lvqnep.com : /boutique ; l'accueil y ouvre la boutique).
-// Sans URL_ADMIN, tout reste sur une seule adresse ; sans URL_BOUTIQUE, la boutique reste sur l'adresse des restaurateurs.
+// réglée, le club LVQNEP et sa boutique (URL_CLUB, ancien nom URL_BOUTIQUE ; lvqnep.com : /boutique ; l'accueil y ouvre la boutique).
+// Sans URL_ADMIN, tout reste sur une seule adresse ; sans URL_CLUB, la boutique reste sur l'adresse des restaurateurs.
 
 export type Cote = 'admin' | 'client' | 'boutique' | 'commun';
 
@@ -19,7 +19,8 @@ const hote = (url: string | undefined) => { try { return url ? new URL(url).host
 const adresses = (env: Record<string, string | undefined>) => {
   const net = (v: string | undefined) => v?.trim().replace(/\/$/, '') || undefined;
   const admin = net(env.URL_ADMIN), client = net(env.URL_PUBLIQUE);
-  return { admin, client, boutique: net(env.URL_BOUTIQUE) ?? admin };
+  // URL_CLUB (lvqnep.com, le club LVQNEP) ; URL_BOUTIQUE, son ancien nom, reste lu tant qu'il est réglé.
+  return { admin, client, boutique: net(env.URL_CLUB) ?? net(env.URL_BOUTIQUE) ?? admin };
 };
 
 /**
