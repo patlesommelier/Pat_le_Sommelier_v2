@@ -251,7 +251,7 @@ export async function changerVinLvqnep(ligneId: string, retour: string, f: FormD
   await completerDepuisLesCartes(requete, d.id).catch((e) => console.error('[lvqnep] photos', e));
   revalidatePath('/admin/super/lvqnep');
   revalidatePath('/admin/super/vins', 'layout');
-  revalidatePath('/boutique');
+  revalidatePath('/club');
   const suite = retour.startsWith('/admin/super/') ? retour : '/admin/super/lvqnep';
   redirect(`/admin/super/vins/${encodeURIComponent(cuvee)}?${new URLSearchParams({ retour: suite, ok: 'Vin changé : la ligne de la cave est maintenant reliée à ce vin.' })}`);
 }

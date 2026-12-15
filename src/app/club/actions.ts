@@ -13,19 +13,19 @@ import { lignesDemande } from '@/lib/boutique/panier';
 const txt = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' && v.trim() ? v.trim() : null; };
 const vers = (chemin: string, m: Record<string, string>) => `${chemin}?${new URLSearchParams(m)}`;
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
-const site = () => adressePour('/boutique') ?? '';
+const site = () => adressePour('/club') ?? '';
 
 export async function seConnecterBoutique(f: FormData) {
   const email = txt(f, 'email') ?? '';
   const id = await verifierIdentifiants(email, String(f.get('mdp') ?? ''));
-  if (!id) redirect(vers('/boutique', { erreur: 'E-mail ou mot de passe incorrect.', email }));
+  if (!id) redirect(vers('/club', { erreur: 'E-mail ou mot de passe incorrect.', email }));
   await ouvrirSession(id!);
-  redirect('/boutique');
+  redirect('/club');
 }
 
 export async function seDeconnecterBoutique() {
   await fermerSession();
-  redirect('/boutique');
+  redirect('/club');
 }
 
 /**
@@ -34,7 +34,7 @@ export async function seDeconnecterBoutique() {
  */
 export async function sInscrireBoutique(f: FormData) {
   const nom = txt(f, 'nom')?.slice(0, 120), email = (txt(f, 'email') ?? '').toLowerCase(), mdp = String(f.get('mdp') ?? '');
-  const retour = (erreur: string) => redirect(vers('/boutique/inscription', { erreur, ...(nom ? { nom } : {}), ...(email ? { email } : {}) }));
+  const retour = (erreur: string) => redirect(vers('/club/inscription', { erreur, ...(nom ? { nom } : {}), ...(email ? { email } : {}) }));
   if (!nom) retour('Indiquez votre nom.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) retour('L’adresse e-mail ne semble pas valide.');
   if (mdp.length < MDP_MINIMUM) retour(`Le mot de passe doit faire ${MDP_MINIMUM} caractères au moins.`);
@@ -50,18 +50,18 @@ export async function sInscrireBoutique(f: FormData) {
   } else id = (await creerCompte(email, mdp)).id;
   await demanderAcces(id, email, nom!, txt(f, 'telephone'), txt(f, 'adresse'));
   await ouvrirSession(id);
-  redirect('/boutique');
+  redirect('/club');
 }
 
 /** Compte déjà connecté (restaurant, App) qui demande l'accès à la boutique. */
 export async function demanderAccesBoutique(f: FormData) {
   const compte = await compteConnecte();
-  if (!compte) redirect('/boutique');
+  if (!compte) redirect('/club');
   const nom = txt(f, 'nom')?.slice(0, 120);
-  if (!nom) redirect(vers('/boutique', { erreur: 'Indiquez votre nom.' }));
-  if (f.get('majeur') !== 'on') redirect(vers('/boutique', { erreur: 'La vente d’alcool est réservée aux personnes majeures : cochez la case pour le confirmer.' }));
+  if (!nom) redirect(vers('/club', { erreur: 'Indiquez votre nom.' }));
+  if (f.get('majeur') !== 'on') redirect(vers('/club', { erreur: 'La vente d’alcool est réservée aux personnes majeures : cochez la case pour le confirmer.' }));
   await demanderAcces(compte!.id, compte!.email, nom!, txt(f, 'telephone'), txt(f, 'adresse'));
-  redirect('/boutique');
+  redirect('/club');
 }
 
 async function demanderAcces(id: string, email: string, nom: string, telephone: string | null, adresse: string | null) {
@@ -74,20 +74,20 @@ async function demanderAcces(id: string, email: string, nom: string, telephone: 
 }
 
 export async function motDePasseOublieBoutique(f: FormData) {
-  const actif = await motDePasseOublie(txt(f, 'email') ?? '', '/boutique/mot-de-passe');
-  redirect(vers('/boutique', actif
+  const actif = await motDePasseOublie(txt(f, 'email') ?? '', '/club/mot-de-passe');
+  redirect(vers('/club', actif
     ? { info: 'Si ce compte existe, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe.' }
     : { erreur: 'L’envoi d’e-mails n’est pas encore activé : écrivez-nous pour retrouver votre accès.', oubli: '1' }));
 }
 
 export async function changerMotDePasseBoutique(f: FormData) {
   const compte = await compteConnecte();
-  if (!compte) redirect('/boutique');
+  if (!compte) redirect('/club');
   const mdp = String(f.get('mdp') ?? '');
-  if (mdp.length < MDP_MINIMUM) redirect(vers('/boutique/mot-de-passe', { erreur: `${MDP_MINIMUM} caractères minimum.` }));
-  if (mdp !== f.get('mdp2')) redirect(vers('/boutique/mot-de-passe', { erreur: 'Les deux mots de passe sont différents.' }));
+  if (mdp.length < MDP_MINIMUM) redirect(vers('/club/mot-de-passe', { erreur: `${MDP_MINIMUM} caractères minimum.` }));
+  if (mdp !== f.get('mdp2')) redirect(vers('/club/mot-de-passe', { erreur: 'Les deux mots de passe sont différents.' }));
   await definirMotDePasse(compte!.id, mdp);
-  redirect(vers('/boutique', { info: 'Votre mot de passe est enregistré. Bienvenue dans la cave en ligne de LVQNEP.' }));
+  redirect(vers('/club', { info: 'Votre mot de passe est enregistré. Bienvenue dans la cave en ligne de LVQNEP.' }));
 }
 
 /** Panier : le nombre de bouteilles d'un vin du catalogue (0 : retiré), sans dépasser le stock. Renvoie le nombre retenu. */
@@ -108,24 +108,24 @@ export async function reglerPanierBoutique(vinId: string, quantite: number): Pro
  */
 export async function validerPanierBoutique() {
   const { compte, client } = await clientConnecte();
-  if (!compte || client?.statut !== 'valide') redirect('/boutique');
+  if (!compte || client?.statut !== 'valide') redirect('/club');
   const [catalogue, panier] = await Promise.all([catalogueBoutique(), panierBoutique(compte!.id)]);
   const { lignes, refus, total } = lignesDemande(catalogue, panier);
-  if (refus.length) redirect(vers('/boutique', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
-  if (!lignes.length) redirect(vers('/boutique', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
+  if (refus.length) redirect(vers('/club', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
+  if (!lignes.length) redirect(vers('/club', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
   await requete(`delete from commande_boutique where compte_id = $1 and statut = 'brouillon'`, [compte!.id]);
   const [k] = await requete<{ id: string }>(`insert into commande_boutique (compte_id, statut, total) values ($1, 'brouillon', $2) returning id`, [compte!.id, total]);
   await requete(`insert into commande_boutique_ligne (commande_id, distributeur_vin_id, libelle, quantite, prix)
                  select $1, x.id, x.libelle, x.quantite, x.prix from unnest($2::text[], $3::text[], $4::int[], $5::numeric[]) as x(id, libelle, quantite, prix)`,
     [k.id, lignes.map((l) => l.id), lignes.map((l) => l.libelle), lignes.map((l) => l.quantite), lignes.map((l) => l.prix)]);
-  redirect(`/boutique/commande/${k.id}`);
+  redirect(`/club/commande/${k.id}`);
 }
 
 /** Bon à approuver abandonné : retour au catalogue, le panier est resté tel quel. */
 export async function modifierPanierBoutique(id: string) {
   const { compte } = await clientConnecte();
   if (compte) await requete(`delete from commande_boutique where id = $1 and compte_id = $2 and statut = 'brouillon'`, [id, compte.id]);
-  redirect('/boutique');
+  redirect('/club');
 }
 
 /**
@@ -134,14 +134,14 @@ export async function modifierPanierBoutique(id: string) {
  */
 export async function approuverCommandeBoutique(id: string, f: FormData) {
   const { compte, client } = await clientConnecte();
-  if (!compte || client?.statut !== 'valide') redirect('/boutique');
+  if (!compte || client?.statut !== 'valide') redirect('/club');
   const message = txt(f, 'message')?.slice(0, 1000) ?? null;
   const adresse = txt(f, 'adresse')?.slice(0, 300) ?? null;
   if (adresse) await requete('update client_boutique set adresse = $2 where compte_id = $1', [compte!.id, adresse]);
   const [ok] = await requete<{ id: string }>(
     `update commande_boutique set statut = 'nouvelle', message = $3, approuvee_le = now(), maj_le = now() where id = $1 and compte_id = $2 and statut = 'brouillon' returning id`,
     [id, compte!.id, message]);
-  if (!ok) redirect(vers('/boutique', { erreur: 'Ce bon de commande n’est plus à approuver.' }));
+  if (!ok) redirect(vers('/club', { erreur: 'Ce bon de commande n’est plus à approuver.' }));
   await requete('delete from panier_boutique where compte_id = $1', [compte!.id]);
   const k = (await demande(id, compte!.id))!;
   const ref = referenceCommande({ numero: k.numero, date: new Date(k.cree_le) });
@@ -155,5 +155,5 @@ export async function approuverCommandeBoutique(id: string, f: FormData) {
     texte: `Bonjour ${client!.nom},\n\nNous avons bien reçu votre commande, dont le bon est en pièce jointe :\n\n${detail}\n\nTotal : ${euros(k.total)} TVAC\n\nRien n’est encore payé : nous la validons, puis nous vous écrivons pour confirmer la disponibilité, la remise des bouteilles et le paiement.\n\nLes Vins Qui N’Existent Pas\n` })
     .catch(() => null);
   revalidatePath('/admin/super/boutique');
-  redirect(vers('/boutique', { info: `Votre commande ${ref} est envoyée à LVQNEP. Nous vous écrivons dès qu’elle est validée.` }));
+  redirect(vers('/club', { info: `Votre commande ${ref} est envoyée à LVQNEP. Nous vous écrivons dès qu’elle est validée.` }));
 }

@@ -28,7 +28,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
   return (
     <>
       <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils remplissent leur panier, approuvent leur bon de commande, et vous le validez.">
-        <Link href="/boutique" className="btn sec" target="_blank">Voir la boutique</Link>
+        <Link href="/club" className="btn sec" target="_blank">Voir la boutique</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
       <p className="petit" style={{ margin: 0 }}>Catalogue : <b>{catalogue.length}</b> vin{catalogue.length > 1 ? 's' : ''} ({enVente} en stock). Un vin y figure s’il est coché « Particuliers » dans la <Link href="/admin/super/lvqnep">cave</Link> et qu’il a un prix public.</p>
@@ -56,7 +56,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
             <div className="ligne-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
               <span><b>{referenceCommande({ numero: k.numero, date: new Date(k.cree_le) })}</b> · {date(k.cree_le)} · <b>{k.client ?? k.email}</b> <span className="discret petit">{k.email}{k.telephone ? ` · ${k.telephone}` : ''}</span></span>
               <FormulaireAdmin action={changerStatutDemande.bind(null, k.id)} className="ligne-actions" style={{ alignItems: 'center' }}>
-                <a href={`/boutique/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon (PDF)</a>
+                <a href={`/club/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon (PDF)</a>
                 <b>{euros(k.total)}</b>
                 <select name="statut" defaultValue={k.statut} aria-label={`Statut de la demande ${k.numero}`}>
                   {Object.entries(STATUTS_DEMANDE).map(([s, libelle]) => <option key={s} value={s}>{libelle}</option>)}

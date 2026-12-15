@@ -24,7 +24,7 @@ export async function enregistrerTexteBoutique(vinId: string, f: FormData): Prom
     [vinId, texte || null, !texte]);
   revalidatePath('/admin/super/boutique');
   revalidatePath('/admin/super/vins', 'layout');
-  revalidatePath('/boutique');
+  revalidatePath('/club');
   return { ok: texte ? 'Texte enregistré : il ne sera plus remplacé automatiquement.' : 'Texte vidé : Pat en écrira un nouveau.' };
 }
 
@@ -46,10 +46,10 @@ async function deciderAcces(compteId: string, statut: 'valide' | 'refuse' | 'att
   revalidatePath('/admin/super/boutique');
   if (statut === 'valide' && c.avant !== 'valide') {
     // Un lien (7 jours) pour choisir son mot de passe : il ouvre la session, puis mène au catalogue une fois le mot de passe choisi.
-    const lien = await creerLien(compteId, '/boutique/mot-de-passe', 7);
+    const lien = await creerLien(compteId, '/club/mot-de-passe', 7);
     if (!envoiEmailConfigure()) return { erreur: `Accès validé, mais l’envoi d’e-mails n’est pas activé : transmettez vous-même ce lien à ${c.nom} (valable 7 jours) : ${lien}` };
     const erreur = await envoyerEmail({ a: c.email, repondreA: await emailBoutique(), sujet: 'LVQNEP : votre accès au catalogue est ouvert',
-      texte: `Bonjour ${c.nom},\n\nVotre accès à la cave en ligne de LVQNEP est validé.\n\nPour choisir votre mot de passe et voir le catalogue, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et ce mot de passe :\n${adressePour('/boutique') ?? ''}/boutique\n\nLes Vins Qui N’Existent Pas\n` });
+      texte: `Bonjour ${c.nom},\n\nVotre accès à la cave en ligne de LVQNEP est validé.\n\nPour choisir votre mot de passe et voir le catalogue, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et ce mot de passe :\n${adressePour('/club') ?? ''}/club\n\nLes Vins Qui N’Existent Pas\n` });
     return erreur
       ? { erreur: `Accès validé, mais l’e-mail à ${c.email} n’est pas parti : ${erreur}. Transmettez-lui ce lien (valable 7 jours) : ${lien}` }
       : { ok: `Accès validé : ${c.nom} reçoit un e-mail avec un lien pour choisir son mot de passe.` };
@@ -78,7 +78,7 @@ export async function changerStatutDemande(id: string, f: FormData): Promise<Ret
     revalidatePath('/admin/super/lvqnep');
   }
   revalidatePath('/admin/super/boutique');
-  revalidatePath('/boutique');
+  revalidatePath('/club');
   return { ok: sens < 0 ? 'Demande livrée : les bouteilles sont sorties du stock.' : sens > 0 ? 'Statut changé : les bouteilles sont revenues dans le stock.' : 'Statut enregistré.' };
 }
 
@@ -115,7 +115,7 @@ export async function ecrireTextesMaintenant(): Promise<Retour> {
   try {
     const b = await ecrireTextesBoutique({ maintenant: true });
     revalidatePath('/admin/super/boutique');
-    revalidatePath('/boutique');
+    revalidatePath('/club');
     if (b.manque) return { erreur: `Textes non écrits : ${b.manque}.${b.repris ? ` ${b.repris} texte(s) repris d’un frigo.` : ''}` };
     if (!b.essayes && !b.repris) return { ok: 'Tous les vins du catalogue ont déjà un texte.' };
     const reste = Math.max(0, b.restants);

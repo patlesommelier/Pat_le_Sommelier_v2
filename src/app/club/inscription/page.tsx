@@ -7,7 +7,7 @@ import { EnteteBoutique } from '@/components/boutique/Entete';
 import { clientConnecte } from '@/lib/boutique/donnees';
 
 export default async function Inscription({ searchParams }: { searchParams: Promise<{ erreur?: string; nom?: string; email?: string }> }) {
-  if ((await clientConnecte()).compte) redirect('/boutique');
+  if ((await clientConnecte()).compte) redirect('/club');
   const sp = await searchParams;
   return (
     <div className="bo"><EnteteBoutique compact />
@@ -22,7 +22,7 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
         <div className="champ"><label htmlFor="mdp2">Confirmer le mot de passe</label><input id="mdp2" name="mdp2" type="password" required autoComplete="new-password" /></div>
         <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" name="majeur" required style={{ marginTop: 3 }} /> <span>Je confirme avoir 18 ans ou plus.</span></label>
         <button type="submit" className="btn">Demander mon accès</button>
-        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Votre accès au catalogue est ouvert après validation de votre demande. <Link href="/boutique">J’ai déjà un compte</Link></p>
+        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Votre accès au catalogue est ouvert après validation de votre demande. <Link href="/club">J’ai déjà un compte</Link></p>
       </form>
     </div></div>
   );

@@ -2,7 +2,7 @@
 // L bouclé, « LES VINS » en capitales fines espacées, « — QUI N'EXISTENT PAS — » dessous ; en haut, l'accès membres et la déconnexion.
 import Link from 'next/link';
 import { Sceau } from './Sceau';
-import { seDeconnecterBoutique } from '@/app/boutique/actions';
+import { seDeconnecterBoutique } from '@/app/club/actions';
 
 export function EnteteBoutique({ email, compact = false }: { email?: string | null; compact?: boolean }) {
   return (
@@ -16,7 +16,7 @@ export function EnteteBoutique({ email, compact = false }: { email?: string | nu
           </form>
         )}
       </div>
-      <Link href="/boutique" className="lv-logo" aria-label="Les Vins Qui N’Existent Pas — catalogue">
+      <Link href="/club" className="lv-logo" aria-label="Les Vins Qui N’Existent Pas — catalogue">
         <Sceau hauteur={compact ? 64 : 92} />
         <span className="lv-logo-fin lv-les-vins" aria-hidden="true">Les Vins</span>
         <span className="lv-logo-fin lv-sous-titre" aria-hidden="true"><i />Qui N’Existent Pas<i /></span>

@@ -12,7 +12,7 @@ const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 export default async function CommandeBoutique({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string }> }) {
   const { id } = await params;
   const { compte, client } = await clientConnecte();
-  if (!compte || client?.statut !== 'valide') redirect('/boutique');
+  if (!compte || client?.statut !== 'valide') redirect('/club');
   const k = await demande(id, compte!.id);
   if (!k) notFound();
   const ref = referenceCommande({ numero: k.numero, date: new Date(k.cree_le) });
@@ -29,7 +29,7 @@ export default async function CommandeBoutique({ params, searchParams }: { param
             <tbody>{k.lignes.map((l, i) => <tr key={i}><td>{l.libelle}</td><td className="droite">{l.quantite}</td><td className="droite">{euros(l.prix)}</td><td className="droite"><b>{euros(l.prix * l.quantite)}</b></td></tr>)}</tbody>
           </table></div>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
-            <a href={`/boutique/commande/${k.id}/pdf`} target="_blank" className="btn sec">Voir le bon de commande (PDF)</a>
+            <a href={`/club/commande/${k.id}/pdf`} target="_blank" className="btn sec">Voir le bon de commande (PDF)</a>
             <span><span className="discret">{bouteilles} bouteille{bouteilles > 1 ? 's' : ''} · </span><b style={{ fontSize: 20 }}>{euros(k.total)}</b> <span className="discret">TVAC</span></span>
           </div>
         </section>
@@ -45,7 +45,7 @@ export default async function CommandeBoutique({ params, searchParams }: { param
             </form>
             <form action={modifierPanierBoutique.bind(null, k.id)}><button className="btn fantome" style={{ paddingLeft: 0 }}>← Modifier mon panier</button></form>
           </>
-        ) : <Link href="/boutique" className="btn fantome" style={{ paddingLeft: 0, alignSelf: 'flex-start' }}>← Retour au catalogue</Link>}
+        ) : <Link href="/club" className="btn fantome" style={{ paddingLeft: 0, alignSelf: 'flex-start' }}>← Retour au catalogue</Link>}
       </main>
     </div>
   );

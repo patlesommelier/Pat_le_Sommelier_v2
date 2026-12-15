@@ -1,6 +1,6 @@
 // Plusieurs adresses pour un même site : l'espace des restaurateurs (URL_ADMIN, quidvinum.com : inscription, espace restaurant,
 // super-admin), les apps des clients (URL_PUBLIQUE, patlesommelier.com : /<restaurant>, /pat, QR codes) et, si elle est
-// réglée, le club LVQNEP et sa boutique (URL_CLUB, ancien nom URL_BOUTIQUE ; lvqnep.com : /boutique ; l'accueil y ouvre la boutique).
+// réglée, le club LVQNEP et sa boutique (URL_CLUB, ancien nom URL_BOUTIQUE ; lvqnep.com : /club ; l'accueil y ouvre le club).
 // Sans URL_ADMIN, tout reste sur une seule adresse ; sans URL_CLUB, la boutique reste sur l'adresse des restaurateurs.
 
 export type Cote = 'admin' | 'client' | 'boutique' | 'commun';
@@ -8,7 +8,8 @@ export type Cote = 'admin' | 'client' | 'boutique' | 'commun';
 /** Côté d'une page : « commun » pour ce qui sert aux deux (API, liens de connexion, conditions, fichiers). */
 export function cote(chemin: string): Cote {
   // /t/<tag> (bouteille scannée) est côté restaurateurs : le super-admin y est connecté ; un visiteur est renvoyé vers l'app.
-  if (/^\/boutique(\/|$)/.test(chemin)) return 'boutique';
+  // /club : le club LVQNEP (catalogue, compte, commandes) ; /boutique, son ancien nom, y renvoie (next.config).
+  if (/^\/(club|boutique)(\/|$)/.test(chemin)) return 'boutique';
   if (chemin === '/' || /^\/(admin|t)(\/|$)/.test(chemin)) return 'admin';
   if (/^\/(api|connexion|conditions|uploads|_next)(\/|$)/.test(chemin) || /^\/\./.test(chemin) || /\.[a-z0-9]+$/i.test(chemin)) return 'commun';
   return 'client'; // /pat et /<restaurant>
@@ -26,7 +27,7 @@ const adresses = (env: Record<string, string | undefined>) => {
 /**
  * Adresse vers laquelle renvoyer cette page, ou null si elle est déjà au bon endroit. Les adresses qui ne sont aucune
  * des trois (essai, développement) ne sont jamais renvoyées ; « www. » renvoie vers l'adresse sans « www. ».
- * Sur l'adresse de la boutique, l'accueil (« / ») renvoie vers /boutique (réponse « …/boutique# », voir middleware).
+ * Sur l'adresse de la boutique, l'accueil (« / ») renvoie vers /club (réponse « …/club# », voir middleware).
  */
 export function redirectionDomaine(host: string, chemin: string, env: Record<string, string | undefined> = process.env): string | null {
   const { admin, client, boutique } = adresses(env);
@@ -35,8 +36,8 @@ export function redirectionDomaine(host: string, chemin: string, env: Record<str
   const h = host.toLowerCase().replace(/^www\./, '');
   if (h !== ha && h !== hc && h !== hb) return null;
   // Sur l'adresse de la boutique, l'accueil et toute page des apps clients (dont les anciens liens des cartes de membre,
-  // ex. /pat04, qui menaient vers des pages Wix) ouvrent la boutique.
-  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/boutique#`;
+  // ex. /pat04, qui menaient vers des pages Wix) ouvrent le club.
+  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/club#`;
   const c = cote(chemin);
   const cible = c === 'admin' ? admin : c === 'client' ? client : c === 'boutique' ? boutique
     : h === ha ? admin : h === hb ? boutique : client;
