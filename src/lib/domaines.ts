@@ -1,7 +1,7 @@
 // Plusieurs adresses pour un même site : l'espace des restaurateurs (URL_ADMIN, quidvinum.com : inscription, espace restaurant,
 // super-admin), les apps des clients (URL_PUBLIQUE, patlesommelier.com : /<restaurant>, /pat, QR codes) et, si elle est
-// réglée, la boutique des particuliers de LVQNEP (URL_BOUTIQUE, lvqnep.com : /boutique ; l'accueil y ouvre la boutique).
-// Sans URL_ADMIN, tout reste sur une seule adresse ; sans URL_BOUTIQUE, la boutique reste sur l'adresse des restaurateurs.
+// réglée, le club LVQNEP et sa boutique (URL_CLUB, ancien nom URL_BOUTIQUE ; lvqnep.com : /boutique ; l'accueil y ouvre la boutique).
+// Sans URL_ADMIN, tout reste sur une seule adresse ; sans URL_CLUB, la boutique reste sur l'adresse des restaurateurs.
 
 export type Cote = 'admin' | 'client' | 'boutique' | 'commun';
 
@@ -19,7 +19,8 @@ const hote = (url: string | undefined) => { try { return url ? new URL(url).host
 const adresses = (env: Record<string, string | undefined>) => {
   const net = (v: string | undefined) => v?.trim().replace(/\/$/, '') || undefined;
   const admin = net(env.URL_ADMIN), client = net(env.URL_PUBLIQUE);
-  return { admin, client, boutique: net(env.URL_BOUTIQUE) ?? admin };
+  // URL_CLUB (lvqnep.com, le club LVQNEP) ; URL_BOUTIQUE, son ancien nom, reste lu tant qu'il est réglé.
+  return { admin, client, boutique: net(env.URL_CLUB) ?? net(env.URL_BOUTIQUE) ?? admin };
 };
 
 /**
@@ -33,7 +34,9 @@ export function redirectionDomaine(host: string, chemin: string, env: Record<str
   if (!admin || !client || !boutique || !ha || !hc || !hb || ha === hc) return null;
   const h = host.toLowerCase().replace(/^www\./, '');
   if (h !== ha && h !== hc && h !== hb) return null;
-  if (chemin === '/' && hb !== ha && h === hb) return `${boutique}/boutique#`;
+  // Sur l'adresse de la boutique, l'accueil et toute page des apps clients (dont les anciens liens des cartes de membre,
+  // ex. /pat04, qui menaient vers des pages Wix) ouvrent la boutique.
+  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/boutique#`;
   const c = cote(chemin);
   const cible = c === 'admin' ? admin : c === 'client' ? client : c === 'boutique' ? boutique
     : h === ha ? admin : h === hb ? boutique : client;
