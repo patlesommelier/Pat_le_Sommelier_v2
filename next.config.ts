@@ -9,7 +9,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['unpdf', '@grpc/grpc-js', '@grpc/proto-loader'],
   // Ancien parcours d'inscription sur mobile : remplacé par le formulaire de la page d'accueil.
   async redirects() {
-    return [{ source: '/inscription/:chemin*', destination: '/', permanent: false }];
+    return [
+      { source: '/inscription/:chemin*', destination: '/', permanent: false },
+      // La boutique des particuliers est devenue le club LVQNEP : anciens liens (e-mails, favoris) vers /club.
+      { source: '/boutique', destination: '/club', permanent: false },
+      { source: '/boutique/:chemin*', destination: '/club/:chemin*', permanent: false },
+    ];
   },
 };
 

@@ -28,17 +28,17 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
           <form action={motDePasseOublieBoutique} className="pile">
             <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>
             <button type="submit" className="btn">Recevoir un lien</button>
-            <Link href="/boutique" className="discret">Revenir à la connexion</Link>
+            <Link href="/club" className="discret">Revenir à la connexion</Link>
           </form>
         ) : (
           <form action={seConnecterBoutique} className="pile">
             <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>
             <div className="champ"><label htmlFor="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" required autoComplete="current-password" /></div>
             <button type="submit" className="btn">Se connecter</button>
-            <Link href="/boutique?oubli=1" className="discret">Mot de passe oublié ?</Link>
+            <Link href="/club?oubli=1" className="discret">Mot de passe oublié ?</Link>
           </form>
         )}
-        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Pas encore membre ? <Link href="/boutique/inscription">Demander l’accès</Link></p>
+        <p className="discret" style={{ margin: 0, fontSize: 14 }}>Pas encore membre ? <Link href="/club/inscription">Demander l’accès</Link></p>
       </div>
     </div></div>
   );
@@ -94,8 +94,8 @@ export default async function Boutique({ searchParams }: { searchParams: Promise
                   <b>Commande {referenceCommande({ numero: k.numero, date: new Date(k.cree_le) })} · {jour(k.cree_le)}</b><span>{libelleStatut(k.statut)} · <b>{euros(k.total)}</b></span></div>
                 <ul className="petit" style={{ margin: 0, paddingLeft: 18 }}>{k.lignes.map((l, i) => <li key={i}>{l.quantite} × {l.libelle} · {euros(l.prix)}</li>)}</ul>
                 <span className="ligne-actions">
-                  {k.statut === 'brouillon' && <Link href={`/boutique/commande/${k.id}`} className="btn petit">Relire et approuver</Link>}
-                  <a href={`/boutique/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon de commande (PDF)</a>
+                  {k.statut === 'brouillon' && <Link href={`/club/commande/${k.id}`} className="btn petit">Relire et approuver</Link>}
+                  <a href={`/club/commande/${k.id}/pdf`} target="_blank" className="btn fantome petit">Bon de commande (PDF)</a>
                 </span>
               </div>))}
           </section>

@@ -25,8 +25,8 @@ export async function middleware(req: NextRequest) {
   const cible = redirectionDomaine(req.headers.get('host') ?? req.nextUrl.host, req.nextUrl.pathname);
   // Une app affichée dans l'espace restaurant (simulateur, démonstration) reste dans son cadre.
   if (cible && req.method === 'GET' && req.headers.get('sec-fetch-dest') !== 'iframe') {
-    // « …/boutique# » : l'accueil de l'adresse de la boutique ouvre la boutique (renvoi temporaire : l'accueil pourra changer).
-    if (cible.endsWith('/boutique#')) return NextResponse.redirect(`${cible.slice(0, -1)}${req.nextUrl.search}`, 307);
+    // « …/club# » : l'accueil de l'adresse du club ouvre le club (renvoi temporaire : l'accueil pourra changer).
+    if (cible.endsWith('/club#')) return NextResponse.redirect(`${cible.slice(0, -1)}${req.nextUrl.search}`, 307);
     return NextResponse.redirect(`${cible}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   }
   return NextResponse.next();

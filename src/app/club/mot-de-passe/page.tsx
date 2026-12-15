@@ -7,7 +7,7 @@ import { EnteteBoutique } from '@/components/boutique/Entete';
 
 export default async function MotDePasse({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
   const u = await compteConnecte();
-  if (!u) redirect('/boutique');
+  if (!u) redirect('/club');
   const { erreur } = await searchParams;
   return (
     <div className="bo"><EnteteBoutique compact />
