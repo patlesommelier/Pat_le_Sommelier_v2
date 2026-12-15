@@ -58,7 +58,9 @@ test('domaines : la boutique sur lvqnep.com', () => {
   assert.equal(r('quidvinum.com', '/boutique'), 'https://lvqnep.com');
   assert.equal(r('quidvinum.com', '/boutique/inscription'), 'https://lvqnep.com');
   assert.equal(r('lvqnep.com', '/admin'), 'https://quidvinum.com');
-  assert.equal(r('lvqnep.com', '/lola'), 'https://patlesommelier.com');
+  assert.equal(r('lvqnep.com', '/lola'), 'https://lvqnep.com/boutique#');
+  assert.equal(r('www.lvqnep.com', '/pat04'), 'https://lvqnep.com/boutique#');
+  assert.equal(r('lvqnep.com', '/pat'), 'https://lvqnep.com/boutique#');
   assert.equal(r('lvqnep.com', '/connexion/lien'), null);
   assert.equal(r('lvqnep.com', '/api/app/vins'), null);
   assert.equal(r('quidvinum.com', '/'), null);
