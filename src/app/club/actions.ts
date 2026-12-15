@@ -155,5 +155,5 @@ export async function approuverCommandeBoutique(id: string, f: FormData) {
     texte: `Bonjour ${client!.nom},\n\nNous avons bien reçu votre commande, dont le bon est en pièce jointe :\n\n${detail}\n\nTotal : ${euros(k.total)} TVAC\n\nRien n’est encore payé : nous la validons, puis nous vous écrivons pour confirmer la disponibilité, la remise des bouteilles et le paiement.\n\nLes Vins Qui N’Existent Pas\n` })
     .catch(() => null);
   revalidatePath('/admin/super/boutique');
-  redirect(vers('/club', { info: `Votre commande ${ref} est envoyée à LVQNEP. Nous vous écrivons dès qu’elle est validée.` }));
+  redirect(vers('/club', { info: 'Votre commande a été envoyée, nous vous recontactons dans les plus brefs délais.' }));
 }
