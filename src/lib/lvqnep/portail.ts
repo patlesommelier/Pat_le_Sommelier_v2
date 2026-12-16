@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { requete } from '@/lib/db';
 import { compteConnecte } from '@/lib/comptes/comptes';
 import { lvqnep } from './donnees';
+import { logoAffiche } from '@/lib/couleurs';
 
 export interface ProducteurSuivi { id: string; nom: string; region: string | null }
 
@@ -40,7 +41,7 @@ export async function vinsProducteur(producteurId: string): Promise<VinProducteu
   return vins.filter((v) => v.stock > 0 || v.en_frigo > 0 || v.conso_total > 0);
 }
 
-export interface BouteilleFrigo { vin_id: string; libelle: string; millesime: number | null; entree_le: string | null }
+export interface BouteilleFrigo { vin_id: string; libelle: string; millesime: number | null; entree_le: string | null; etiquette_url: string | null }
 export interface FrigoProducteur {
   id: string; nom: string; statut: number | null; temperature: number | null; temperature_le: string | null; synchro_le: string;
   bouteilles: BouteilleFrigo[];
@@ -49,28 +50,47 @@ export interface RestaurantProducteur {
   id: string; nom: string; ville: string | null; frigos: FrigoProducteur[]; total: number;
   /** Position (adresse vérifiée dans les Paramètres du restaurant) : null tant qu'elle n'est pas connue. */
   latitude: number | null; longitude: number | null;
+  /** Pays tiré de l'adresse (null : pas d'adresse). Couleur et logo de l'app du restaurant. */
+  pays: string | null; couleur: string; logo: string | null;
+}
+
+/**
+ * Pays d'une adresse de restaurant. Une adresse choisie dans OpenStreetMap s'écrit « rue », « code postal ville », puis le pays
+ * hors Belgique (voir lib/adresse/osm.ts) : une troisième ligne qui ne commence pas par un chiffre est le pays, sinon Belgique.
+ */
+export function paysAdresse(adresse: string | null): string | null {
+  const lignes = (adresse ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lignes.length) return null;
+  const derniere = lignes[lignes.length - 1];
+  return lignes.length >= 3 && !/^\d/.test(derniere) ? derniere : 'Belgique';
 }
 
 /** Restaurants où se trouvent des bouteilles du producteur, frigo par frigo (bouteilles présentes seulement). */
 export async function restaurantsProducteur(producteurId: string): Promise<RestaurantProducteur[]> {
   const lignes = await requete<BouteilleFrigo & {
-    restaurant_id: string; restaurant: string; ville: string | null; latitude: number | null; longitude: number | null; frigo_id: string; frigo: string; statut: number | null;
+    restaurant_id: string; restaurant: string; ville: string | null; latitude: number | null; longitude: number | null; adresse: string | null;
+    couleur: string; logo_url: string | null; logo_fonce_url: string | null; logo_choix: string | null; frigo_id: string; frigo: string; statut: number | null;
     temperature: number | null; temperature_le: string | null; synchro_le: string;
   }>(
-    `select r.id as restaurant_id, r.nom as restaurant, r.ville, r.latitude, r.longitude, f.id as frigo_id, f.nom as frigo, f.statut, f.temperature::float8 as temperature,
+    `select r.id as restaurant_id, r.nom as restaurant, r.ville, r.latitude, r.longitude, r.commande_adresse as adresse,
+            r.couleur, r.logo_url, r.logo_fonce_url, r.logo_choix, f.id as frigo_id, f.nom as frigo, f.statut, f.temperature::float8 as temperature,
             f.temperature_le::text, f.synchro_le::text, v.id as vin_id,
-            coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, fb.millesime, fb.entree_le::text
+            coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, fb.millesime, fb.entree_le::text,
+            coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url
        from frigo_bouteille fb join distributeur_vin v on v.id = fb.distributeur_vin_id left join cuvee c on c.id = v.cuvee_id
        join frigo f on f.id = fb.frigo_id join restaurant r on r.id = fb.restaurant_id
       where v.producteur_id = $1 and fb.absente_depuis is null
-      order by r.nom, f.nom, 11, fb.millesime, fb.entree_le`, [producteurId]);
+      order by r.nom, f.nom, libelle, fb.millesime, fb.entree_le`, [producteurId]);
   const restaurants = new Map<string, RestaurantProducteur>();
   for (const l of lignes) {
-    const r = restaurants.get(l.restaurant_id) ?? { id: l.restaurant_id, nom: l.restaurant, ville: l.ville, latitude: l.latitude, longitude: l.longitude, frigos: [], total: 0 };
+    const r = restaurants.get(l.restaurant_id) ?? {
+      id: l.restaurant_id, nom: l.restaurant, ville: l.ville, latitude: l.latitude, longitude: l.longitude, frigos: [], total: 0,
+      pays: paysAdresse(l.adresse), couleur: l.couleur, logo: logoAffiche(l)?.url ?? null,
+    };
     restaurants.set(l.restaurant_id, r);
     let f = r.frigos.find((x) => x.id === l.frigo_id);
     if (!f) r.frigos.push(f = { id: l.frigo_id, nom: l.frigo, statut: l.statut, temperature: l.temperature, temperature_le: l.temperature_le, synchro_le: l.synchro_le, bouteilles: [] });
-    f.bouteilles.push({ vin_id: l.vin_id, libelle: l.libelle, millesime: l.millesime, entree_le: l.entree_le });
+    f.bouteilles.push({ vin_id: l.vin_id, libelle: l.libelle, millesime: l.millesime, entree_le: l.entree_le, etiquette_url: l.etiquette_url });
     r.total++;
   }
   return [...restaurants.values()].sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom));
