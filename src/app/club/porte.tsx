@@ -19,8 +19,8 @@ const Intro = ({ titre }: { titre: string }) => <div className="lv-intro"><h1 cl
 export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: ReactNode } | { ok: true; compte: Compte; client: Client }> {
   const { compte, client } = await clientConnecte();
   if (!compte) return { ok: false, ecran: (
-    <div className="bo"><EnteteBoutique />
-    {sp.carte && <IntroCarte><CarteMembre nom="Bienvenue" /></IntroCarte>}
+    <div className="bo">{sp.carte && <IntroCarte><CarteMembre nom="Bienvenue" /></IntroCarte>}
+    <EnteteBoutique />
     <div className="bo-connexion">
       <div className="carte-bo sticker">
         <Intro titre="Espace membres" />

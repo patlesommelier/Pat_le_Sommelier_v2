@@ -21,8 +21,8 @@ export default async function Club({ searchParams }: { searchParams: Promise<Par
   const p = await porteClub(sp);
   if (!p.ok) return p.ecran;
   return (
-    <div className="bo"><EnteteBoutique email={p.compte.email} />
-      {sp.carte && <IntroCarte><CarteMembre nom={p.client.nom} numero={p.client.numero_membre} /></IntroCarte>}
+    <div className="bo">{sp.carte && <IntroCarte><CarteMembre nom={p.client.nom} numero={p.client.numero_membre} /></IntroCarte>}
+      <EnteteBoutique email={p.compte.email} />
       <main className="pile lv-page" style={{ gap: 28 }}>
         <Message erreur={sp.erreur} ok={sp.info} />
         <div className="lv-intro"><h1 className="lv-bellota">Bienvenue, {prenom(p.client.nom)}</h1></div>
