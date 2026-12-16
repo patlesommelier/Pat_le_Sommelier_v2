@@ -5,14 +5,14 @@ import { compteConnecte } from '@/lib/comptes/comptes';
 import { genererBonCommande } from '@/lib/bon-commande';
 import type { VinBoutique } from './panier';
 
-export interface ClientBoutique { compte_id: string; email: string; nom: string; telephone: string | null; adresse: string | null; statut: 'attente' | 'valide' | 'refuse'; cree_le: string }
+export interface ClientBoutique { compte_id: string; email: string; nom: string; telephone: string | null; adresse: string | null; statut: 'attente' | 'valide' | 'refuse'; cree_le: string; numero_membre: number | null }
 
 /** Le compte connecté et sa fiche de client de la boutique (null s'il n'a pas encore demandé l'accès). */
 export async function clientConnecte(): Promise<{ compte: { id: string; email: string } | null; client: ClientBoutique | null }> {
   const compte = await compteConnecte();
   if (!compte) return { compte: null, client: null };
   const [client] = await requete<ClientBoutique>(
-    `select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text from client_boutique b join compte c on c.id = b.compte_id where b.compte_id = $1`, [compte.id]);
+    `select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text, b.numero_membre from client_boutique b join compte c on c.id = b.compte_id where b.compte_id = $1`, [compte.id]);
   return { compte, client: client ?? null };
 }
 

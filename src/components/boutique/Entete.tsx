@@ -9,6 +9,7 @@ const RUBRIQUES = [
   { cle: 'catalogue', href: '/club/catalogue', titre: 'Catalogue' },
   { cle: 'cuvees', href: '/club/cuvees', titre: 'Cuvées exclusives' },
   { cle: 'evenements', href: '/club/evenements', titre: 'Événements' },
+  { cle: 'carte', href: '/club/carte', titre: 'Ma carte' },
 ] as const;
 export type RubriqueClub = (typeof RUBRIQUES)[number]['cle'];
 
@@ -21,6 +22,7 @@ export function EnteteBoutique({ email, compact = false, actif }: { email?: stri
         {email && (
           <form action={seDeconnecterBoutique} className="lv-compte">
             <span className="lv-petites-capitales lv-email" title={email}>{email}</span>
+            <Link href="/club/carte" className="lv-lien-capitales">Ma carte</Link>
             <button className="lv-lien-capitales">Se déconnecter</button>
           </form>
         )}

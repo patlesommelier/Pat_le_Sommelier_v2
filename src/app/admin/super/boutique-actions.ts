@@ -28,6 +28,21 @@ export async function enregistrerTexteBoutique(vinId: string, f: FormData): Prom
   return { ok: texte ? 'Texte enregistré : il ne sera plus remplacé automatiquement.' : 'Texte vidé : Pat en écrira un nouveau.' };
 }
 
+/** Numéro de membre d'un client du club (vide : retiré). Il s'affiche sur sa carte virtuelle ; un numéro n'appartient qu'à un membre. */
+export async function numeroMembreBoutique(compteId: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const v = String(f.get('numero') ?? '').trim();
+  const n = v ? Number(v) : null;
+  if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999)) return { erreur: 'Un numéro entre 1 et 999.' };
+  if (n !== null) {
+    const [pris] = await requete<{ nom: string }>('select nom from client_boutique where numero_membre = $1 and compte_id <> $2', [n, compteId]);
+    if (pris) return { erreur: `Le n° ${n} est déjà à ${pris.nom}.` };
+  }
+  await requete('update client_boutique set numero_membre = $2 where compte_id = $1', [compteId, n]);
+  revalidatePath('/admin/super/boutique');
+  return { ok: n ? `N° ${n} enregistré.` : 'Numéro retiré.' };
+}
+
 /** Accès d'un particulier : validé (il voit le catalogue, un e-mail le prévient), refusé, ou remis en attente. */
 export async function deciderAccesBoutique(compteId: string, statut: 'valide' | 'refuse' | 'attente') {
   // Le message (et le lien à transmettre si l'e-mail ne part pas) s'affiche en haut de la page : le client change de liste

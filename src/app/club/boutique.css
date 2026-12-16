@@ -1,8 +1,8 @@
-/* Boutique LVQNEP — charte « axe 3 » de Loyal Wines (Become Studio), avec le logo de l'« axe 2 » : fond blanc, noir #231F20, rouge #8E181D, sable #C5B9A8,
+/* Boutique LVQNEP — charte « axe 3 » de Loyal Wines (Become Studio), avec le logo de l'« axe 2 » : fond blanc, noir #231F20, mauve #461644, sable #C5B9A8,
    or #C19C47 ; le nom en capitales géométriques espacées (Jost, proche de l'Avenir du logotype), les titres d'accroche en
    Bellota (police de la charte), le texte en Jost. Les pages gardent les classes du back-office (.bo, .carte-bo, .btn…), recolorées ici. */
 .lvqnep .bo {
-  --encre: #8E181D; --encre-fonce: #6F1216; --rouge: #8E181D; --fuchsia: #8E181D;
+  --encre: #461644; --encre-fonce: #33102F; --rouge: #461644; --fuchsia: #461644;
   --texte: #231F20; --discret: #6A625C; --etiquette: #6A625C;
   --ligne: #E6E0D6; --ligne-forte: #C5B9A8; --separation: #EFEAE2;
   --fond: #FFFFFF; --carte: #FFFFFF; --survol: #FAF8F4; --rose: #F6EFEA; --rose-pale: #F6EFEA;
@@ -22,10 +22,10 @@
 .lv-petites-capitales { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: #6A625C; }
 .lv-compte { display: flex; align-items: center; gap: 14px; margin: 0; min-width: 0; }
 .lv-email { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .03em; font-size: 12.5px; }
-.lv-lien-capitales { background: none; border: 0; border-bottom: 1.5px solid #8E181D; padding: 2px 0; cursor: pointer; color: #231F20;
-  font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; }
+.lv-lien-capitales { background: none; border: 0; border-bottom: 1.5px solid #461644; padding: 2px 0; cursor: pointer; color: #231F20;
+  font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; white-space: nowrap; text-decoration: none; }
 .lv-logo { display: flex; flex-direction: column; align-items: center; margin: 14px auto 0; width: fit-content; text-decoration: none; color: #231F20 !important; }
-.lv-logo:hover { color: #8E181D !important; }
+.lv-logo:hover { color: #461644 !important; }
 /* Logo de l'axe 2 : sceau, « LES VINS » en capitales fines très espacées (Josefin Sans, proche de la RNS Camelia), sous-titre entre deux traits. */
 .lvqnep .lv-logo-fin, .lvqnep .bo .lv-logo-fin { --police-lv: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300; }
 .lv-logo svg { margin-bottom: 18px; }
@@ -38,7 +38,7 @@
 .lv-page { max-width: 980px; margin: 0 auto; padding: 40px 16px 60px; box-sizing: border-box; }
 .lvqnep .bo .lv-titre-section { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0 6px !important;
   font-size: clamp(16px, 2.6vw, 19px) !important; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: #231F20; text-align: center; }
-.lv-titre-section span { color: #8E181D; font-weight: 600; }
+.lv-titre-section span { color: #461644; font-weight: 600; }
 .lvqnep .carte-bo { border-radius: 0; border-color: #E6E0D6; }
 .lvqnep .lv-vin { padding: 18px 20px !important; border-left: 3px solid #C5B9A8 !important; }
 .lvqnep .lv-vin:hover { border-left-color: #C19C47 !important; }
@@ -65,14 +65,14 @@
 .lv-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .lvqnep .lv-rubrique { display: flex; flex-direction: column; gap: 12px; padding: 28px 24px 22px; border: 1px solid #E6E0D6; border-top: 3px solid #C5B9A8;
   text-decoration: none; color: #231F20 !important; background: #FFFFFF; min-height: 200px; }
-.lvqnep .lv-rubrique:hover { border-top-color: #8E181D; background: #FAF8F4; }
+.lvqnep .lv-rubrique:hover { border-top-color: #461644; background: #FAF8F4; }
 .lv-rubrique-titre { font-size: 14px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
 .lv-rubrique-texte { font-size: 15px; line-height: 1.55; color: #3A3335; flex: 1; }
-.lv-rubrique-lien { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 600; color: #8E181D; }
+.lv-rubrique-lien { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 600; color: #461644; }
 .lv-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 28px; margin-top: 26px; }
 .lvqnep .lv-nav a { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; color: #231F20 !important;
   text-decoration: none; padding: 4px 0; border-bottom: 1.5px solid transparent; }
-.lvqnep .lv-nav a:hover, .lvqnep .lv-nav a[aria-current='page'] { border-bottom-color: #8E181D; }
+.lvqnep .lv-nav a:hover, .lvqnep .lv-nav a[aria-current='page'] { border-bottom-color: #461644; }
 .lv-texte { max-width: 720px; }
 .lvqnep .lv-texte p { margin: 0; font-size: 16px; line-height: 1.65; }
 .lvqnep .lv-cuvee { padding: 28px 28px !important; border-left: 3px solid #C19C47 !important; }
@@ -89,3 +89,15 @@
   .lvqnep .lv-colonne-panier { width: auto; flex: 1 1 auto; }
   .lv-barre { justify-content: center; text-align: center; }
 }
+
+/* Carte de membre virtuelle (dessin des cartes NFC) : 85,6 × 54 mm, coins très arrondis. */
+.lv-carte { width: min(100%, 440px); aspect-ratio: 85.6 / 54; border-radius: 13% / 20%; box-sizing: border-box; padding: 5% 6% 4%;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; box-shadow: 6px 8px 0 -2px #C9B3C7; container-type: inline-size; }
+.lv-carte-mauve { background: #461644; color: #FFFFFF; }
+.lv-carte-or { background: #222020; color: #CEB04E; }
+.lv-carte-sceau { flex: 1; display: flex; align-items: center; min-height: 0; }
+.lv-carte-sceau svg { height: 30cqw !important; width: auto !important; }
+.lvqnep .bo .lv-carte-nom, .lvqnep .bo .lv-carte-numero { --police-lv: 'Great Vibes', cursive; font-weight: 400; line-height: 1.15; }
+.lv-carte-nom { font-size: 9cqw; margin-top: 3cqw; white-space: nowrap; }
+.lv-carte-filet { display: block; width: 58%; height: 1px; background: currentColor; margin: 1.5cqw 0 1cqw; }
+.lv-carte-numero { font-size: 7.5cqw; }
