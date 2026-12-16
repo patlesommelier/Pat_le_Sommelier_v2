@@ -106,9 +106,9 @@
    un reflet la traverse, et tout s'efface sur le club. */
 .lv-intro-carte { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
   background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #F6F1EE 70%, #EDE3E6 100%); perspective: 1100px; cursor: pointer;
-  animation: lv-intro-fin 1s ease-in 6.3s forwards; }
+  animation: lv-intro-fin 1s ease-in 8.2s forwards; }
 .lv-intro-scene { position: relative; width: min(88vw, 460px); transform-style: preserve-3d;
-  animation: lv-intro-entree 2.8s cubic-bezier(.2, .75, .15, 1) both, lv-intro-sortie 1s ease-in 6.3s forwards; }
+  animation: lv-intro-entree 2.8s cubic-bezier(.2, .75, .15, 1) both, lv-intro-sortie 1s ease-in 8.2s forwards; }
 .lv-intro-scene .lv-carte { width: 100%; box-shadow: 0 30px 60px -30px rgba(70, 22, 68, .55), 6px 8px 0 -2px #C9B3C7; }
 .lv-intro-scene .lv-carte-sceau { animation: lv-intro-sceau 1.6s cubic-bezier(.2, .8, .2, 1) 1.9s both; }
 .lv-intro-scene .lv-carte-nom { animation: lv-intro-texte 1.2s ease-out 3.1s both; }
