@@ -53,6 +53,17 @@ export async function sInscrireBoutique(f: FormData) {
   redirect('/club');
 }
 
+/** Mes coordonnées : nom (celui de la carte), téléphone, adresse de livraison. L'e-mail ne change pas ici. */
+export async function enregistrerCoordonnees(f: FormData) {
+  const { compte, client } = await clientConnecte();
+  if (!compte || client?.statut !== 'valide') redirect('/club');
+  const nom = txt(f, 'nom')?.slice(0, 120);
+  if (!nom) redirect(vers('/club/coordonnees', { erreur: 'Indiquez votre prénom et votre nom.' }));
+  await requete('update client_boutique set nom = $2, telephone = $3, adresse = $4 where compte_id = $1',
+    [compte!.id, nom, txt(f, 'telephone')?.slice(0, 40) ?? null, txt(f, 'adresse')?.slice(0, 300) ?? null]);
+  redirect(vers('/club/coordonnees', { info: 'Vos coordonnées sont enregistrées.' }));
+}
+
 /** Compte déjà connecté (restaurant, App) qui demande l'accès à la boutique. */
 export async function demanderAccesBoutique(f: FormData) {
   const compte = await compteConnecte();
