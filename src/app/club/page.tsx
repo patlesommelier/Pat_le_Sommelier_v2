@@ -6,10 +6,13 @@ import { EnteteBoutique } from '@/components/boutique/Entete';
 import { Message } from '@/components/admin/Ui';
 
 const RUBRIQUES = [
-  { href: '/club/catalogue', titre: 'Le catalogue', texte: 'Les vins de la cave LVQNEP, à commander en quelques clics.' },
-  { href: '/club/cuvees', titre: 'Les cuvées exclusives', texte: 'Les vins qui n’existent pas. Réservés aux membres du club.' },
-  { href: '/club/evenements', titre: 'Les événements', texte: 'Les rendez-vous du club.' },
+  { href: '/club/catalogue', titre: 'Le catalogue', texte: 'Quelques vins qui sortent de l’ordinaire, en toutes petites quantités.' },
+  { href: '/club/cuvees', titre: 'Les cuvées exclusives', texte: 'Des vins qui n’existent pas, façonnés différemment.' },
+  { href: '/club/evenements', titre: 'Les événements', texte: 'Les rendez-vous.' },
 ];
+
+/** Le prénom : le premier mot du nom donné à la demande d'accès (« Patrick Eischen » → « Patrick »). */
+const prenom = (nom: string) => nom.trim().split(/\s+/)[0] ?? nom;
 
 export default async function Club({ searchParams }: { searchParams: Promise<ParamsClub> }) {
   const sp = await searchParams;
@@ -19,7 +22,7 @@ export default async function Club({ searchParams }: { searchParams: Promise<Par
     <div className="bo"><EnteteBoutique email={p.compte.email} />
       <main className="pile lv-page" style={{ gap: 28 }}>
         <Message erreur={sp.erreur} ok={sp.info} />
-        <div className="lv-intro"><h1 className="lv-bellota">Bienvenue au club, {p.client.nom}</h1></div>
+        <div className="lv-intro"><h1 className="lv-bellota">Bienvenue, {prenom(p.client.nom)}</h1></div>
         <nav className="lv-menu" aria-label="Le club">
           {RUBRIQUES.map((r) => (
             <Link key={r.href} href={r.href} className="lv-rubrique">
