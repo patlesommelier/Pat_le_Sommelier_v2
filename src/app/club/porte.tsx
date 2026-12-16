@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { demanderAccesBoutique, motDePasseOublieBoutique, seConnecterBoutique } from './actions';
+import { CarteMembre } from '@/components/boutique/CarteMembre';
 import { EnteteBoutique } from '@/components/boutique/Entete';
+import { IntroCarte } from '@/components/boutique/IntroCarte';
 import { Message } from '@/components/admin/Ui';
 import { clientConnecte } from '@/lib/boutique/donnees';
 
-export type ParamsClub = { erreur?: string; info?: string; oubli?: string; email?: string };
+export type ParamsClub = { erreur?: string; info?: string; oubli?: string; email?: string; carte?: string };
 type Compte = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['compte']>;
 type Client = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['client']>;
 
@@ -18,6 +20,7 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
   const { compte, client } = await clientConnecte();
   if (!compte) return { ok: false, ecran: (
     <div className="bo"><EnteteBoutique />
+    {sp.carte && <IntroCarte><CarteMembre nom="Bienvenue" /></IntroCarte>}
     <div className="bo-connexion">
       <div className="carte-bo sticker">
         <Intro titre="Espace membres" />

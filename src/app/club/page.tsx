@@ -2,7 +2,9 @@
 // exclusives et les événements.
 import Link from 'next/link';
 import { porteClub, type ParamsClub } from './porte';
+import { CarteMembre } from '@/components/boutique/CarteMembre';
 import { EnteteBoutique } from '@/components/boutique/Entete';
+import { IntroCarte } from '@/components/boutique/IntroCarte';
 import { Message } from '@/components/admin/Ui';
 
 const RUBRIQUES = [
@@ -20,6 +22,7 @@ export default async function Club({ searchParams }: { searchParams: Promise<Par
   if (!p.ok) return p.ecran;
   return (
     <div className="bo"><EnteteBoutique email={p.compte.email} />
+      {sp.carte && <IntroCarte><CarteMembre nom={p.client.nom} numero={p.client.numero_membre} /></IntroCarte>}
       <main className="pile lv-page" style={{ gap: 28 }}>
         <Message erreur={sp.erreur} ok={sp.info} />
         <div className="lv-intro"><h1 className="lv-bellota">Bienvenue, {prenom(p.client.nom)}</h1></div>

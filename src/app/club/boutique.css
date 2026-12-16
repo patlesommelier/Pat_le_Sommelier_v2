@@ -101,3 +101,33 @@
 .lv-carte-nom { font-size: 9cqw; margin-top: 3cqw; white-space: nowrap; }
 .lv-carte-filet { display: block; width: 58%; height: 1px; background: currentColor; margin: 1.5cqw 0 1cqw; }
 .lv-carte-numero { font-size: 7.5cqw; }
+
+/* Arrivée par un scan de carte : la carte entre de loin, se redresse en se retournant, son sceau puis son nom apparaissent,
+   un reflet la traverse, et tout s'efface sur le club. */
+.lv-intro-carte { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #F6F1EE 70%, #EDE3E6 100%); perspective: 1100px; cursor: pointer;
+  animation: lv-intro-fin .6s ease-in 2.8s forwards; }
+.lv-intro-scene { position: relative; width: min(88vw, 460px); transform-style: preserve-3d;
+  animation: lv-intro-entree 1.5s cubic-bezier(.2, .8, .2, 1) both, lv-intro-sortie .6s ease-in 2.8s forwards; }
+.lv-intro-scene .lv-carte { width: 100%; box-shadow: 0 30px 60px -30px rgba(70, 22, 68, .55), 6px 8px 0 -2px #C9B3C7; }
+.lv-intro-scene .lv-carte-sceau { animation: lv-intro-sceau 1s cubic-bezier(.2, .8, .2, 1) .9s both; }
+.lv-intro-scene .lv-carte-nom { animation: lv-intro-texte .7s ease-out 1.5s both; }
+.lv-intro-scene .lv-carte-filet { animation: lv-intro-filet .6s ease-out 1.75s both; transform-origin: center; }
+.lv-intro-scene .lv-carte-numero { animation: lv-intro-texte .7s ease-out 1.95s both; }
+.lv-intro-reflet { position: absolute; inset: 0; border-radius: 13% / 20%; overflow: hidden; pointer-events: none; }
+.lv-intro-reflet::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 35%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); transform: skewX(-18deg);
+  animation: lv-intro-reflet 1s ease-in-out 2.05s both; }
+@keyframes lv-intro-entree {
+  0% { opacity: 0; transform: translateY(40vh) rotateX(55deg) rotateY(-180deg) scale(.55); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) rotateX(0) rotateY(0) scale(1); } }
+@keyframes lv-intro-sceau { from { opacity: 0; transform: scale(.6) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes lv-intro-texte { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lv-intro-filet { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes lv-intro-reflet { from { left: -60%; } to { left: 130%; } }
+@keyframes lv-intro-sortie { to { transform: translateY(-6vh) scale(.92); opacity: 0; } }
+@keyframes lv-intro-fin { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .lv-intro-carte, .lv-intro-scene, .lv-intro-scene *, .lv-intro-reflet::after { animation: none !important; }
+  .lv-intro-carte { animation: lv-intro-fin .4s ease-in .8s forwards !important; } }

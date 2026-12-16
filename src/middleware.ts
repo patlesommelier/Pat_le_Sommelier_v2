@@ -27,6 +27,11 @@ export async function middleware(req: NextRequest) {
   if (cible && req.method === 'GET' && req.headers.get('sec-fetch-dest') !== 'iframe') {
     // « …/club# » : l'accueil de l'adresse du club ouvre le club (renvoi temporaire : l'accueil pourra changer).
     if (cible.endsWith('/club#')) return NextResponse.redirect(`${cible.slice(0, -1)}${req.nextUrl.search}`, 307);
+    // « …/club#carte » : un scan de carte de membre ; le club joue l'animation de la carte avant d'ouvrir.
+    if (cible.endsWith('/club#carte')) {
+      const q = new URLSearchParams(req.nextUrl.search); q.set('carte', '1');
+      return NextResponse.redirect(`${cible.slice(0, -'#carte'.length)}?${q}`, 307);
+    }
     return NextResponse.redirect(`${cible}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   }
   return NextResponse.next();
