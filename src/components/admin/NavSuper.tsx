@@ -25,6 +25,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     { href: '/admin/super/centiloc', libelle: 'Gestion des frigos', icone: 'stock' },
     { href: '/admin/tags', libelle: 'Tags et bouteilles', icone: 'bottle' },
     { href: '/admin/super/boutique', libelle: 'Boutique particuliers', icone: 'users' },
+    { href: '/admin/super/lvqnep/producteurs', libelle: 'Portail producteurs', icone: 'users' },
     { href: '/admin/super/lvqnep/societe', libelle: 'Données société', icone: 'sliders' },
   ] },
   { titre: 'Tech', liens: [

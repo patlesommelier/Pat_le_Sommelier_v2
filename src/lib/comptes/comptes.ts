@@ -155,8 +155,8 @@ export async function motDePasseOublie(email: string, suite: string, creerSiConn
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return true;
   const id = (await trouverCompte(e))?.id ?? (await creerSiConnu(e) ? (await creerCompte(e)).id : null);
   if (id) {
-    // App client (Pat le sommelier) ou espace restaurant (Quid Vinum).
-    const marque = suite.startsWith('/pat') ? 'Pat le sommelier' : 'Quid Vinum';
+    // App client (Pat le sommelier), club et portail des producteurs (LVQNEP) ou espace restaurant (Quid Vinum).
+    const marque = suite.startsWith('/pat') ? 'Pat le sommelier' : /^\/(club|producteurs)(\/|$)/.test(suite) ? 'LVQNEP' : 'Quid Vinum';
     await envoyerLien(e, await creerLien(id, suite, 1), `${marque} : choisir un nouveau mot de passe`,
       'Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 24 heures) :', marque);
   }

@@ -8,8 +8,9 @@ export type Cote = 'admin' | 'client' | 'boutique' | 'commun';
 /** Côté d'une page : « commun » pour ce qui sert aux deux (API, liens de connexion, conditions, fichiers). */
 export function cote(chemin: string): Cote {
   // /t/<tag> (bouteille scannée) est côté restaurateurs : le super-admin y est connecté ; un visiteur est renvoyé vers l'app.
-  // /club : le club LVQNEP (catalogue, compte, commandes) ; /boutique, son ancien nom, y renvoie (next.config).
-  if (/^\/(club|boutique)(\/|$)/.test(chemin)) return 'boutique';
+  // /club : le club LVQNEP (catalogue, compte, commandes) ; /boutique, son ancien nom, y renvoie (next.config) ;
+  // /producteurs : le portail des producteurs de LVQNEP. Tous trois sur l'adresse du club (lvqnep.com).
+  if (/^\/(club|boutique|producteurs)(\/|$)/.test(chemin)) return 'boutique';
   if (chemin === '/' || /^\/(admin|t)(\/|$)/.test(chemin)) return 'admin';
   if (/^\/(api|connexion|conditions|uploads|_next)(\/|$)/.test(chemin) || /^\/\./.test(chemin) || /\.[a-z0-9]+$/i.test(chemin)) return 'commun';
   return 'client'; // /pat et /<restaurant>

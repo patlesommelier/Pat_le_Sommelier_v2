@@ -27,6 +27,7 @@
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
     "jszip": "^3.10.2",
+    "leaflet": "^1.9.4",
     "next": "^15.2.0",
     "pg": "^8.13.0",
     "qrcode": "^1.5.4",
@@ -38,6 +39,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.20",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "@types/qrcode": "^1.5.6",
