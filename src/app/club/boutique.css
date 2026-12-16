@@ -61,6 +61,24 @@
 .lvqnep .lv-intro { text-align: center; }
 .lvqnep .bo .lv-intro h1 { font-size: 30px; font-weight: 400; color: #231F20; }
 
+/* Accueil du club : les trois rubriques en cartes ; dans une rubrique, leur menu sous le logo. */
+.lv-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lvqnep .lv-rubrique { display: flex; flex-direction: column; gap: 12px; padding: 28px 24px 22px; border: 1px solid #E6E0D6; border-top: 3px solid #C5B9A8;
+  text-decoration: none; color: #231F20 !important; background: #FFFFFF; min-height: 200px; }
+.lvqnep .lv-rubrique:hover { border-top-color: #8E181D; background: #FAF8F4; }
+.lv-rubrique-titre { font-size: 14px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
+.lv-rubrique-texte { font-size: 15px; line-height: 1.55; color: #3A3335; flex: 1; }
+.lv-rubrique-lien { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 600; color: #8E181D; }
+.lv-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 28px; margin-top: 26px; }
+.lvqnep .lv-nav a { font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; color: #231F20 !important;
+  text-decoration: none; padding: 4px 0; border-bottom: 1.5px solid transparent; }
+.lvqnep .lv-nav a:hover, .lvqnep .lv-nav a[aria-current='page'] { border-bottom-color: #8E181D; }
+.lv-texte { max-width: 720px; }
+.lvqnep .lv-texte p { margin: 0; font-size: 16px; line-height: 1.65; }
+.lvqnep .lv-cuvee { padding: 28px 28px !important; border-left: 3px solid #C19C47 !important; }
+.lvqnep .bo .lv-cuvee h2 { margin: 0; font-size: 28px; font-weight: 400; }
+@media (max-width: 760px) { .lv-menu { grid-template-columns: 1fr; } .lvqnep .lv-rubrique { min-height: 0; } }
+
 /* Colonnes d'un vin : alignées d'une ligne à l'autre sur ordinateur, les unes sous les autres sur téléphone. */
 .lvqnep .lv-sans-photo { width: 64px; }
 .lvqnep .lv-colonne-prix { text-align: right; min-width: 120px; white-space: nowrap; }

@@ -111,8 +111,8 @@ export async function validerPanierBoutique() {
   if (!compte || client?.statut !== 'valide') redirect('/club');
   const [catalogue, panier] = await Promise.all([catalogueBoutique(), panierBoutique(compte!.id)]);
   const { lignes, refus, total } = lignesDemande(catalogue, panier);
-  if (refus.length) redirect(vers('/club', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
-  if (!lignes.length) redirect(vers('/club', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
+  if (refus.length) redirect(vers('/club/catalogue', { erreur: `Ce vin n’est plus disponible en cette quantité : ${refus.join(' ; ')}. Réduisez la quantité.` }));
+  if (!lignes.length) redirect(vers('/club/catalogue', { erreur: 'Votre panier est vide : ajoutez au moins une bouteille.' }));
   await requete(`delete from commande_boutique where compte_id = $1 and statut = 'brouillon'`, [compte!.id]);
   const [k] = await requete<{ id: string }>(`insert into commande_boutique (compte_id, statut, total) values ($1, 'brouillon', $2) returning id`, [compte!.id, total]);
   await requete(`insert into commande_boutique_ligne (commande_id, distributeur_vin_id, libelle, quantite, prix)
@@ -125,7 +125,7 @@ export async function validerPanierBoutique() {
 export async function modifierPanierBoutique(id: string) {
   const { compte } = await clientConnecte();
   if (compte) await requete(`delete from commande_boutique where id = $1 and compte_id = $2 and statut = 'brouillon'`, [id, compte.id]);
-  redirect('/club');
+  redirect('/club/catalogue');
 }
 
 /**
@@ -141,7 +141,7 @@ export async function approuverCommandeBoutique(id: string, f: FormData) {
   const [ok] = await requete<{ id: string }>(
     `update commande_boutique set statut = 'nouvelle', message = $3, approuvee_le = now(), maj_le = now() where id = $1 and compte_id = $2 and statut = 'brouillon' returning id`,
     [id, compte!.id, message]);
-  if (!ok) redirect(vers('/club', { erreur: 'Ce bon de commande n’est plus à approuver.' }));
+  if (!ok) redirect(vers('/club/catalogue', { erreur: 'Ce bon de commande n’est plus à approuver.' }));
   await requete('delete from panier_boutique where compte_id = $1', [compte!.id]);
   const k = (await demande(id, compte!.id))!;
   const ref = referenceCommande({ numero: k.numero, date: new Date(k.cree_le) });
@@ -155,5 +155,5 @@ export async function approuverCommandeBoutique(id: string, f: FormData) {
     texte: `Bonjour ${client!.nom},\n\nNous avons bien reçu votre commande, dont le bon est en pièce jointe :\n\n${detail}\n\nTotal : ${euros(k.total)} TVAC\n\nRien n’est encore payé : nous la validons, puis nous vous écrivons pour confirmer la disponibilité, la remise des bouteilles et le paiement.\n\nLes Vins Qui N’Existent Pas\n` })
     .catch(() => null);
   revalidatePath('/admin/super/boutique');
-  redirect(vers('/club', { info: 'Votre commande a été envoyée, nous vous recontactons dans les plus brefs délais.' }));
+  redirect(vers('/club/catalogue', { info: 'Votre commande a été envoyée, nous vous recontactons dans les plus brefs délais.' }));
 }
