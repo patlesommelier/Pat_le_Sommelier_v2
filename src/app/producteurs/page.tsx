@@ -5,6 +5,7 @@ import { motDePasseOublieProducteur, seConnecterProducteur } from './actions';
 import { EnteteBoutique, TitreSection } from '@/components/boutique/Entete';
 import { Message } from '@/components/admin/Ui';
 import { BarresMois, CourbeTemperature } from '@/components/producteurs/Graphiques';
+import { CarteRestaurants, type PointRestaurant } from '@/components/producteurs/CarteRestaurants';
 import { Rafraichir } from '@/components/producteurs/Rafraichir';
 import { consommationParMois, consommationsProducteur, producteurConnecte, restaurantsProducteur, temperatures, vinsProducteur } from '@/lib/lvqnep/portail';
 
@@ -59,6 +60,15 @@ export default async function Producteurs({ searchParams }: { searchParams: Prom
     vinsProducteur(producteur.id), restaurantsProducteur(producteur.id), consommationsProducteur(producteur.id, 20), consommationParMois(producteur.id)]);
   const frigos = restaurants.flatMap((r) => r.frigos);
   const courbes = await temperatures(frigos.map((f) => f.id));
+  // Carte : les restaurants dont l'adresse a une position, avec le contenu de leurs frigos (vin et millésime regroupés).
+  const points: PointRestaurant[] = restaurants.filter((r) => r.latitude != null && r.longitude != null).map((r) => ({
+    id: r.id, nom: r.nom, ville: r.ville, latitude: r.latitude!, longitude: r.longitude!, total: r.total,
+    frigos: r.frigos.map((f) => {
+      const vins = new Map<string, number>();
+      for (const b of f.bouteilles) { const k = `${b.libelle}${b.millesime ? ` ${b.millesime}` : ''}`; vins.set(k, (vins.get(k) ?? 0) + 1); }
+      return { nom: f.nom, temperature: f.temperature, vins: [...vins].map(([libelle, n]) => ({ libelle, n })) };
+    }),
+  }));
   const somme = (k: 'stock' | 'en_frigo' | 'conso_30j' | 'conso_total') => vins.reduce((n, v) => n + v[k], 0);
   const chiffres = [
     { titre: 'Chez LVQNEP', n: somme('stock'), detail: 'en stock' },
@@ -84,6 +94,12 @@ export default async function Producteurs({ searchParams }: { searchParams: Prom
             <div key={i} className="pp-chiffre"><span className="pp-chiffre-titre">{c.titre}</span><b>{c.n}</b><span className="pp-chiffre-detail">{c.detail}</span></div>))}
         </section>
 
+        {points.length > 0 && (
+          <section className="pile" style={{ gap: 12 }} aria-label="Carte des restaurants">
+            <CarteRestaurants points={points} />
+            <p className="pp-legende">Chaque repère indique le nombre de vos bouteilles dans le restaurant. Touchez-le pour voir le contenu de ses frigos.</p>
+          </section>)}
+
         <section className="pile" style={{ gap: 16 }}>
           <TitreSection id="vins">Vos vins</TitreSection>
           {!vins.length ? <p className="pp-vide">Aucun de vos vins n’est encore chez LVQNEP.</p> : (
@@ -102,7 +118,7 @@ export default async function Producteurs({ searchParams }: { searchParams: Prom
           <TitreSection id="restaurants">Dans les restaurants</TitreSection>
           {!restaurants.length && <p className="pp-vide">Aucune de vos bouteilles n’est dans un frigo de restaurant en ce moment.</p>}
           {restaurants.map((r) => (
-            <article key={r.id} className="carte-bo pp-restaurant pile" style={{ gap: 18 }}>
+            <article key={r.id} id={`restaurant-${r.id}`} className="carte-bo pp-restaurant pile" style={{ gap: 18 }}>
               <header className="pp-restaurant-titre"><h3 className="lv-bellota">{r.nom}</h3>
                 <span>{r.ville && <>{r.ville} · </>}{bouteilles(r.total)}</span></header>
               {r.frigos.map((f) => {

@@ -45,15 +45,19 @@ export interface FrigoProducteur {
   id: string; nom: string; statut: number | null; temperature: number | null; temperature_le: string | null; synchro_le: string;
   bouteilles: BouteilleFrigo[];
 }
-export interface RestaurantProducteur { id: string; nom: string; ville: string | null; frigos: FrigoProducteur[]; total: number }
+export interface RestaurantProducteur {
+  id: string; nom: string; ville: string | null; frigos: FrigoProducteur[]; total: number;
+  /** Position (adresse vérifiée dans les Paramètres du restaurant) : null tant qu'elle n'est pas connue. */
+  latitude: number | null; longitude: number | null;
+}
 
 /** Restaurants où se trouvent des bouteilles du producteur, frigo par frigo (bouteilles présentes seulement). */
 export async function restaurantsProducteur(producteurId: string): Promise<RestaurantProducteur[]> {
   const lignes = await requete<BouteilleFrigo & {
-    restaurant_id: string; restaurant: string; ville: string | null; frigo_id: string; frigo: string; statut: number | null;
+    restaurant_id: string; restaurant: string; ville: string | null; latitude: number | null; longitude: number | null; frigo_id: string; frigo: string; statut: number | null;
     temperature: number | null; temperature_le: string | null; synchro_le: string;
   }>(
-    `select r.id as restaurant_id, r.nom as restaurant, r.ville, f.id as frigo_id, f.nom as frigo, f.statut, f.temperature::float8 as temperature,
+    `select r.id as restaurant_id, r.nom as restaurant, r.ville, r.latitude, r.longitude, f.id as frigo_id, f.nom as frigo, f.statut, f.temperature::float8 as temperature,
             f.temperature_le::text, f.synchro_le::text, v.id as vin_id,
             coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, fb.millesime, fb.entree_le::text
        from frigo_bouteille fb join distributeur_vin v on v.id = fb.distributeur_vin_id left join cuvee c on c.id = v.cuvee_id
@@ -62,7 +66,7 @@ export async function restaurantsProducteur(producteurId: string): Promise<Resta
       order by r.nom, f.nom, 11, fb.millesime, fb.entree_le`, [producteurId]);
   const restaurants = new Map<string, RestaurantProducteur>();
   for (const l of lignes) {
-    const r = restaurants.get(l.restaurant_id) ?? { id: l.restaurant_id, nom: l.restaurant, ville: l.ville, frigos: [], total: 0 };
+    const r = restaurants.get(l.restaurant_id) ?? { id: l.restaurant_id, nom: l.restaurant, ville: l.ville, latitude: l.latitude, longitude: l.longitude, frigos: [], total: 0 };
     restaurants.set(l.restaurant_id, r);
     let f = r.frigos.find((x) => x.id === l.frigo_id);
     if (!f) r.frigos.push(f = { id: l.frigo_id, nom: l.frigo, statut: l.statut, temperature: l.temperature, temperature_le: l.temperature_le, synchro_le: l.synchro_le, bouteilles: [] });
