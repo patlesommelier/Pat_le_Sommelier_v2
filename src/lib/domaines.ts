@@ -36,8 +36,8 @@ export function redirectionDomaine(host: string, chemin: string, env: Record<str
   const h = host.toLowerCase().replace(/^www\./, '');
   if (h !== ha && h !== hc && h !== hb) return null;
   // Sur l'adresse de la boutique, l'accueil et toute page des apps clients (dont les anciens liens des cartes de membre,
-  // ex. /pat04, qui menaient vers des pages Wix) ouvrent le club.
-  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/club#`;
+  // ex. /pat04, qui menaient vers des pages Wix) ouvrent le club. Un tel lien vient d'un scan de carte : « #carte ».
+  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/club#${chemin === '/' ? '' : 'carte'}`;
   const c = cote(chemin);
   const cible = c === 'admin' ? admin : c === 'client' ? client : c === 'boutique' ? boutique
     : h === ha ? admin : h === hb ? boutique : client;

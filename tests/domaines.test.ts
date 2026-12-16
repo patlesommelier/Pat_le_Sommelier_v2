@@ -58,9 +58,9 @@ test('domaines : la boutique sur lvqnep.com', () => {
   assert.equal(r('quidvinum.com', '/club'), 'https://lvqnep.com');
   assert.equal(r('quidvinum.com', '/club/inscription'), 'https://lvqnep.com');
   assert.equal(r('lvqnep.com', '/admin'), 'https://quidvinum.com');
-  assert.equal(r('lvqnep.com', '/lola'), 'https://lvqnep.com/club#');
-  assert.equal(r('www.lvqnep.com', '/pat04'), 'https://lvqnep.com/club#');
-  assert.equal(r('lvqnep.com', '/pat'), 'https://lvqnep.com/club#');
+  assert.equal(r('lvqnep.com', '/lola'), 'https://lvqnep.com/club#carte');
+  assert.equal(r('www.lvqnep.com', '/pat04'), 'https://lvqnep.com/club#carte');
+  assert.equal(r('lvqnep.com', '/pat'), 'https://lvqnep.com/club#carte');
   assert.equal(r('lvqnep.com', '/connexion/lien'), null);
   assert.equal(r('lvqnep.com', '/api/app/vins'), null);
   assert.equal(r('quidvinum.com', '/'), null);
@@ -72,7 +72,7 @@ test('domaines : URL_CLUB, ou son ancien nom URL_BOUTIQUE', () => {
   const env = { URL_ADMIN: 'https://quidvinum.com', URL_PUBLIQUE: 'https://patlesommelier.com' };
   assert.equal(adressePour('/club', { ...env, URL_CLUB: 'https://lvqnep.com' }), 'https://lvqnep.com');
   assert.equal(adressePour('/club', { ...env, URL_BOUTIQUE: 'https://lvqnep.com' }), 'https://lvqnep.com');
-  assert.equal(redirectionDomaine('www.lvqnep.com', '/pat04', { ...env, URL_CLUB: 'https://lvqnep.com' }), 'https://lvqnep.com/club#');
+  assert.equal(redirectionDomaine('www.lvqnep.com', '/pat04', { ...env, URL_CLUB: 'https://lvqnep.com' }), 'https://lvqnep.com/club#carte');
 });
 
 test('domaines : /boutique, ancien nom de /club, reste sur l’adresse du club', () => {

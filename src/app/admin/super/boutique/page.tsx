@@ -1,6 +1,6 @@
 // Super-admin — boutique des particuliers (LVQNEP) : accès à valider, clients, demandes de commande.
 import Link from 'next/link';
-import { changerStatutDemande, deciderAccesBoutique, ecrireTextesMaintenant, enregistrerTexteBoutique, reecrireTextesBoutique, supprimerClientBoutique } from '../boutique-actions';
+import { changerStatutDemande, deciderAccesBoutique, ecrireTextesMaintenant, numeroMembreBoutique, enregistrerTexteBoutique, reecrireTextesBoutique, supprimerClientBoutique } from '../boutique-actions';
 import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
 import { lancerTextesBoutique } from '@/lib/boutique/textes';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
@@ -18,7 +18,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
   await exigerAdmin();
   const sp = await searchParams;
   const [clients, liste, catalogue] = await Promise.all([
-    requete<ClientBoutique>(`select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text from client_boutique b join compte c on c.id = b.compte_id
+    requete<ClientBoutique>(`select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text, b.numero_membre from client_boutique b join compte c on c.id = b.compte_id
                               order by b.statut = 'attente' desc, b.cree_le desc`),
     demandes(), catalogueBoutique()]);
   const attente = clients.filter((c) => c.statut === 'attente'), autres = clients.filter((c) => c.statut !== 'attente');
@@ -27,7 +27,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
   if (sansTexte) lancerTextesBoutique();
   return (
     <>
-      <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils remplissent leur panier, approuvent leur bon de commande, et vous le validez.">
+      <Entete titre="Boutique des particuliers" texte="Les particuliers s’inscrivent, vous validez leur accès, puis ils remplissent leur panier, approuvent leur bon de commande, et vous le validez. Le numéro de membre s’affiche sur la carte virtuelle du membre : noir et or du n° 1 au n° 10, mauve ensuite.">
         <Link href="/club" className="btn sec" target="_blank">Voir la boutique</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
@@ -75,10 +75,13 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         {!autres.length && <p className="discret" style={{ margin: 0 }}>Aucun client validé pour l’instant.</p>}
         {autres.length > 0 && (
           <div className="tableau" style={{ maxWidth: 900 }}><table>
-            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>Accès</th><th></th><th></th></tr></thead>
+            <thead><tr><th>Client</th><th>E-mail</th><th>Téléphone</th><th>N° de membre</th><th>Accès</th><th></th><th></th></tr></thead>
             <tbody>{autres.map((c) => (
               <tr key={c.compte_id}>
                 <td><b>{c.nom}</b></td><td>{c.email}</td><td>{c.telephone ?? '—'}</td>
+                <td><FormulaireAdmin action={numeroMembreBoutique.bind(null, c.compte_id)} className="ligne-actions" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
+                  <input name="numero" type="number" min={1} max={999} defaultValue={c.numero_membre ?? ''} style={{ width: 70 }} aria-label={`Numéro de membre de ${c.nom}`} />
+                  <button className="btn fantome petit">OK</button></FormulaireAdmin></td>
                 <td>{c.statut === 'valide' ? 'Validé' : 'Refusé'}</td>
                 <td className="droite"><form action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></form></td>

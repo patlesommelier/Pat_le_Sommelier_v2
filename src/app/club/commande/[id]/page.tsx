@@ -45,7 +45,7 @@ export default async function CommandeBoutique({ params, searchParams }: { param
             </form>
             <form action={modifierPanierBoutique.bind(null, k.id)}><button className="btn fantome" style={{ paddingLeft: 0 }}>← Modifier mon panier</button></form>
           </>
-        ) : <Link href="/club" className="btn fantome" style={{ paddingLeft: 0, alignSelf: 'flex-start' }}>← Retour au catalogue</Link>}
+        ) : <Link href="/club/catalogue" className="btn fantome" style={{ paddingLeft: 0, alignSelf: 'flex-start' }}>← Retour au catalogue</Link>}
       </main>
     </div>
   );
