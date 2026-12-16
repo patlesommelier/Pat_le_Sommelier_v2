@@ -10,11 +10,11 @@ const MIN = 4, MAX = 20;
 /** Courbe de température sur `jours` jours ; les pointillés marquent 4 et 20 °C quand ils tombent dans l'échelle. */
 /** Deux dessins : large (ordinateur) et étroit (téléphone, un jour sur deux), pour que le texte reste lisible ; le CSS montre le bon. */
 export function CourbeTemperature({ mesures, jours = 7 }: { mesures: { mesure_le: string; temperature: number }[]; jours?: number }) {
+  if (mesures.length < 2) return <p className="pp-vide">L’historique des températures se remplit à chaque relevé du frigo : la courbe apparaîtra d’ici quelques heures.</p>;
   return <>{dessinCourbe(mesures, jours, false)}{dessinCourbe(mesures, jours, true)}</>;
 }
 
 function dessinCourbe(mesures: { mesure_le: string; temperature: number }[], jours: number, etroit: boolean) {
-  if (mesures.length < 2) return <p className="pp-vide">L’historique des températures se remplit à chaque relevé du frigo : la courbe apparaîtra d’ici quelques heures.</p>;
   const W = etroit ? 360 : 760, H = etroit ? 170 : 150, G = 34, D = 8, HAUT = 10, BAS = 24;
   const fin = Date.now(), debut = fin - jours * 864e5;
   const t = mesures.map((m) => m.temperature);

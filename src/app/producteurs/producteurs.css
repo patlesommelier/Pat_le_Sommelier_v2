@@ -1,5 +1,54 @@
 /* Portail des producteurs de LVQNEP : l'identité du club (club/boutique.css), avec ses chiffres, tableaux et courbes. */
-.pp { max-width: 980px; }
+
+/* Cadre : menu à gauche (sur téléphone, en haut), contenu à droite. */
+.lvqnep .bo.pp-cadre { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.pp-menu { position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px;
+  padding: 28px 0 22px; border-right: 1px solid #E6E0D6; background: #FCFAF7; overflow-y: auto; }
+.lvqnep .pp-marque { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #231F20 !important; text-decoration: none; padding: 0 20px; }
+.pp-marque-nom { font-family: 'Josefin Sans', sans-serif !important; font-weight: 300; font-size: 20px; letter-spacing: .42em; text-transform: uppercase; margin-right: -.42em; }
+.pp-marque-sous { font-size: 8.5px; letter-spacing: .32em; text-transform: uppercase; color: #6B6466; margin-top: -4px; }
+.pp-producteur { display: flex; flex-direction: column; gap: 6px; padding: 0 24px; text-align: center; }
+.pp-menu-etiquette { font-size: 9.5px; letter-spacing: .24em; text-transform: uppercase; color: #6B6466; }
+.lvqnep .bo .pp-producteur b { font-size: 21px; font-weight: 400; line-height: 1.2; }
+.pp-producteurs { display: flex; flex-direction: column; gap: 2px; }
+.lvqnep .pp-producteurs a { font-size: 15px; color: #6B6466 !important; text-decoration: none; padding: 3px 0; }
+.lvqnep .pp-producteurs a[aria-current] { color: #461644 !important; font-weight: 500; }
+.pp-rubriques { display: flex; flex-direction: column; }
+.lvqnep .pp-rubriques a { display: block; padding: 13px 24px 13px 28px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; font-weight: 500;
+  color: #231F20 !important; text-decoration: none; border-left: 3px solid transparent; }
+.lvqnep .pp-rubriques a:hover { background: #F5F0EC; }
+.lvqnep .pp-rubriques a[aria-current='page'] { border-left-color: #461644; color: #461644 !important; background: #F4EEF3; font-weight: 600; }
+.pp-compte { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 24px; font-size: 12.5px; color: #6B6466; }
+.pp-compte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvqnep .bo .pp-compte button { align-self: flex-start; background: none; border: 0; border-bottom: 1px solid #461644; padding: 0 0 2px; cursor: pointer;
+  font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: #231F20; }
+.pp-contenu { gap: 26px; padding: 40px 44px 64px; max-width: 1080px; box-sizing: border-box; width: 100%; }
+.pp-titre { display: flex; flex-direction: column; gap: 6px; }
+.lvqnep .bo .pp-titre h1 { margin: 0; font-size: 34px; font-weight: 400; }
+.pp-titre p { margin: 0; color: #6B6466; font-size: 15px; }
+
+/* Filtres de la carte, pastilles de restaurant, étiquettes de vin. */
+.pp-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.pp-filtre { display: flex; flex-direction: column; gap: 5px; min-width: 220px; }
+.pp-filtre span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; }
+.lvqnep .bo .pp-filtre select { height: 42px; padding: 0 36px 0 12px; border: 1px solid #CFC6BA; background: #FFFFFF; font-size: 15px; color: #231F20; }
+.pp-filtres-total { margin-left: auto; font-size: 13.5px; color: #6B6466; padding-bottom: 11px; }
+.pp-pastille { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.pp-pastille img { width: 78%; height: 78%; object-fit: contain; }
+.pp-pastille b { color: #FFFFFF; font-size: 15px; font-weight: 600 !important; }
+.pp-etiquette { flex: none; display: inline-block; width: 22px; height: 30px; border-radius: 2px; overflow: hidden; background: #EFE9E2; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.pp-etiquette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-etiquette-grande { width: 34px; height: 46px; }
+.pp-vin { display: flex; align-items: center; gap: 12px; }
+.pp-liste-restos { margin: 0; padding: 0; list-style: none; border: 1px solid #E6E0D6; background: #FFFFFF; }
+.pp-liste-restos li + li { border-top: 1px solid #F0EBEA; }
+.lvqnep .pp-liste-restos a { display: flex; align-items: center; gap: 14px; padding: 12px 16px; color: #231F20 !important; text-decoration: none; }
+.lvqnep .pp-liste-restos a:hover { background: #FAF6F8; }
+.pp-liste-nom { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pp-liste-nom span { font-size: 13px; color: #6B6466; }
+.pp-liste-etiquettes { display: flex; gap: 4px; }
+.pp-liste-n { font-size: 14px; white-space: nowrap; min-width: 92px; text-align: right; }
 .pp-vide { margin: 0; text-align: center; color: #6B6466; font-size: 15px; }
 
 .pp-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -18,15 +67,17 @@
 .pp-tableau .n { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
 
 .lvqnep .pp-restaurant { padding: 22px 24px !important; }
-.pp-restaurant-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
-.lvqnep .bo .pp-restaurant-titre h3 { margin: 0; font-size: 24px; font-weight: 400; }
+.pp-restaurant-titre { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.lvqnep .bo .pp-restaurant-titre h2 { margin: 0; font-size: 24px; font-weight: 400; }
+.pp-restaurant-nom { display: flex; align-items: center; gap: 12px; }
 .pp-restaurant-titre span { font-size: 14px; color: #6B6466; }
 .pp-frigo { border-top: 1px solid #F0EBEA; padding-top: 14px; }
 .pp-frigo-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
 .pp-temp { font-size: 15px; font-variant-numeric: tabular-nums; }
 .pp-temp small { font-size: 12.5px; color: #6B6466; }
 .pp-alerte { color: #B42318; font-weight: 600; }
-.pp-bouteilles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.pp-bouteilles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.pp-bouteilles li { display: flex; align-items: center; gap: 10px; }
 
 .pp-courbe, .pp-barres { width: 100%; height: auto; display: block; }
 .pp-courbe text, .pp-barres text { font-size: 11px; fill: #6B6466; font-family: inherit; }
@@ -50,8 +101,11 @@
 .lvqnep .pp-carte .leaflet-popup-content-wrapper { border-radius: 4px; }
 .lvqnep .pp-carte .leaflet-popup-content { margin: 14px 16px; font: 400 14px/1.45 Jost, sans-serif; color: #231F20; }
 .pp-bulle { display: flex; flex-direction: column; gap: 6px; }
-.pp-bulle-nom { font: 400 19px 'Bellota Text', serif; }
-.pp-bulle-ville { color: #6B6466; font-size: 13px; }
+.pp-bulle-nom { display: block; font-size: 19px; font-weight: 400; line-height: 1.2; }
+.lvqnep .bo .pp-bulle-nom { --police-lv: 'Bellota Text', serif; }
+.pp-bulle-ville { display: block; color: #6B6466; font-size: 13px; }
+.pp-bulle-tete { display: flex; align-items: center; gap: 10px; }
+.pp-bulle ul li { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
 .pp-bulle-frigo { border-top: 1px solid #F0EBEA; padding-top: 6px; }
 .pp-bulle-frigo-nom { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
 .pp-bulle ul { margin: 4px 0 0; padding: 0; list-style: none; }
@@ -67,6 +121,29 @@
 .pp-conso-date { font-variant-numeric: tabular-nums; }
 .pp-etroit { display: none; }
 
+@media (max-width: 860px) {
+  .lvqnep .bo.pp-cadre { display: block; }
+  .pp-menu { position: static; height: auto; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'marque producteur compte' 'rubriques rubriques rubriques';
+    gap: 12px 14px; padding: 14px 16px 0; border-right: 0; border-bottom: 1px solid #E6E0D6; align-items: center; }
+  .lvqnep .pp-marque { grid-area: marque; padding: 0; }
+  .pp-marque-nom, .pp-marque-sous { display: none; }
+  .pp-producteur { grid-area: producteur; text-align: left; padding: 0; gap: 2px; }
+  .lvqnep .bo .pp-producteur b { font-size: 19px; }
+  .pp-producteurs { flex-direction: row; flex-wrap: wrap; gap: 2px 14px; }
+  .pp-rubriques { grid-area: rubriques; flex-direction: row; overflow-x: auto; margin: 0 -16px; padding: 0 8px; scrollbar-width: none; }
+  .lvqnep .pp-rubriques a { white-space: nowrap; padding: 12px 10px; border-left: 0; border-bottom: 2px solid transparent; font-size: 10.5px; letter-spacing: .14em; }
+  .lvqnep .pp-rubriques a[aria-current='page'] { border-bottom-color: #461644; background: none; }
+  .pp-compte { grid-area: compte; margin: 0; padding: 0; }
+  .pp-compte span { display: none; }
+  .lvqnep .bo .pp-compte button { font-size: 9.5px; letter-spacing: .14em; }
+  .pp-contenu { padding: 24px 16px 48px; gap: 20px; }
+  .lvqnep .bo .pp-titre h1 { font-size: 27px; }
+  .pp-filtre { min-width: 0; flex: 1 1 140px; }
+  .pp-filtres-total { margin-left: 0; width: 100%; padding: 0; }
+  .pp-liste-etiquettes { display: none; }
+  .pp-liste-n { min-width: 0; }
+}
+
 @media (max-width: 760px) {
   .pp-carte { height: 320px; }
   .lvqnep .pp-carte .leaflet-control-zoom { display: none; } /* sur téléphone, on zoome avec deux doigts */
@@ -81,7 +158,7 @@
   .pp-vins tr:last-child { border-bottom: 0; }
   .pp-vins td { display: block; padding: 0 !important; border: 0 !important; width: auto !important; }
   .pp-vins td:first-child { grid-column: 1 / -1; margin-bottom: 4px; }
-  .pp-vins td.n { text-align: left; font-size: 17px; }
+  .pp-vins td.n { text-align: left; font-size: 17px; display: flex !important; flex-direction: column; justify-content: space-between; }
   .pp-vins td.n::before { content: attr(data-titre); display: block; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #6B6466; white-space: normal; line-height: 1.3; margin-bottom: 2px; }
 
   .pp-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
