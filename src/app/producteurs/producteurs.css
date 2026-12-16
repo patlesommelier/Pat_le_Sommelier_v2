@@ -1,0 +1,66 @@
+/* Portail des producteurs de LVQNEP : l'identité du club (club/boutique.css), avec ses chiffres, tableaux et courbes. */
+.pp { max-width: 980px; }
+.pp-vide { margin: 0; text-align: center; color: #6B6466; font-size: 15px; }
+
+.pp-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pp-chiffre { display: flex; flex-direction: column; gap: 4px; padding: 18px 18px 16px; border: 1px solid #E6E0D6; border-top: 3px solid #C5B9A8; background: #FFFFFF; }
+.pp-chiffre:nth-child(2) { border-top-color: #461644; }
+.pp-chiffre-titre { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: #231F20; }
+.lvqnep .bo .pp-chiffre b { font-size: 34px; font-weight: 400; line-height: 1.1; color: #231F20; }
+.pp-chiffre-detail { font-size: 13px; color: #6B6466; }
+
+.pp-tableau { overflow-x: auto; border: 1px solid #E6E0D6; background: #FFFFFF; }
+.pp-tableau table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.pp-tableau th { text-align: left; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #E6E0D6; vertical-align: bottom; }
+.pp-tableau th span { font-weight: 400; letter-spacing: .08em; color: #6B6466; }
+.pp-tableau td { padding: 11px 14px; border-bottom: 1px solid #F0EBEA; vertical-align: top; }
+.pp-tableau tr:last-child td { border-bottom: 0; }
+.pp-tableau .n { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+
+.lvqnep .pp-restaurant { padding: 22px 24px !important; }
+.pp-restaurant-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+.lvqnep .bo .pp-restaurant-titre h3 { margin: 0; font-size: 24px; font-weight: 400; }
+.pp-restaurant-titre span { font-size: 14px; color: #6B6466; }
+.pp-frigo { border-top: 1px solid #F0EBEA; padding-top: 14px; }
+.pp-frigo-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.pp-temp { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pp-temp small { font-size: 12.5px; color: #6B6466; }
+.pp-alerte { color: #B42318; font-weight: 600; }
+.pp-bouteilles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+
+.pp-courbe, .pp-barres { width: 100%; height: auto; display: block; }
+.pp-courbe text, .pp-barres text { font-size: 11px; fill: #6B6466; font-family: inherit; }
+.pp-grille { stroke: #EDE7E2; stroke-width: 1; }
+.pp-seuil { stroke: #C19C47; stroke-width: 1; stroke-dasharray: 4 4; }
+.pp-ligne { fill: none; stroke: #461644; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pp-point { fill: #461644; stroke: #FFFFFF; stroke-width: 2; }
+.pp-barre { fill: #461644; }
+.pp-barres .pp-valeur { fill: #231F20; font-weight: 600; }
+
+.pp-sous-titre { margin: 6px 0 0; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; }
+.pp-conso { margin: 0; padding: 0; list-style: none; border: 1px solid #E6E0D6; background: #FFFFFF; }
+.pp-conso li { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 4px 14px; padding: 10px 14px; border-bottom: 1px solid #F0EBEA; font-size: 14.5px; }
+.pp-conso li:last-child { border-bottom: 0; }
+.lvqnep .bo .pp-conso b { font-weight: 500; }
+.pp-conso-date { font-variant-numeric: tabular-nums; }
+.pp-etroit { display: none; }
+
+@media (max-width: 760px) {
+  .pp-large { display: none; }
+  .pp-etroit { display: block; }
+  .pp-conso li { grid-template-columns: 1fr; gap: 1px; }
+  .pp-conso-date { font-size: 12.5px; color: #6B6466; }
+  /* Vins : une carte par vin, les quatre chiffres en ligne. */
+  .pp-vins thead { display: none; }
+  .pp-vins table, .pp-vins tbody, .pp-vins tr { display: block; }
+  .pp-vins tr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 12px; border-bottom: 1px solid #F0EBEA; }
+  .pp-vins tr:last-child { border-bottom: 0; }
+  .pp-vins td { display: block; padding: 0 !important; border: 0 !important; width: auto !important; }
+  .pp-vins td:first-child { grid-column: 1 / -1; margin-bottom: 4px; }
+  .pp-vins td.n { text-align: left; font-size: 17px; }
+  .pp-vins td.n::before { content: attr(data-titre); display: block; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #6B6466; white-space: normal; line-height: 1.3; margin-bottom: 2px; }
+
+  .pp-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lvqnep .pp-restaurant { padding: 18px 16px !important; }
+  .pp-tableau th, .pp-tableau td { padding: 9px 10px; }
+}

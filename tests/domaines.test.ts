@@ -83,3 +83,9 @@ test('domaines : /boutique, ancien nom de /club, reste sur l’adresse du club',
   assert.equal(redirectionDomaine('lvqnep.com', '/club', e), null);
   assert.equal(redirectionDomaine('lvqnep.com', '/', e), 'https://lvqnep.com/club#');
 });
+
+test('le portail des producteurs est sur l’adresse du club', () => {
+  assert.equal(cote('/producteurs'), 'boutique');
+  assert.equal(cote('/producteurs/mot-de-passe'), 'boutique');
+  assert.equal(cote('/producteursx'), 'client');
+});

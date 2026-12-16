@@ -59,6 +59,8 @@ export async function changerCycleFrigo(frigoId: string, cycle: number): Promise
 /** Relit WineMS et met à jour les frigos et leurs bouteilles ; renvoie le nombre de frigos mis à jour. */
 export async function synchroniserFrigos(): Promise<number> {
   if (!winemsConfigure()) return 0;
+  // Historique des températures (portail des producteurs) : un an et un mois gardés.
+  await requete(`delete from frigo_temperature where mesure_le < now() - interval '400 days'`).catch(() => undefined);
   const clients: ClientWineMS[] = await lireFrigosWineMS(process.env.WINEMS_API_URL!.trim(), process.env.WINEMS_API_KEY!.trim());
   const relies = await requete<{ id: string; winems_client_id: string }>('select id, winems_client_id from restaurant where winems_client_id is not null');
   let n = 0;

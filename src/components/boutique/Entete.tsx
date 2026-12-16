@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { Sceau } from './Sceau';
 import { seDeconnecterBoutique } from '@/app/club/actions';
+import { seDeconnecterProducteur } from '@/app/producteurs/actions';
 
 const RUBRIQUES = [
   { cle: 'catalogue', href: '/club/catalogue', titre: 'Catalogue' },
@@ -13,21 +14,25 @@ const RUBRIQUES = [
 ] as const;
 export type RubriqueClub = (typeof RUBRIQUES)[number]['cle'];
 
-/** `actif` : la rubrique du club ouverte ; le menu des rubriques s'affiche alors sous le logo. */
-export function EnteteBoutique({ email, compact = false, actif }: { email?: string | null; compact?: boolean; actif?: RubriqueClub }) {
+/**
+ * `actif` : la rubrique du club ouverte ; le menu des rubriques s'affiche alors sous le logo.
+ * `producteurs` : en-tête du portail des producteurs (même identité ; ni coordonnées ni rubriques du club).
+ */
+export function EnteteBoutique({ email, compact = false, actif, producteurs = false }: { email?: string | null; compact?: boolean; actif?: RubriqueClub; producteurs?: boolean }) {
+  const accueil = producteurs ? '/producteurs' : '/club';
   return (
     <header className="lv-entete">
       <div className="lv-barre">
-        <span className="lv-petites-capitales">Club réservé aux membres</span>
+        <span className="lv-petites-capitales">{producteurs ? 'Portail des producteurs' : 'Club réservé aux membres'}</span>
         {email && (
-          <form action={seDeconnecterBoutique} className="lv-compte">
+          <form action={producteurs ? seDeconnecterProducteur : seDeconnecterBoutique} className="lv-compte">
             <span className="lv-petites-capitales lv-email" title={email}>{email}</span>
-            <Link href="/club/coordonnees" className="lv-lien-capitales">Mes coordonnées</Link>
+            {!producteurs && <Link href="/club/coordonnees" className="lv-lien-capitales">Mes coordonnées</Link>}
             <button className="lv-lien-capitales">Se déconnecter</button>
           </form>
         )}
       </div>
-      <Link href="/club" className="lv-logo" aria-label="Les Vins Qui N’Existent Pas — accueil du club">
+      <Link href={accueil} className="lv-logo" aria-label={`Les Vins Qui N’Existent Pas — ${producteurs ? 'portail des producteurs' : 'accueil du club'}`}>
         <Sceau hauteur={compact ? 64 : 92} />
         <span className="lv-logo-fin lv-les-vins" aria-hidden="true">Les Vins</span>
         <span className="lv-logo-fin lv-sous-titre" aria-hidden="true"><i />Qui N’Existent Pas<i /></span>
