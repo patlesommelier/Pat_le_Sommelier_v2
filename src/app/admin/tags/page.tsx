@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
-import { derniersTags, nomVin, tagsDeLaSeance, vinsDuFrigo } from '@/lib/centiloc/appairage';
+import { derniersTags, nomVin, tagsDeLaSeance, verdictTag, vinsDuFrigo } from '@/lib/centiloc/appairage';
 import { lireSeance } from '@/lib/centiloc/seance';
 import { lienVersQuidVinum } from '@/lib/centiloc/lien';
 import { centilocConfigure } from '@/lib/centiloc/client';
@@ -30,6 +30,10 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
   const associes = seance && vin ? await tagsDeLaSeance(requete, u.email, seance.depuis) : [];
   const tagScanne = (await searchParams).tag;
   const derniers = await derniersTags(requete);
+  // Le dernier relevé Centiloc : sans lui, aucun tag n'entre dans un frigo suivi par Quid Vinum.
+  const [releve] = await requete<{ reussi_le: string | null; erreur: string | null; tente_le: string | null }>(
+    `select reussi_le::text, erreur, tente_le::text from centiloc_releve where id = 1`);
+  const releveAffiche = releve ? { ...releve, reussi_le: releve.reussi_le ? jourHeure(releve.reussi_le) : null } : null;
   // App iPhone : ses accès, et le code qui vient d'être créé (montré une seule fois, deux minutes).
   const [acces, codeNeuf, adresse] = [await listerAcces(requete), (await cookies()).get('qv_code_app')?.value ?? null, await adresseSite('/admin')];
   return (
@@ -82,10 +86,13 @@ export default async function Tags({ searchParams }: { searchParams: Promise<{ t
       {/* Derniers tags associés (app iPhone ou site) : pour vérifier un scan, et retirer une erreur. */}
       <section className="carte-bo pile" style={{ gap: 8 }}>
         <h2 style={{ margin: 0 }}>Derniers tags associés</h2>
+        <p className="petit discret" style={{ margin: 0 }}>Sous chaque tag : ce que voit Centiloc et s’il est dans un frigo. Dernier relevé Centiloc réussi :{' '}
+          {releve?.reussi_le ? jourHeure(releve.reussi_le) : 'jamais'}{releve?.erreur ? <span style={{ color: '#B3261E' }}> · dernière erreur : {releve.erreur}</span> : null}.</p>
         {!derniers.length && <p className="discret" style={{ margin: 0 }}>Aucun tag associé à un vin.</p>}
         {derniers.map((t) => (
           <div key={t.uid} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', borderTop: '1px solid var(--separation)', paddingTop: 8 }}>
-            <span><b>{t.vin}</b><br /><span className="petit discret"><span style={{ fontFamily: 'ui-monospace, monospace' }}>{t.uid}</span> · {jourHeure(t.appaire_le)}{t.par?.startsWith('app:') ? ` · app ${t.par.slice(4)}` : ''}</span></span>
+            <span><b>{t.vin}</b><br /><span className="petit discret"><span style={{ fontFamily: 'ui-monospace, monospace' }}>{t.uid}</span> · {jourHeure(t.appaire_le)}{t.par?.startsWith('app:') ? ` · app ${t.par.slice(4)}` : ''}</span>
+              {(() => { const v = verdictTag(t, releveAffiche); return <><br /><span className="petit" style={{ color: v.ok ? '#2E7D4F' : '#B3261E' }}>{v.texte}</span></>; })()}</span>
             <FormulaireAdmin action={retirerAssociation.bind(null, t.uid)}><button className="btn fantome petit">Retirer</button></FormulaireAdmin>
           </div>))}
       </section>

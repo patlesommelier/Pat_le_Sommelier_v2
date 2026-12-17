@@ -9,6 +9,14 @@ export function normaliserUid(brut: string): string | null {
   return /^[0-9A-F]{8,32}$/.test(uid) ? uid : null;
 }
 
+/**
+ * L'UID lu octet par octet à l'envers (« 04A1B2 » → « B2A104 »). L'iPhone lit l'identifiant d'un tag dans un sens, Centiloc
+ * l'écrit dans l'autre : c'est le même tag. null si le nombre de chiffres est impair.
+ */
+export function inverserUid(uid: string): string | null {
+  return uid.length % 2 ? null : (uid.match(/../g) ?? []).reverse().join('');
+}
+
 /** Un vin du frigo, sans millésime : ses lignes du catalogue (une par millésime s'il y en a plusieurs) et ses millésimes connus. */
 export interface VinFrigo { cle: string; libelle: string; producteur: string | null; lignes: { id: string; millesime: number | null }[]; millesimes: number[] }
 export const nomVin = (v: { libelle: string; millesime?: string | number | null }) => `${v.libelle}${v.millesime ? ` ${v.millesime}` : ''}`;
@@ -54,11 +62,12 @@ export async function associerTag(q: Base, uidBrut: string, vinId: string, mille
   // Le millésime est celui choisi pour les bouteilles scannées (null : sans millésime), jamais celui de la ligne du catalogue.
   const annee = millesime;
   const nom = nomVin({ libelle: vin.libelle, millesime: annee });
-  // Le tag tel que Centiloc ou WineMS l'écrit déjà (la casse ou les séparateurs peuvent différer) ; d'abord celui qu'une plaque a vu.
+  // Le tag tel que Centiloc ou WineMS l'écrit déjà (casse, séparateurs ou sens des octets peuvent différer) ; d'abord celui qu'une plaque a vu.
   const [existant] = await q<{ uid: string; distributeur_vin_id: string | null; millesime: number | null; ancien: string | null }>(
     `select t.uid, t.distributeur_vin_id, t.millesime, dv.libelle || coalesce(' ' || t.millesime, '') as ancien
        from centiloc_tag t left join distributeur_vin dv on dv.id = t.distributeur_vin_id
-      where upper(regexp_replace(t.uid, '[[:space:]:._-]', '', 'g')) = $1 order by (t.plaque_sn is null), t.lu_le desc limit 1`, [uid]);
+      where upper(regexp_replace(t.uid, '[[:space:]:._-]', '', 'g')) = any($1::text[]) order by (t.plaque_sn is null), t.lu_le desc limit 1`,
+    [[uid, inverserUid(uid) ?? uid]]);
   const cle = existant?.uid ?? uid;
   if (existant?.distributeur_vin_id === vinId && existant.millesime === annee) return { statut: 'deja', uid: cle, vin: nom };
   if (existant?.distributeur_vin_id && existant.distributeur_vin_id !== vinId && !remplacer) return { statut: 'autre-vin', uid: cle, vin: nom, ancien: existant.ancien ?? 'un autre vin' };
@@ -81,8 +90,38 @@ export const tagsDeLaSeance = (q: Base, par: string, depuis: string) => q<TagAss
     where t.appaire_par = $1 and t.appaire_le >= $2::timestamptz order by t.appaire_le desc limit 200`, [par, depuis]);
 
 /** Les derniers tags associés à un vin, par l'app iPhone ou le site : pour vérifier un scan. */
-export const derniersTags = (q: Base, n = 30) => q<TagAssocie & { par: string | null }>(
+/** Où en est un tag associé : ce que Centiloc en voit, la plaque, son frigo, et s'il est dans le frigo côté Quid Vinum. */
+export interface EtatTagAssocie {
+  plaque_sn: string | null; frigo: string | null; restaurant: string | null; source: string | null; plaque_etat: string | null;
+  dans_frigo: string | null; dernier_mouvement: string | null;
+  /** Le même tag écrit autrement par Centiloc (majuscules, séparateurs), s'il existe. */
+  double_uid: string | null; double_etat: string | null; double_plaque: string | null;
+}
+
+export const derniersTags = (q: Base, n = 30) => q<TagAssocie & { par: string | null } & EtatTagAssocie>(
   `select t.uid, coalesce(case when c.statut::text <> 'retire' then c.nom end, dv.libelle) || coalesce(' ' || t.millesime, '') as vin,
-          t.etat, t.appaire_le::text, t.lien, t.appaire_par as par
+          t.etat, t.appaire_le::text, t.lien, t.appaire_par as par, t.plaque_sn, t.dernier_mouvement::text,
+          f.nom as frigo, r.nom as restaurant, f.source, p.etat as plaque_etat,
+          (select fr.nom from frigo_bouteille fb join frigo fr on fr.id = fb.frigo_id where fb.id = t.uid and fb.absente_depuis is null) as dans_frigo,
+          d.uid as double_uid, d.etat as double_etat, d.plaque_sn as double_plaque
      from centiloc_tag t join distributeur_vin dv on dv.id = t.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
+     left join centiloc_plaque p on p.sn = t.plaque_sn left join frigo f on f.id = p.frigo_id left join restaurant r on r.id = f.restaurant_id
+     cross join lateral (select u as uid, (select string_agg(substr(u, i, 2), '' order by i desc) from generate_series(1, length(u) - 1, 2) i) as inverse
+                           from (select upper(regexp_replace(t.uid, '[[:space:]:._-]', '', 'g')) as u) z) n
+     left join lateral (select x.uid, x.etat, x.plaque_sn from centiloc_tag x
+                         where x.uid <> t.uid and upper(regexp_replace(x.uid, '[[:space:]:._-]', '', 'g')) in (n.uid, n.inverse)
+                         order by (x.plaque_sn is null) limit 1) d on true
     where t.appaire_le is not null order by t.appaire_le desc limit $1`, [n]);
+
+/** En une phrase : pourquoi la bouteille de ce tag est, ou n'est pas, dans un frigo. `ok` : elle y est. */
+export function verdictTag(t: { etat: string } & EtatTagAssocie, releve: { reussi_le: string | null; erreur: string | null } | null): { ok: boolean; texte: string } {
+  if (t.dans_frigo) return { ok: true, texte: `Dans le frigo « ${t.dans_frigo} »${t.restaurant ? ` (${t.restaurant})` : ''}.` };
+  if (t.double_uid) return { ok: false, texte: `Centiloc écrit ce tag « ${t.double_uid} » (${t.double_etat ?? '?'}${t.double_plaque ? `, plaque ${t.double_plaque}` : ''}) : repris dans le frigo au prochain relevé.` };
+  if (!releve?.reussi_le) return { ok: false, texte: `Centiloc n’a pas encore été lu${releve?.erreur ? ` : ${releve.erreur}` : '.'}` };
+  if (!t.plaque_sn && t.etat === 'NEW') return { ok: false, texte: 'Jamais vu par une plaque Centiloc : la bouteille n’est pas posée sur une plaque, ou Centiloc ne connaît pas ce tag.' };
+  if (t.etat !== 'IN') return { ok: false, texte: `Centiloc le voit « ${t.etat} »${t.plaque_sn ? ` (plaque ${t.plaque_sn})` : ''} : pas présent sur une plaque.` };
+  if (!t.frigo) return { ok: false, texte: `Présent sur la plaque ${t.plaque_sn}, mais cette plaque n’est reliée à aucun frigo.` };
+  if (t.source !== 'quidvinum') return { ok: false, texte: `Présent sur la plaque du frigo « ${t.frigo} », suivi par WineMS : il n’y paraît que si WineMS connaît la bouteille.` };
+  if (t.plaque_etat && t.plaque_etat !== 'CONNECTED') return { ok: false, texte: `Présent sur la plaque du frigo « ${t.frigo} », mais la plaque est ${t.plaque_etat}.` };
+  return { ok: false, texte: `Présent sur la plaque du frigo « ${t.frigo} », pas encore repris dans le frigo (dernier relevé réussi : ${releve.reussi_le}).` };
+}
