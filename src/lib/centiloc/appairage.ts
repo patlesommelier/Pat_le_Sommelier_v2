@@ -54,10 +54,11 @@ export async function associerTag(q: Base, uidBrut: string, vinId: string, mille
   // Le millésime est celui choisi pour les bouteilles scannées (null : sans millésime), jamais celui de la ligne du catalogue.
   const annee = millesime;
   const nom = nomVin({ libelle: vin.libelle, millesime: annee });
-  // Le tag tel que Centiloc ou WineMS l'écrit déjà (la casse peut différer).
+  // Le tag tel que Centiloc ou WineMS l'écrit déjà (la casse ou les séparateurs peuvent différer) ; d'abord celui qu'une plaque a vu.
   const [existant] = await q<{ uid: string; distributeur_vin_id: string | null; millesime: number | null; ancien: string | null }>(
     `select t.uid, t.distributeur_vin_id, t.millesime, dv.libelle || coalesce(' ' || t.millesime, '') as ancien
-       from centiloc_tag t left join distributeur_vin dv on dv.id = t.distributeur_vin_id where upper(t.uid) = $1 limit 1`, [uid]);
+       from centiloc_tag t left join distributeur_vin dv on dv.id = t.distributeur_vin_id
+      where upper(regexp_replace(t.uid, '[[:space:]:._-]', '', 'g')) = $1 order by (t.plaque_sn is null), t.lu_le desc limit 1`, [uid]);
   const cle = existant?.uid ?? uid;
   if (existant?.distributeur_vin_id === vinId && existant.millesime === annee) return { statut: 'deja', uid: cle, vin: nom };
   if (existant?.distributeur_vin_id && existant.distributeur_vin_id !== vinId && !remplacer) return { statut: 'autre-vin', uid: cle, vin: nom, ancien: existant.ancien ?? 'un autre vin' };

@@ -36,6 +36,18 @@ export async function enregistrerReleve(q: Base, tags: TagCentiloc[], plaques: P
              from jsonb_to_recordset($1::jsonb) as p(sn text, etat text, "derniereConnexion" timestamptz, "derniereDeconnexion" timestamptz, "dernierEvenement" timestamptz, "derniereErreur" timestamptz)
            on conflict (sn) do update set etat = excluded.etat, derniere_connexion = excluded.derniere_connexion, derniere_deconnexion = excluded.derniere_deconnexion,
              dernier_evenement = excluded.dernier_evenement, derniere_erreur = excluded.derniere_erreur, lu_le = now()`, [JSON.stringify(plaques)]);
+  // 2b. Un tag associé dans Quid Vinum avant que Centiloc ne l'ait vu est gardé sous son UID normalisé (majuscules, sans
+  //     séparateur : « 04a2b3 » → « 04A2B3 »). Si Centiloc l'écrit autrement, ce sont deux lignes : l'association passe sur
+  //     la ligne de Centiloc (celle que lisent les frigos), et la ligne en double disparaît. Sinon la bouteille resterait
+  //     invisible : présente chez Centiloc sans vin, et associée sous un UID que Centiloc ne donne jamais.
+  await q(`with doubles as (
+             select n.uid as ancien, t.uid as centiloc, n.distributeur_vin_id, n.millesime, n.appaire_le, n.appaire_par
+               from centiloc_tag n join centiloc_tag t on t.uid <> n.uid and upper(regexp_replace(t.uid, '[[:space:]:._-]', '', 'g')) = n.uid
+              where n.appaire_le is not null and n.plaque_sn is null and n.dernier_mouvement is null and t.uid = any($1::text[])),
+           maj as (
+             update centiloc_tag t set distributeur_vin_id = d.distributeur_vin_id, millesime = d.millesime, appaire_le = d.appaire_le, appaire_par = d.appaire_par
+               from doubles d where t.uid = d.centiloc and (t.appaire_le is null or t.appaire_le < d.appaire_le) returning 1)
+           delete from centiloc_tag n using doubles d where n.uid = d.ancien`, [tags.map((t) => t.uid)]);
   // 3. Le lien tag–vin, repris de WineMS pour les tags qu'il connaît (jamais effacé s'il ne les envoie plus).
   //    Un tag associé à la main dans Quid Vinum garde son vin.
   await q(`update centiloc_tag t set distributeur_vin_id = fb.distributeur_vin_id, millesime = fb.millesime
