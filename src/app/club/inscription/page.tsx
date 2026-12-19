@@ -1,7 +1,9 @@
 // Boutique LVQNEP — inscription d'un particulier : son compte et sa demande d'accès, que Pat valide.
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { sInscrireBoutique } from '../actions';
+import { connecterAvecGoogle, sInscrireBoutique } from '../actions';
+import { BoutonGoogle } from '@/components/boutique/BoutonGoogle';
+import { googleClientId } from '@/lib/comptes/google';
 import { Message } from '@/components/admin/Ui';
 import { EnteteBoutique } from '@/components/boutique/Entete';
 import { clientConnecte } from '@/lib/boutique/donnees';
@@ -15,6 +17,8 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
       <form action={sInscrireBoutique} className="carte-bo sticker" style={{ maxWidth: 480 }}>
         <div className="lv-intro"><h1 className="lv-bellota">Créer mon compte</h1></div>
         <Message erreur={sp.erreur} />
+        {googleClientId() && <><BoutonGoogle clientId={googleClientId()!} connecter={connecterAvecGoogle.bind(null, null)} texte="signup_with" />
+          <div className="petit discret" style={{ textAlign: 'center' }}>ou</div></>}
         <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required autoComplete="name" defaultValue={sp.nom} /></div>
         <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>
         <div className="champ"><label htmlFor="telephone">Téléphone (facultatif)</label><input id="telephone" name="telephone" type="tel" autoComplete="tel" /></div>

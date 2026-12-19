@@ -2,7 +2,9 @@
 // l'appelle d'abord ; seul un membre validé passe.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { demanderAccesBoutique, motDePasseOublieBoutique, sInscrireBoutique, seConnecterBoutique } from './actions';
+import { connecterAvecGoogle, demanderAccesBoutique, motDePasseOublieBoutique, sInscrireBoutique, seConnecterBoutique } from './actions';
+import { BoutonGoogle } from '@/components/boutique/BoutonGoogle';
+import { googleClientId } from '@/lib/comptes/google';
 import { CarteMembre } from '@/components/boutique/CarteMembre';
 import { EnteteBoutique } from '@/components/boutique/Entete';
 import { IntroCarte } from '@/components/boutique/IntroCarte';
@@ -15,6 +17,16 @@ import { numeroCarte } from '@/components/boutique/CarteMembre';
 export type ParamsClub = ParamsScan & { erreur?: string; info?: string; oubli?: string; email?: string; nom?: string };
 type Compte = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['compte']>;
 type Client = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['client']>;
+
+/** « Se connecter avec Google » (si l'identifiant client Google est réglé), puis « ou » avant le formulaire e-mail. */
+function Google({ carte, texte, oneTap }: { carte: number | null; texte?: 'signin_with' | 'continue_with'; oneTap?: boolean }) {
+  const client = googleClientId();
+  if (!client) return null;
+  return <>
+    <BoutonGoogle clientId={client} connecter={connecterAvecGoogle.bind(null, carte)} texte={texte} oneTap={oneTap} />
+    <div className="petit discret" style={{ textAlign: 'center' }}>ou</div>
+  </>;
+}
 
 const Intro = ({ titre }: { titre: string }) => <div className="lv-intro"><h1 className="lv-bellota">{titre}</h1></div>;
 
@@ -32,8 +44,13 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
     await requete('update client_boutique set numero_demande = $2 where compte_id = $1', [compte.id, n]);
     client.numero_demande = n;
   }
+  // Carte déjà attribuée, personne pas encore connectée : la carte montre le prénom du membre (jamais son nom de famille ni son
+  // e-mail, le numéro se devine) ; la connexion reste demandée.
+  const [titulaire] = !compte && n != null && !libre
+    ? await requete<{ nom: string }>(`select nom from client_boutique where numero_membre = $1 and statut = 'valide'`, [n]) : [];
+  const prenom = titulaire?.nom.trim().split(/\s+/)[0] || 'Bienvenue';
   if (!compte) return { ok: false, ecran: (
-    <div className="bo">{parScan(sp) && <IntroCarte><CarteMembre nom="Bienvenue" numero={n} /></IntroCarte>}
+    <div className="bo">{parScan(sp) && <IntroCarte><CarteMembre nom={prenom} numero={n} /></IntroCarte>}
     <EnteteBoutique />
     <div className="bo-connexion">
       <div className="carte-bo sticker">
@@ -47,6 +64,7 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
           </form>
         ) : (
           <form action={seConnecterBoutique} className="pile">
+            <Google carte={libre ? n : null} oneTap={parScan(sp)} />
             <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} /></div>
             <div className="champ"><label htmlFor="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" required autoComplete="current-password" /></div>
             <button type="submit" className="btn">Se connecter</button>
@@ -68,7 +86,7 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
         <Intro titre="Demander l’accès" />
         <Message erreur={sp.erreur} ok={sp.info} />
         <p style={{ margin: 0 }}>Vous êtes connecté avec <b>{compte.email}</b>. Pour entrer dans le club, demandez votre accès.</p>
-        <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required autoComplete="name" /></div>
+        <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required autoComplete="name" defaultValue={typeof sp.nom === 'string' ? sp.nom : undefined} /></div>
         <div className="champ"><label htmlFor="telephone">Téléphone (facultatif)</label><input id="telephone" name="telephone" type="tel" autoComplete="tel" /></div>
         <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" name="majeur" required style={{ marginTop: 3 }} /> <span>Je confirme avoir 18 ans ou plus.</span></label>
         <button type="submit" className="btn">Demander mon accès</button>
@@ -103,6 +121,7 @@ function DemanderCarte({ n, sp, cache }: { n: number; sp: ParamsClub; cache: Rea
         <form action={sInscrireBoutique} className="carte-bo sticker pile">
           <Intro titre={`Carte de membre n° ${numeroCarte(n)}`} />
           <Message erreur={sp.erreur} ok={sp.info} />
+          <Google carte={n} texte="continue_with" oneTap />
           {cache}
           <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required maxLength={120} autoComplete="name" defaultValue={val(sp.nom)} /><span className="aide">Le nom écrit sur votre carte.</span></div>
           <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={val(sp.email)} /></div>

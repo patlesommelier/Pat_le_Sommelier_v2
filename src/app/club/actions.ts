@@ -9,6 +9,7 @@ import { MDP_MINIMUM, compteConnecte, creerCompte, definirMotDePasse, fermerSess
 import { referenceCommande } from '@/lib/bon-commande';
 import { bonBoutique, catalogueBoutique, clientConnecte, demande, emailBoutique, panierBoutique } from '@/lib/boutique/donnees';
 import { lignesDemande } from '@/lib/boutique/panier';
+import { verifierJetonGoogle } from '@/lib/comptes/google';
 
 const txt = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' && v.trim() ? v.trim() : null; };
 const vers = (chemin: string, m: Record<string, string>) => `${chemin}?${new URLSearchParams(m)}`;
@@ -184,4 +185,20 @@ export async function approuverCommandeBoutique(id: string, f: FormData) {
     .catch(() => null);
   revalidatePath('/admin/super/boutique');
   redirect(vers('/club/catalogue', { info: 'Votre commande a été envoyée, nous vous recontactons dans les plus brefs délais.' }));
+}
+
+/**
+ * « Se connecter avec Google » (bouton ou One Tap) : le jeton signé par Google atteste l'adresse e-mail. Le compte de cette
+ * adresse est ouvert (créé s'il n'existe pas, sans mot de passe). Un membre entre dans le club (la carte scannée, libre, est
+ * notée) ; une nouvelle personne arrive sur la demande d'accès, avec son nom Google, que Pat valide.
+ */
+export async function connecterAvecGoogle(carte: number | null, jeton: string): Promise<{ vers?: string; erreur?: string }> {
+  const g = await verifierJetonGoogle(jeton);
+  if (!g) return { erreur: 'Google n’a pas confirmé votre adresse e-mail. Réessayez, ou utilisez votre e-mail et votre mot de passe.' };
+  const id = (await trouverCompte(g.email))?.id ?? (await creerCompte(g.email)).id;
+  await ouvrirSession(id);
+  const n = Number.isInteger(carte) && carte! >= 1 && carte! <= 999 ? carte : null;
+  const [client] = await requete<{ statut: string }>('select statut from client_boutique where compte_id = $1', [id]);
+  if (client) { await noterCarte(id, n); return { vers: '/club' }; }
+  return { vers: vers('/club', { ...(n ? { product_serial_number: String(n) } : {}), ...(g.nom ? { nom: g.nom } : {}) }) };
 }
