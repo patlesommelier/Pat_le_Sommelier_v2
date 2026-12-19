@@ -8,6 +8,7 @@ import { Entete, Etat, Message } from '@/components/admin/Ui';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { euros, referenceCommande } from '@/lib/bon-commande';
 import { requete } from '@/lib/db';
+import { googleClientId } from '@/lib/comptes/google';
 import { STATUTS_DEMANDE, catalogueBoutique, demandes, type ClientBoutique } from '@/lib/boutique/donnees';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,10 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         <Link href="/club" className="btn sec" target="_blank">Voir la boutique</Link>
       </Entete>
       <Message ok={sp.ok} erreur={sp.erreur} />
+      {/* Connexion avec Google : la variable GOOGLE_CLIENT_ID est-elle lue par le serveur ? (fin de l'identifiant seulement) */}
+      <p className="petit" style={{ margin: 0 }}>Connexion avec Google : {googleClientId()
+        ? <><b>activée</b> <span className="discret">(identifiant …{googleClientId()!.replace('.apps.googleusercontent.com', '').slice(-6)}{googleClientId()!.endsWith('.apps.googleusercontent.com') ? '' : ' — attention : il devrait se terminer par .apps.googleusercontent.com'})</span></>
+        : <b style={{ color: '#9b1c1c' }}>désactivée : la variable GOOGLE_CLIENT_ID n’est pas lue par le serveur</b>}</p>
       <p className="petit" style={{ margin: 0 }}>Catalogue : <b>{catalogue.length}</b> vin{catalogue.length > 1 ? 's' : ''} ({enVente} en stock). Un vin y figure s’il est coché « Particuliers » dans la <Link href="/admin/super/lvqnep">cave</Link> et qu’il a un prix public.</p>
 
       <section className="pile" style={{ gap: 8 }}>

@@ -43,6 +43,12 @@ export function BoutonGoogle({ clientId, connecter, texte = 'signin_with', oneTa
       g.renderButton(ref.current, { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: texte, locale: 'fr',
         width: Math.min(ref.current.offsetWidth || 320, 400) });
       if (oneTap) g.prompt();
+      // Bouton toujours vide après quelques secondes : Google refuse de l'afficher (le plus souvent, origine non autorisée
+      // pour cet identifiant client dans la console Google Cloud).
+      window.setTimeout(() => {
+        if (!fini && ref.current && !ref.current.querySelector('iframe, div[role=button]'))
+          setErreur(`Le bouton Google n’a pas pu s’afficher : vérifiez que ${window.location.origin} est une origine autorisée de l’identifiant Google. En attendant, utilisez votre e-mail et votre mot de passe.`);
+      }, 6000);
     }).catch(() => setErreur('Le bouton Google ne se charge pas : utilisez votre e-mail et votre mot de passe.'));
     return () => { fini = true; };
   }, [clientId, connecter, texte, oneTap, router]);
