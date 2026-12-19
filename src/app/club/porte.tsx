@@ -101,9 +101,8 @@ function DemanderCarte({ n, sp, cache }: { n: number; sp: ParamsClub; cache: Rea
     <div className="bo-connexion">
       <div className="pile" style={{ gap: 18, maxWidth: 480, width: '100%' }}>
         <form action={sInscrireBoutique} className="carte-bo sticker pile">
-          <Intro titre={`Votre carte n° ${numeroCarte(n)}`} />
+          <Intro titre={`Carte de membre n° ${numeroCarte(n)}`} />
           <Message erreur={sp.erreur} ok={sp.info} />
-          <p style={{ margin: 0 }}>Bienvenue au club LVQNEP. Pour activer votre carte, créez votre compte. Votre accès est ouvert dès que nous l’avons confirmé : vous recevrez un e-mail.</p>
           {cache}
           <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required maxLength={120} autoComplete="name" defaultValue={val(sp.nom)} /><span className="aide">Le nom écrit sur votre carte.</span></div>
           <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={val(sp.email)} /></div>
@@ -113,7 +112,7 @@ function DemanderCarte({ n, sp, cache }: { n: number; sp: ParamsClub; cache: Rea
           <button type="submit" className="btn">Activer ma carte</button>
         </form>
         <form action={seConnecterBoutique} className="carte-bo pile">
-          <p style={{ margin: 0 }}><b>Vous avez déjà un compte ?</b> Connectez-vous : la carte y sera notée.</p>
+          <p style={{ margin: 0 }}><b>Déjà membre ?</b> Associez cette carte à votre compte.</p>
           {cache}
           <div className="champ"><label htmlFor="email2">Adresse e-mail</label><input id="email2" name="email" type="email" required autoComplete="email" /></div>
           <div className="champ"><label htmlFor="mdp3">Mot de passe</label><input id="mdp3" name="mdp" type="password" required autoComplete="current-password" /></div>
