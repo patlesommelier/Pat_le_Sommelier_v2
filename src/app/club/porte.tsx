@@ -2,14 +2,17 @@
 // l'appelle d'abord ; seul un membre validé passe.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { demanderAccesBoutique, motDePasseOublieBoutique, seConnecterBoutique } from './actions';
+import { demanderAccesBoutique, motDePasseOublieBoutique, sInscrireBoutique, seConnecterBoutique } from './actions';
 import { CarteMembre } from '@/components/boutique/CarteMembre';
 import { EnteteBoutique } from '@/components/boutique/Entete';
 import { IntroCarte } from '@/components/boutique/IntroCarte';
 import { Message } from '@/components/admin/Ui';
 import { clientConnecte } from '@/lib/boutique/donnees';
+import { requete } from '@/lib/db';
+import { carteLibre, numeroScanne, parScan, type ParamsScan } from '@/lib/boutique/cartes';
+import { numeroCarte } from '@/components/boutique/CarteMembre';
 
-export type ParamsClub = { erreur?: string; info?: string; oubli?: string; email?: string; carte?: string };
+export type ParamsClub = ParamsScan & { erreur?: string; info?: string; oubli?: string; email?: string; nom?: string };
 type Compte = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['compte']>;
 type Client = NonNullable<Awaited<ReturnType<typeof clientConnecte>>['client']>;
 
@@ -18,8 +21,19 @@ const Intro = ({ titre }: { titre: string }) => <div className="lv-intro"><h1 cl
 /** Le membre validé, ou l'écran à montrer à la place de la page demandée. */
 export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: ReactNode } | { ok: true; compte: Compte; client: Client }> {
   const { compte, client } = await clientConnecte();
+  // Carte scannée : son numéro, et s'il est encore libre (aucun membre ne l'a). Le numéro se devine : il ne donne jamais accès,
+  // il est seulement noté avec la demande d'accès, et devient celui du membre quand Pat valide.
+  const n = numeroScanne(sp);
+  const libre = n != null && await carteLibre(n);
+  const cache = libre ? <input type="hidden" name="n" value={n!} /> : null;
+  if (!compte && libre) return { ok: false, ecran: <DemanderCarte n={n!} sp={sp} cache={cache} /> };
+  // Membre connecté sans numéro qui scanne une carte libre : la carte est notée, Pat la lui attribue.
+  if (compte && client && libre && !client.numero_membre && client.numero_demande !== n) {
+    await requete('update client_boutique set numero_demande = $2 where compte_id = $1', [compte.id, n]);
+    client.numero_demande = n;
+  }
   if (!compte) return { ok: false, ecran: (
-    <div className="bo">{sp.carte && <IntroCarte><CarteMembre nom="Bienvenue" /></IntroCarte>}
+    <div className="bo">{parScan(sp) && <IntroCarte><CarteMembre nom="Bienvenue" numero={n} /></IntroCarte>}
     <EnteteBoutique />
     <div className="bo-connexion">
       <div className="carte-bo sticker">
@@ -50,6 +64,7 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
     <div className="bo"><EnteteBoutique email={compte.email} />
     <div className="bo-connexion">
       <form action={demanderAccesBoutique} className="carte-bo sticker" style={{ maxWidth: 480 }}>
+        {cache}
         <Intro titre="Demander l’accès" />
         <Message erreur={sp.erreur} ok={sp.info} />
         <p style={{ margin: 0 }}>Vous êtes connecté avec <b>{compte.email}</b>. Pour entrer dans le club, demandez votre accès.</p>
@@ -75,4 +90,36 @@ export async function porteClub(sp: ParamsClub): Promise<{ ok: false; ecran: Rea
   ) };
 
   return { ok: true, compte, client };
+}
+
+/** Carte libre scannée, personne connectée : créer son compte et demander l'accès (Pat valide), ou se connecter à son compte. */
+function DemanderCarte({ n, sp, cache }: { n: number; sp: ParamsClub; cache: ReactNode }) {
+  const val = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  return (
+    <div className="bo">{!sp.erreur && <IntroCarte><CarteMembre nom="Bienvenue" numero={n} /></IntroCarte>}
+    <EnteteBoutique compact />
+    <div className="bo-connexion">
+      <div className="pile" style={{ gap: 18, maxWidth: 480, width: '100%' }}>
+        <form action={sInscrireBoutique} className="carte-bo sticker pile">
+          <Intro titre={`Votre carte n° ${numeroCarte(n)}`} />
+          <Message erreur={sp.erreur} ok={sp.info} />
+          <p style={{ margin: 0 }}>Bienvenue au club LVQNEP. Pour activer votre carte, créez votre compte. Votre accès est ouvert dès que nous l’avons confirmé : vous recevrez un e-mail.</p>
+          {cache}
+          <div className="champ"><label htmlFor="nom">Prénom et nom</label><input id="nom" name="nom" required maxLength={120} autoComplete="name" defaultValue={val(sp.nom)} /><span className="aide">Le nom écrit sur votre carte.</span></div>
+          <div className="champ"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" required autoComplete="email" defaultValue={val(sp.email)} /></div>
+          <div className="champ"><label htmlFor="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" required minLength={10} autoComplete="new-password" /><span className="aide">10 caractères au moins</span></div>
+          <div className="champ"><label htmlFor="mdp2">Confirmer le mot de passe</label><input id="mdp2" name="mdp2" type="password" required autoComplete="new-password" /></div>
+          <label className="petit" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" name="majeur" required style={{ marginTop: 3 }} /> <span>Je confirme avoir 18 ans ou plus.</span></label>
+          <button type="submit" className="btn">Activer ma carte</button>
+        </form>
+        <form action={seConnecterBoutique} className="carte-bo pile">
+          <p style={{ margin: 0 }}><b>Vous avez déjà un compte ?</b> Connectez-vous : la carte y sera notée.</p>
+          {cache}
+          <div className="champ"><label htmlFor="email2">Adresse e-mail</label><input id="email2" name="email" type="email" required autoComplete="email" /></div>
+          <div className="champ"><label htmlFor="mdp3">Mot de passe</label><input id="mdp3" name="mdp" type="password" required autoComplete="current-password" /></div>
+          <button type="submit" className="btn sec">Se connecter</button>
+        </form>
+      </div>
+    </div></div>
+  );
 }

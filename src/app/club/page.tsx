@@ -6,6 +6,7 @@ import { CarteMembre } from '@/components/boutique/CarteMembre';
 import { EnteteBoutique } from '@/components/boutique/Entete';
 import { IntroCarte } from '@/components/boutique/IntroCarte';
 import { Message } from '@/components/admin/Ui';
+import { parScan } from '@/lib/boutique/cartes';
 
 const RUBRIQUES = [
   { href: '/club/catalogue', titre: 'Le catalogue', texte: 'Quelques vins qui sortent de l’ordinaire, en toutes petites quantités.' },
@@ -21,7 +22,7 @@ export default async function Club({ searchParams }: { searchParams: Promise<Par
   const p = await porteClub(sp);
   if (!p.ok) return p.ecran;
   return (
-    <div className="bo">{sp.carte && <IntroCarte><CarteMembre nom={p.client.nom} numero={p.client.numero_membre} /></IntroCarte>}
+    <div className="bo">{parScan(sp) && <IntroCarte><CarteMembre nom={p.client.nom} numero={p.client.numero_membre} /></IntroCarte>}
       <EnteteBoutique email={p.compte.email} />
       <main className="pile lv-page" style={{ gap: 28 }}>
         <Message erreur={sp.erreur} ok={sp.info} />

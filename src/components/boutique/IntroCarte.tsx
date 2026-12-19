@@ -10,7 +10,9 @@ export function IntroCarte({ children }: { children: React.ReactNode }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const u = new URL(window.location.href);
-    if (u.searchParams.has('carte')) { u.searchParams.delete('carte'); window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
+    // Paramètres du scan retirés (« carte », et ceux du service des cartes) : recharger la page ne rejoue pas l'animation.
+    const scan = ['carte', 'product_id', 'product_serial_number'].filter((k) => u.searchParams.has(k));
+    if (scan.length) { scan.forEach((k) => u.searchParams.delete(k)); window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
     const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t = window.setTimeout(() => setVisible(false), reduit ? 1200 : DUREE);
     return () => window.clearTimeout(t);

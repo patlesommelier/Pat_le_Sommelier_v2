@@ -38,7 +38,7 @@ export async function numeroMembreBoutique(compteId: string, f: FormData): Promi
     const [pris] = await requete<{ nom: string }>('select nom from client_boutique where numero_membre = $1 and compte_id <> $2', [n, compteId]);
     if (pris) return { erreur: `Le n° ${n} est déjà à ${pris.nom}.` };
   }
-  await requete('update client_boutique set numero_membre = $2 where compte_id = $1', [compteId, n]);
+  await requete('update client_boutique set numero_membre = $2, numero_demande = case when $2::int is null then numero_demande end where compte_id = $1', [compteId, n]);
   revalidatePath('/admin/super/boutique');
   return { ok: n ? `N° ${n} enregistré.` : 'Numéro retiré.' };
 }
@@ -58,6 +58,10 @@ async function deciderAcces(compteId: string, statut: 'valide' | 'refuse' | 'att
      update client_boutique b set statut = $2, decide_le = now() from compte c, avant
       where b.compte_id = $1 and c.id = b.compte_id returning b.nom, c.email, avant.statut as avant`, [compteId, statut]);
   if (!c) return { erreur: 'Client introuvable : rechargez la page.' };
+  // La carte scannée à la demande devient le numéro du membre, si elle est encore libre.
+  if (statut === 'valide') await requete(`update client_boutique set numero_membre = numero_demande, numero_demande = null
+     where compte_id = $1 and numero_membre is null and numero_demande is not null
+       and not exists (select 1 from client_boutique b where b.numero_membre = client_boutique.numero_demande)`, [compteId]);
   revalidatePath('/admin/super/boutique');
   if (statut === 'valide' && c.avant !== 'valide') {
     // Un lien (7 jours) pour choisir son mot de passe : il ouvre la session, puis mène au catalogue une fois le mot de passe choisi.

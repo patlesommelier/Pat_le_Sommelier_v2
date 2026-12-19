@@ -14,12 +14,24 @@ const txt = (f: FormData, k: string) => { const v = f.get(k); return typeof v ==
 const vers = (chemin: string, m: Record<string, string>) => `${chemin}?${new URLSearchParams(m)}`;
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 const site = () => adressePour('/club') ?? '';
+/** Numéro de la carte scannée, recopié dans les formulaires de l'écran d'une carte libre. */
+const carteDuFormulaire = (f: FormData) => { const n = Number(txt(f, 'n')); return Number.isInteger(n) && n >= 1 && n <= 999 ? n : null; };
+/** Retour vers l'écran de la carte (en cas d'erreur), sinon vers le club. */
+const retourCarte = (n: number | null, m: Record<string, string>) => vers('/club', { ...(n ? { product_serial_number: String(n) } : {}), ...m });
+/** Note la carte avec la demande (ou le compte) si le membre n'a pas encore de numéro et que la carte est libre. */
+async function noterCarte(compteId: string, n: number | null) {
+  if (!n) return;
+  await requete(`update client_boutique set numero_demande = $2 where compte_id = $1 and numero_membre is null
+                   and not exists (select 1 from client_boutique where numero_membre = $2)`, [compteId, n]);
+}
 
 export async function seConnecterBoutique(f: FormData) {
   const email = txt(f, 'email') ?? '';
   const id = await verifierIdentifiants(email, String(f.get('mdp') ?? ''));
-  if (!id) redirect(vers('/club', { erreur: 'E-mail ou mot de passe incorrect.', email }));
+  const n = carteDuFormulaire(f);
+  if (!id) redirect(retourCarte(n, { erreur: 'E-mail ou mot de passe incorrect.', email }));
   await ouvrirSession(id!);
+  await noterCarte(id!, n);
   redirect('/club');
 }
 
@@ -34,7 +46,10 @@ export async function seDeconnecterBoutique() {
  */
 export async function sInscrireBoutique(f: FormData) {
   const nom = txt(f, 'nom')?.slice(0, 120), email = (txt(f, 'email') ?? '').toLowerCase(), mdp = String(f.get('mdp') ?? '');
-  const retour = (erreur: string) => redirect(vers('/club/inscription', { erreur, ...(nom ? { nom } : {}), ...(email ? { email } : {}) }));
+  const n = carteDuFormulaire(f);
+  // Depuis l'écran d'une carte libre, on y revient en cas d'erreur.
+  const retour = (erreur: string) => redirect(n ? retourCarte(n, { erreur, ...(nom ? { nom } : {}), ...(email ? { email } : {}) })
+    : vers('/club/inscription', { erreur, ...(nom ? { nom } : {}), ...(email ? { email } : {}) }));
   if (!nom) retour('Indiquez votre nom.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) retour('L’adresse e-mail ne semble pas valide.');
   if (mdp.length < MDP_MINIMUM) retour(`Le mot de passe doit faire ${MDP_MINIMUM} caractères au moins.`);
@@ -48,7 +63,7 @@ export async function sInscrireBoutique(f: FormData) {
     if (!ok) retour('Un compte existe déjà avec cette adresse : connectez-vous avec son mot de passe, puis demandez l’accès à la boutique.');
     id = existant.id;
   } else id = (await creerCompte(email, mdp)).id;
-  await demanderAcces(id, email, nom!, txt(f, 'telephone'), txt(f, 'adresse'));
+  await demanderAcces(id, email, nom!, txt(f, 'telephone'), txt(f, 'adresse'), n);
   await ouvrirSession(id);
   redirect('/club');
 }
@@ -71,16 +86,18 @@ export async function demanderAccesBoutique(f: FormData) {
   const nom = txt(f, 'nom')?.slice(0, 120);
   if (!nom) redirect(vers('/club', { erreur: 'Indiquez votre nom.' }));
   if (f.get('majeur') !== 'on') redirect(vers('/club', { erreur: 'La vente d’alcool est réservée aux personnes majeures : cochez la case pour le confirmer.' }));
-  await demanderAcces(compte!.id, compte!.email, nom!, txt(f, 'telephone'), txt(f, 'adresse'));
+  await demanderAcces(compte!.id, compte!.email, nom!, txt(f, 'telephone'), txt(f, 'adresse'), carteDuFormulaire(f));
   redirect('/club');
 }
 
-async function demanderAcces(id: string, email: string, nom: string, telephone: string | null, adresse: string | null) {
+async function demanderAcces(id: string, email: string, nom: string, telephone: string | null, adresse: string | null, carte: number | null = null) {
   const r = await requete(`insert into client_boutique (compte_id, nom, telephone, adresse) values ($1, $2, $3, $4) on conflict (compte_id) do nothing returning compte_id`,
     [id, nom, telephone?.slice(0, 40) ?? null, adresse?.slice(0, 300) ?? null]);
   if (!r.length) return;
-  await envoyerEmail({ a: await emailBoutique(), repondreA: email, sujet: `Boutique LVQNEP : ${nom} demande l’accès`,
-    texte: `Bonjour,\n\n${nom} (${email}${telephone ? `, ${telephone}` : ''}) demande l’accès à la boutique des particuliers.\n\nPour valider ou refuser : ${site()}/admin/super/boutique\n` })
+  await noterCarte(id, carte);
+  const avecCarte = carte ? ` avec la carte n° ${carte}` : '';
+  await envoyerEmail({ a: await emailBoutique(), repondreA: email, sujet: `Club LVQNEP : ${nom} demande l’accès${avecCarte}`,
+    texte: `Bonjour,\n\n${nom} (${email}${telephone ? `, ${telephone}` : ''}) demande l’accès au club${avecCarte}.\n\nPour valider ou refuser : ${site()}/admin/super/boutique\n` })
     .catch(() => null);
 }
 

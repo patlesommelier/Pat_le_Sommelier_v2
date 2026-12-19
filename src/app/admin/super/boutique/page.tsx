@@ -18,7 +18,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
   await exigerAdmin();
   const sp = await searchParams;
   const [clients, liste, catalogue] = await Promise.all([
-    requete<ClientBoutique>(`select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text, b.numero_membre from client_boutique b join compte c on c.id = b.compte_id
+    requete<ClientBoutique>(`select b.compte_id, c.email, b.nom, b.telephone, b.adresse, b.statut, b.cree_le::text, b.numero_membre, b.numero_demande from client_boutique b join compte c on c.id = b.compte_id
                               order by b.statut = 'attente' desc, b.cree_le desc`),
     demandes(), catalogueBoutique()]);
   const attente = clients.filter((c) => c.statut === 'attente'), autres = clients.filter((c) => c.statut !== 'attente');
@@ -38,7 +38,7 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
         {!attente.length && <p className="discret" style={{ margin: 0 }}>Aucune demande d’accès en attente.</p>}
         {attente.map((c) => (
           <div key={c.compte_id} className="carte-bo ligne-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-            <span><b>{c.nom}</b> · {c.email}{c.telephone ? ` · ${c.telephone}` : ''}<span className="discret petit"> · demandé le {date(c.cree_le)}</span></span>
+            <span><b>{c.nom}</b> · {c.email}{c.telephone ? ` · ${c.telephone}` : ''}<span className="discret petit"> · demandé le {date(c.cree_le)}</span>{c.numero_demande && <b> · carte n° {c.numero_demande}</b>}</span>
             <span className="ligne-actions">
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'valide')}><button className="btn petit">Valider</button></form>
               <form action={deciderAccesBoutique.bind(null, c.compte_id, 'refuse')}><button className="btn fantome petit">Refuser</button></form>
@@ -81,7 +81,8 @@ export default async function BoutiqueSuper({ searchParams }: { searchParams: Pr
                 <td><b>{c.nom}</b></td><td>{c.email}</td><td>{c.telephone ?? '—'}</td>
                 <td><FormulaireAdmin action={numeroMembreBoutique.bind(null, c.compte_id)} className="ligne-actions" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
                   <input name="numero" type="number" min={1} max={999} defaultValue={c.numero_membre ?? ''} style={{ width: 70 }} aria-label={`Numéro de membre de ${c.nom}`} />
-                  <button className="btn fantome petit">OK</button></FormulaireAdmin></td>
+                  <button className="btn fantome petit">OK</button></FormulaireAdmin>
+                  {!c.numero_membre && c.numero_demande && <span className="petit discret">A scanné la carte n° {c.numero_demande}</span>}</td>
                 <td>{c.statut === 'valide' ? 'Validé' : 'Refusé'}</td>
                 <td className="droite"><form action={deciderAccesBoutique.bind(null, c.compte_id, c.statut === 'valide' ? 'refuse' : 'valide')}>
                   <button className="btn fantome petit">{c.statut === 'valide' ? 'Retirer l’accès' : 'Valider'}</button></form></td>
