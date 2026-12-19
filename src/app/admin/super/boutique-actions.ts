@@ -64,14 +64,20 @@ async function deciderAcces(compteId: string, statut: 'valide' | 'refuse' | 'att
        and not exists (select 1 from client_boutique b where b.numero_membre = client_boutique.numero_demande)`, [compteId]);
   revalidatePath('/admin/super/boutique');
   if (statut === 'valide' && c.avant !== 'valide') {
-    // Un lien (7 jours) pour choisir son mot de passe : il ouvre la session, puis mène au catalogue une fois le mot de passe choisi.
-    const lien = await creerLien(compteId, '/club/mot-de-passe', 7);
+    // Un lien (7 jours) qui ouvre la session. Mot de passe déjà choisi à l'inscription : le lien mène droit au club, sans
+    // le changer. Sinon (compte créé sans mot de passe) : il mène au choix du mot de passe, puis au club.
+    const [k] = await requete<{ mdp: boolean }>('select mot_de_passe is not null as mdp from compte where id = $1', [compteId]);
+    const aMdp = Boolean(k?.mdp);
+    const lien = await creerLien(compteId, aMdp ? '/club' : '/club/mot-de-passe', 7);
+    const club = `${adressePour('/club') ?? ''}/club`;
     if (!envoiEmailConfigure()) return { erreur: `Accès validé, mais l’envoi d’e-mails n’est pas activé : transmettez vous-même ce lien à ${c.nom} (valable 7 jours) : ${lien}` };
-    const erreur = await envoyerEmail({ a: c.email, repondreA: await emailBoutique(), sujet: 'LVQNEP : votre accès au catalogue est ouvert',
-      texte: `Bonjour ${c.nom},\n\nVotre accès à la cave en ligne de LVQNEP est validé.\n\nPour choisir votre mot de passe et voir le catalogue, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et ce mot de passe :\n${adressePour('/club') ?? ''}/club\n\nLes Vins Qui N’Existent Pas\n` });
+    const erreur = await envoyerEmail({ a: c.email, repondreA: await emailBoutique(), sujet: 'LVQNEP : votre accès au club est ouvert',
+      texte: aMdp
+        ? `Bonjour ${c.nom},\n\nVotre accès au club LVQNEP est validé.\n\nPour entrer dans le club, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et le mot de passe choisi à votre inscription :\n${club}\n\nLes Vins Qui N’Existent Pas\n`
+        : `Bonjour ${c.nom},\n\nVotre accès au club LVQNEP est validé.\n\nPour choisir votre mot de passe et entrer dans le club, ouvrez ce lien (valable 7 jours) :\n${lien}\n\nEnsuite, vous vous connectez ici avec votre adresse e-mail et ce mot de passe :\n${club}\n\nLes Vins Qui N’Existent Pas\n` });
     return erreur
       ? { erreur: `Accès validé, mais l’e-mail à ${c.email} n’est pas parti : ${erreur}. Transmettez-lui ce lien (valable 7 jours) : ${lien}` }
-      : { ok: `Accès validé : ${c.nom} reçoit un e-mail avec un lien pour choisir son mot de passe.` };
+      : { ok: aMdp ? `Accès validé : ${c.nom} reçoit un e-mail avec un lien pour entrer dans le club.` : `Accès validé : ${c.nom} reçoit un e-mail avec un lien pour choisir son mot de passe.` };
   }
   return { ok: statut === 'refuse' ? 'Accès refusé.' : statut === 'valide' ? 'Accès validé.' : 'Remis en attente.' };
 }
