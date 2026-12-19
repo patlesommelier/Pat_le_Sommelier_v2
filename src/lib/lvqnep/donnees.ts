@@ -27,7 +27,9 @@ export const vinsLvqnep = (distributeur: string, archives = false) => requete<Vi
   select v.id, coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, coalesce(p.nom, v.producteur_texte) as producteur, nullif(v.millesime, 'NM') as millesime, v.contenance,
           -- Couleur de la ligne, sinon celle de son vin de la base (une ligne lue d'un tarif ou venue de WineMS n'en a pas toujours).
           coalesce(v.couleur, c.couleur::text) as couleur, v.cave_categorie, v.cave_rubrique, v.archive_le::text, v.producteur_id, v.cuvee_id,
-          coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url, v.stock, v.prix_achat::float8 as prix_achat,
+          -- Photo : l'étiquette validée de la base de Pat d'abord (celle de la fiche du vin), sinon celle de la ligne.
+          case when c.etiquette_url is not null and c.etiquette_source is distinct from 'restaurant' then c.etiquette_url
+               else coalesce(v.etiquette_url, c.etiquette_url) end as etiquette_url, v.stock, v.prix_achat::float8 as prix_achat,
           v.prix_catalogue::float8 as prix_restaurant, v.prix_public::float8 as prix_public, v.actif as vente_restaurant, v.vente_particuliers, v.frigo,
           (select count(*)::int from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.absente_depuis is null) as en_frigo
      from distributeur_vin v left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id
