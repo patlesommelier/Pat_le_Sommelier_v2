@@ -145,7 +145,7 @@ export default async function Stocks({ params, searchParams }: { params: Promise
                           const ids = tous.map((x) => x.id);
                           const ecrit = v.producteur_nom ?? v.producteur_texte;
                           const propre = b?.producteur_base && (v.producteur_id !== b.producteur_base_id || norme(ecrit) !== norme(b.producteur_base)) ? ecrit ?? '—' : null;
-                          return <PhotoLigneCave libelle={nom[0]} url={v.etiquette_url} logo={v.logo_distributeur}
+                          return <PhotoLigneCave libelle={nom[0]} url={v.etiquette_statut === 'retiree' ? v.etiquette_url : v.etiquette_url ?? b?.etiquette_base ?? null} logo={v.logo_distributeur}
                             photoPropre={v.etiquette_url && v.etiquette_source !== 'cuvee' ? v.etiquette_url : null} etiquetteBase={b?.etiquette_base ?? null}
                             producteurPropre={propre} producteurBase={b?.producteur_base ?? null}
                             retirer={retirerPhotoLigne.bind(null, resto, ids)} remplacer={remplacerPhotoLigne.bind(null, resto, ids)}

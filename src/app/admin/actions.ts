@@ -563,6 +563,8 @@ export async function ajouterVin(resto: string, f: FormData): Promise<Retour> {
   if (!etiquette) await reprendreEtiquetteDeLaBase(resto, ids, txt(f, 'base_cle'));
   await partagerEtiquettes(requete, { vins: ids, nouvellePhoto: etiquette ? id : undefined }).catch((e) => console.error('[etiquettes] partage', e));
   const offre = await relierAuDistributeur(resto, ids, txt(f, 'distributeur_vin'), txt(f, 'base_cle'));
+  // Vin pris dans le catalogue d'un distributeur, relié par lui à un vin de la base : il en reprend aussi l'étiquette.
+  if (!etiquette && !txt(f, 'base_cle') && offre?.cuvee_id) await reprendreEtiquetteDeLaBase(resto, ids, `cuvee:${offre.cuvee_id}`);
   // Vin décrit à la main (ni vin de la base, ni vin d'un catalogue) : « En attente de validation » comme un vin lu sur la carte
   // (ce que le restaurant a saisi est gardé) ; reconnu tout de suite s'il correspond à un vin validé de la base de Pat.
   if (!txt(f, 'base_cle') && !txt(f, 'distributeur_vin')) {
