@@ -29,6 +29,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     { href: '/admin/super/lvqnep/societe', libelle: 'Données société', icone: 'sliders' },
   ] },
   { titre: 'Tech', liens: [
+    { href: '/admin/super/comptes', libelle: 'Comptes', icone: 'users' },
     { href: '/admin/super/utilisateurs', libelle: 'Utilisateurs de l’App', icone: 'users' },
     { href: '/admin/super/wine-labs', libelle: 'Wine Labs', icone: 'bottle' },
     { href: '/admin/super/winems', libelle: 'Frigo connecté (WineMS)', icone: 'stock' },
