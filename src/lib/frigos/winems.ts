@@ -264,14 +264,24 @@ export async function vinsDuFrigoDansLaCave(resto: string) {
                     from distributeur_vin dv where v.id = $1 and dv.id = v.distributeur_vin_id`, [id, prix?.prix_vente ?? null]);
   }
   // Photo d'un vin du frigo sur la carte : d'abord celle du frigo (ligne LVQNEP, sinon WineMS), ensuite celle de la base des vins.
-  // Une photo mise par le restaurant lui-même est gardée.
+  // Une photo mise par le restaurant lui-même est gardée. Le vin de la base a une étiquette validée : c'est elle, jamais une
+  // photo propre à la ligne. Une photo retirée dans Ma cave n'est pas remise.
+  await requete(`update vin_carte v set etiquette_url = c.etiquette_url, etiquette_source = 'cuvee', etiquette_statut = 'trouvee'
+                   from vin_carte w left join distributeur_vin dv on dv.id = w.distributeur_vin_id join cuvee c on c.id = coalesce(w.cuvee_id, dv.cuvee_id)
+                  where w.id = v.id and v.restaurant_id = $1 and v.frigo and v.etiquette_statut is distinct from 'retiree'
+                    -- sans photo, ou avec la photo posée par le frigo lui-même (source « fichier »)
+                    and (v.etiquette_url is null or v.etiquette_source = 'fichier') and v.etiquette_url is distinct from c.etiquette_url
+                    and c.etiquette_url is not null and c.etiquette_source is distinct from 'restaurant'`, [resto]);
   await requete(
     `update vin_carte v set etiquette_url = x.url, etiquette_source = 'fichier', etiquette_statut = 'trouvee'
        from (select fb.distributeur_vin_id, max(coalesce(dv.etiquette_url, fb.image_url, c.etiquette_url)) as url
                from frigo_bouteille fb join distributeur_vin dv on dv.id = fb.distributeur_vin_id left join cuvee c on c.id = dv.cuvee_id
               where fb.restaurant_id = $1 group by 1) x
       where v.restaurant_id = $1 and v.frigo and v.distributeur_vin_id = x.distributeur_vin_id
-        and v.etiquette_url is distinct from x.url and v.etiquette_source is distinct from 'restaurant' and x.url ~* '^https://'`, [resto]);
+        and v.etiquette_url is distinct from x.url and v.etiquette_source is distinct from 'restaurant' and v.etiquette_source is distinct from 'cuvee'
+        and v.etiquette_statut is distinct from 'retiree' and x.url ~* '^https://'
+        and not exists (select 1 from distributeur_vin dv join cuvee c on c.id = coalesce(v.cuvee_id, dv.cuvee_id)
+                         where dv.id = v.distributeur_vin_id and c.etiquette_url is not null and c.etiquette_source is distinct from 'restaurant')`, [resto]);
   // Vin du frigo de la carte sans rubrique (sa fiche de la base n'était pas encore reliée à son arrivée) : la région de son
   // appellation, comme les autres vins. Sans cela il reste seul en tête de sa couleur, à l'écart des vins de la même région.
   await requete(

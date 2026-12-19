@@ -466,6 +466,15 @@ async function reprendreEtiquetteDeLaBase(resto: string, vinIds: string[], cle: 
   const [type, ref] = (cle ?? '').split(/:(.*)/s);
   if (!ref || !['cuvee', 'carte'].includes(type)) return;
   const PROPRES = ['fichier', 'wine_labs', 'restaurant'];
+  // Vin rapproché d'un vin de la base qui a une étiquette validée : il la reprend, jamais une photo propre copiée d'ailleurs.
+  const [validee] = await requete<{ etiquette_url: string }>(
+    `select c.etiquette_url from vin_carte v join cuvee c on c.id = v.cuvee_id
+      where v.restaurant_id = $1 and v.id = any($2) and c.etiquette_url is not null and c.etiquette_source is distinct from 'restaurant' limit 1`, [resto, vinIds]);
+  if (validee) {
+    await requete(`update vin_carte set etiquette_url = $3, etiquette_source = 'cuvee', etiquette_statut = 'trouvee'
+                    where restaurant_id = $1 and id = any($2) and etiquette_url is null`, [resto, vinIds, validee.etiquette_url]);
+    return;
+  }
   let e: { url: string; source: string } | undefined;
   if (type === 'cuvee') {
     const [c] = await requete<{ etiquette_url: string | null }>('select etiquette_url from cuvee where id = $1', [ref]);

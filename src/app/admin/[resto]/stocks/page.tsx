@@ -18,7 +18,8 @@ import { euros } from '@/lib/bon-commande';
 import { getRestaurantBO, getVinsBO } from '@/lib/admin/donnees';
 import { getFournisseurs, getPanier, getPrixAchat, stockBas } from '@/lib/admin/stocks';
 import { nomPourListe, regrouperVins } from '../carte/etats';
-import { VignetteVin } from '@/components/admin/VignetteVin';
+import { PhotoLigneCave } from '@/components/admin/PhotoLigneCave';
+import { remplacerPhotoLigne, reprendreProducteurBase, retirerPhotoLigne } from '../../cave-actions';
 
 const COULEURS = [['bulles', 'Bulles'], ['blanc', 'Blancs'], ['rose', 'Rosés'], ['orange', 'Orange'], ['rouge', 'Rouges'], ['doux', 'Doux'], ['sans_alcool', 'Sans alcool']] as const;
 
@@ -39,6 +40,13 @@ export default async function Stocks({ params, searchParams }: { params: Promise
   const distributeursQv = new Set(fournisseurs.filter((f) => f.distributeur_id).map((f) => f.id));
   const prixCatalogue = new Map((await offresDistributeurs(resto, { vins: vins.map((v) => v.distributeur_vin_id).filter((x): x is string => Boolean(x)) }))
     .map((o) => [o.id, o.prix] as const).filter((x): x is readonly [string, number] => x[1] != null));
+  // Ce que le vin de la base apporte à chaque ligne (son étiquette, son producteur) : comparé à la photo et au producteur
+  // propres de la ligne, dans le panneau de la miniature.
+  const base = new Map((await requete<{ id: string; etiquette_base: string | null; producteur_base: string | null; producteur_base_id: string | null }>(
+    `select v.id, c.etiquette_url as etiquette_base, p.nom as producteur_base, p.id as producteur_base_id
+       from vin_carte v left join cuvee c on c.id = v.cuvee_id left join producteur p on p.id = c.producteur_id
+      where v.restaurant_id = $1 and v.id = any($2)`, [resto, vins.map((v) => v.id)])).map((x) => [x.id, x]));
+  const norme = (t: string | null | undefined) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const groupes = regrouperVins(vins).map((g) => ({ ...g, disponible: g.tous.some((x) => x.disponible) }))
     .map((g) => ({ ...g, bas: g.disponible && stockBas(g.principal.stock, limite) }));
   const bas = groupes.filter((g) => g.bas);
@@ -130,7 +138,19 @@ export default async function Stocks({ params, searchParams }: { params: Promise
                           ancre: nouv ? `vin-${nouveau}` : undefined,
                           classe: [disponible ? '' : 'indisponible', nouv ? 'ligne-nouvelle' : ''].filter(Boolean).join(' ') || undefined,
                           cellules: (<>
-                        <td style={{ minWidth: 240 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}<VignetteVin url={v.etiquette_url} logo={v.logo_distributeur} taille={40} />
+                        <td style={{ minWidth: 240 }}><div className="vin-cell">{!fixe && <span aria-hidden="true" style={{ color: '#AFB0AE', fontSize: 16, marginRight: -4, cursor: 'grab' }}>⋮⋮</span>}{(() => {
+                          // Photo propre : celle de la ligne quand elle ne vient pas du vin de la base. Producteur propre : celui écrit
+                          // sur la ligne quand il n'est pas celui du vin de la base.
+                          const b = base.get(v.id);
+                          const ids = tous.map((x) => x.id);
+                          const ecrit = v.producteur_nom ?? v.producteur_texte;
+                          const propre = b?.producteur_base && (v.producteur_id !== b.producteur_base_id || norme(ecrit) !== norme(b.producteur_base)) ? ecrit ?? '—' : null;
+                          return <PhotoLigneCave libelle={nom[0]} url={v.etiquette_url} logo={v.logo_distributeur}
+                            photoPropre={v.etiquette_url && v.etiquette_source !== 'cuvee' ? v.etiquette_url : null} etiquetteBase={b?.etiquette_base ?? null}
+                            producteurPropre={propre} producteurBase={b?.producteur_base ?? null}
+                            retirer={retirerPhotoLigne.bind(null, resto, ids)} remplacer={remplacerPhotoLigne.bind(null, resto, ids)}
+                            reprendreProducteur={reprendreProducteurBase.bind(null, resto, ids)} />;
+                        })()}
                           <div><div className="nom"><Link href={`/admin/${resto}/carte/${encodeURIComponent(v.id)}?${new URLSearchParams({ retour: `/admin/${resto}/stocks` })}`} className="lien-vin">{nom[0]}</Link></div>{nom.length > 1 && <div className="petit">{nom.slice(1).join(' · ')}</div>}{!disponible && <div className="petit discret">Pas sur votre carte</div>}
                           {/* Vin lu sur la carte : reconnu dans la base de Pat (ses données), ou en attente de validation (tel que lu). */}
                           {v.reconnaissance === 'reconnu' && <span className="pastille-reconnu" title="Vin vérifié par Quid Vinum : nom, producteur et appellation viennent de ses vins connus">✓ Vérifié</span>}

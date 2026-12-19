@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CaseConfirmee } from '@/components/admin/CaseConfirmee';
 import { notFound } from 'next/navigation';
 import { enregistrerCuvee, fusionnerCuvee } from '../../actions';
 import { enregistrerTexteBoutique } from '../../boutique-actions';
@@ -145,7 +146,14 @@ export default async function FicheVinBase({ params, searchParams }: { params: P
             <span className="libelle">Étiquette de la base</span>
             {(() => { const [l, k] = etatEtiquetteBase({ ...c, statuts_cartes: c.vins.map((v) => v.etiquette_statut).filter((s): s is string => Boolean(s)) }); return <Etat type={k}>{l}</Etat>; })()}
             <span className="petit discret">Reprise par les vins des cartes qui n’ont pas leur propre photo.</span>
-            {c.etiquette_url && <label className="case" style={{ margin: 0 }}><input type="checkbox" name="retirer_etiquette" /><span>Retirer l’étiquette</span></label>}
+            {/* L'étiquette de la base vaut pour tous les millésimes : les lignes de carte qui la reprennent (sans photo propre) la perdent. */}
+            {c.etiquette_url && (() => {
+              const n = c.vins.filter((v) => v.etiquette_source === 'cuvee').length;
+              return <CaseConfirmee name="retirer_etiquette" question={`Retirer l’étiquette de la base pour tous les millésimes de ce vin ?\n\n${n
+                ? `${n} ligne${n > 1 ? 's' : ''} de carte ${n > 1 ? 'la reprennent et la perdront' : 'la reprend et la perdra'} (les lignes qui ont leur propre photo la gardent).`
+                : 'Aucune ligne de carte ne la reprend : aucune carte ne change.'}\n\nElle sera retirée en enregistrant la fiche.`}>
+                Retirer l’étiquette de la base (tous les millésimes)</CaseConfirmee>;
+            })()}
           </PhotoEtiquette>
         </aside>
       </form>

@@ -2,7 +2,9 @@
 // Le tableau s'enregistre tout seul à chaque changement (stock compris) ; l'inventaire reste pour un comptage complet.
 import Link from 'next/link';
 import FicheDistributeur from '../distributeurs/[id]/page';
-import { ajouterVinLvqnep, archiverVinsLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
+import { ChoixVinProducteur } from '@/components/admin/ChoixVinProducteur';
+import { MillesimeLvqnep } from '@/components/admin/MillesimeLvqnep';
+import { ajouterMillesimeLvqnep, ajouterVinLvqnep, vinsDuProducteurLvqnep, archiverVinsLvqnep, desarchiverVinLvqnep, enregistrerOrdreLvqnep, enregistrerPrixLvqnep } from '../lvqnep-actions';
 import { TableCarteGlissable } from '@/components/admin/TableCarteGlissable';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
 import { Entete, Message, Vignette } from '@/components/admin/Ui';
@@ -75,7 +77,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
         </FormulaireAdmin>
         <FormulaireAdmin action={enregistrerPrixLvqnep} className="pile" style={{ gap: 12 }} auto>
           <p className="petit discret" style={{ margin: 0 }}>Achat et prix restaurant : hors TVA. Prix public : TVA comprise ({'21 %'}). La marge est calculée sur le prix de vente hors TVA.
-            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change ici, ou par l’inventaire pour un comptage complet. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, ajoutez un vin.
+            Le prix restaurant est celui du tarif ; un prix convenu avec un restaurant (frigo) ou sa remise s’y appliquent ensuite. Le stock se change ici, ou par l’inventaire pour un comptage complet. Le millésime se corrige dans sa colonne ; pour un nouveau millésime à côté de l’ancien, cliquez sur le « + » au bout de sa ligne.
             Classement : glissez un vin ou utilisez ses flèches ↑ ↓, renommez une catégorie en cliquant sur son titre, ajoutez-en une tout en bas.
             « Restaurants » coché : le vin est dans la liste de prix du distributeur, les restaurants peuvent le commander. Décoché, il reste ici, en stock. « Particuliers » : pour le futur catalogue. « Frigo » : le vin peut aller dans un frigo connecté, il est proposé dans « Tags et bouteilles ».</p>
           <div className="tableau">
@@ -116,6 +118,8 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vp_${v.id}`} defaultChecked={v.vente_particuliers} aria-label={`Proposé aux particuliers : ${v.libelle}`} /></td>
                       <td style={{ textAlign: 'center' }}><input type="checkbox" name={`vf_${v.id}`} defaultChecked={v.frigo} aria-label={`Proposé en frigo : ${v.libelle}`} /></td>
                     </>),
+                    // Au bout de la ligne : « + » pour un autre millésime de ce vin.
+                    fin: <MillesimeLvqnep libelle={v.libelle} ajouter={ajouterMillesimeLvqnep.bind(null, v.id)} />,
                   })),
                 })))} />
             </table>
@@ -142,11 +146,10 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
       <details className="carte-bo">
         <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Ajouter un vin</summary>
         <FormulaireAdmin action={ajouterVinLvqnep} className="grille" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))', gap: 12, marginTop: 12, alignItems: 'end' }}>
-          <div className="champ"><label htmlFor="n-prod">Producteur</label><input id="n-prod" name="producteur" list="producteurs-base" /></div>
-          <div className="champ"><label htmlFor="n-lib">Vin (appellation, cuvée)</label><input id="n-lib" name="libelle" required /></div>
+          {/* Producteur, puis un de ses vins déjà dans la base (ou un nouveau vin), le nom et la couleur. */}
+          <ChoixVinProducteur producteurs={producteurs.map((p) => p.nom)} couleurs={COULEURS} chercher={vinsDuProducteurLvqnep} />
           <div className="champ"><label htmlFor="n-mil">Millésime</label><input id="n-mil" name="millesime" inputMode="numeric" maxLength={4} /></div>
           <div className="champ"><label htmlFor="n-cl">Contenance</label><input id="n-cl" name="contenance" placeholder="75 cl" /></div>
-          <div className="champ"><label htmlFor="n-coul">Couleur</label><select id="n-coul" name="couleur" defaultValue="rouge">{COULEURS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           <div className="champ"><label htmlFor="n-achat">Achat HTVA</label><input id="n-achat" name="achat" inputMode="decimal" /></div>
           <div className="champ"><label htmlFor="n-resto">Restaurant HTVA</label><input id="n-resto" name="resto" inputMode="decimal" /></div>
           <div className="champ"><label htmlFor="n-public">Public TVAC</label><input id="n-public" name="public" inputMode="decimal" /></div>
@@ -156,8 +159,7 @@ export default async function Lvqnep({ searchParams }: { searchParams: Promise<{
           <label className="petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="frigo" /> Proposé en frigo</label>
           <span><button className="btn sec">Ajouter</button></span>
         </FormulaireAdmin>
-        <datalist id="producteurs-base">{producteurs.map((p) => <option key={p.nom} value={p.nom} />)}</datalist>
-        <p className="petit discret" style={{ margin: '10px 0 0' }}>Son producteur se relie à la base de Pat plus bas, dans « Producteurs et base Quid Vinum » ; son vin de la base se choisit ensuite sur sa ligne.</p>
+        <p className="petit discret" style={{ margin: '10px 0 0' }}>Un producteur connu propose ses vins de la base : choisissez-en un pour y relier la ligne, ou « + Nouveau vin ». Un nouveau producteur se relie à la base plus bas, dans « Producteurs et base Quid Vinum ».</p>
       </details>
       {inventaires.length > 0 && (
         <section className="pile" style={{ gap: 8 }}>

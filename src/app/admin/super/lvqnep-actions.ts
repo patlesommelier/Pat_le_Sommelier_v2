@@ -160,7 +160,20 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
     [randomUUID(), d.id, cleVin(v), v.producteur, v.libelle, v.millesime, v.contenance, couleur, ordre, achat, resto, pub, entier(f, 'stock') ?? 0,
       f.get('vente_restaurant') === 'on', f.get('vente_particuliers') === 'on', f.get('frigo') === 'on']);
   if (!r.length) return { erreur: 'Ce vin est déjà dans la liste (même producteur, nom, millésime et contenance).' };
-  if (v.producteur) {
+  // Vin existant de ce producteur choisi dans la base : la ligne y est reliée tout de suite (producteur et vin de la base).
+  const cuvee = txt(f, 'cuvee');
+  if (cuvee) {
+    const [c] = await requete<{ id: string; producteur_id: string; producteur: string; appellation: string | null }>(
+      `select c.id, c.producteur_id, p.nom as producteur, coalesce(c.appellation_texte, t.nom) as appellation
+         from cuvee c join producteur p on p.id = c.producteur_id left join terroir t on t.id = c.appellation_id
+        where c.id = $1 and c.statut <> 'retire'`, [cuvee]);
+    if (c) {
+      await requete(`update distributeur_vin set cuvee_id = $2, cuvee_manuel = true, producteur_id = $3, producteur_manuel = true,
+                       producteur_texte = $4, appellation = coalesce(appellation, $5) where id = $1`, [r[0].id, c.id, c.producteur_id, c.producteur, c.appellation]);
+      await completerDepuisLesCartes(requete, d.id).catch((e) => console.error('[lvqnep] photos', (e as Error).message));
+    }
+  }
+  if (v.producteur && !cuvee) {
     try {
       const [p] = await requete<{ id: string }>(`select id from producteur where lower(nom) = lower($1) and statut <> 'retire' order by statut = 'valide' desc limit 1`, [v.producteur]);
       if (p) await relierProducteur(requete, d.id, v.producteur, p.id); else await ajouterProducteurBase(requete, d.id, v.producteur);
@@ -173,6 +186,50 @@ export async function ajouterVinLvqnep(f: FormData): Promise<Retour> {
   const [ou] = await requete<{ cat: string | null; couleur: string | null }>('select cave_categorie as cat, couleur from distributeur_vin where id = $1', [r[0].id]);
   const categorie = ou?.cat ?? COULEURS_LVQNEP.find(([k]) => k === ou?.couleur)?.[1] ?? 'Autres';
   return { ok: `Vin ajouté : ${libelle}${millesime ? ` ${millesime}` : ''}, en bas de « ${categorie} ».` };
+}
+
+/** Ajouter un vin : les vins de la base de ce producteur (choisi par son nom), pour reprendre un vin existant. */
+export async function vinsDuProducteurLvqnep(nom: string): Promise<{ id: string; nom: string; couleur: string | null; appellation: string | null }[]> {
+  await exigerAdmin();
+  const n = String(nom ?? '').trim().slice(0, 200);
+  if (!n) return [];
+  return requete<{ id: string; nom: string; couleur: string | null; appellation: string | null }>(
+    `select c.id, c.nom, c.couleur::text as couleur, coalesce(c.appellation_texte, t.nom) as appellation
+       from cuvee c join producteur p on p.id = c.producteur_id left join terroir t on t.id = c.appellation_id
+      where lower(p.nom) = lower($1) and p.statut <> 'retire' and c.statut <> 'retire'
+      order by c.nom limit 300`, [n]);
+}
+
+/**
+ * « + » au bout d'une ligne : le même vin dans un autre millésime, à côté de l'ancien (même catégorie, même vin de la base, mêmes
+ * prix et cases), sans stock. Le lien WineMS reste sur l'ancienne ligne (un vin WineMS n'est relié qu'à une seule).
+ */
+export async function ajouterMillesimeLvqnep(id: string, millesime: string): Promise<Retour> {
+  await exigerAdmin();
+  const d = await lvqnep();
+  if (!d) return { erreur: 'Le distributeur LVQNEP est introuvable.' };
+  const m = String(millesime ?? '').trim();
+  if (!/^\d{4}$/.test(m)) return { erreur: 'Écrivez l’année en quatre chiffres.' };
+  const [v] = await requete<{ producteur_texte: string | null; libelle: string; contenance: string | null }>(
+    'select producteur_texte, libelle, contenance from distributeur_vin where id = $1 and distributeur_id = $2', [id, d.id]);
+  if (!v) return { erreur: 'Vin introuvable.' };
+  const nouveau = randomUUID();
+  const r = await requete(
+    `insert into distributeur_vin
+     select (jsonb_populate_record(null::distributeur_vin, to_jsonb(v) || jsonb_build_object(
+       'id', $2::text, 'cle', $3::text, 'millesime', $4::text, 'stock', 0, 'archive_le', null, 'reference', null, 'maj_le', now(),
+       'winems_vin_id', null, 'millesimes_frigo', '{}'::int[], 'winems_vins_lies', '{}'::text[], 'epuise', false))).*
+       from distributeur_vin v where v.id = $1
+     on conflict (distributeur_id, cle) do nothing returning id`,
+    [id, nouveau, cleVin({ producteur: v.producteur_texte, libelle: v.libelle, millesime: m, contenance: v.contenance }), m]);
+  if (!r.length) return { erreur: `Le millésime ${m} de ce vin est déjà dans la liste (ou dans les vins archivés).` };
+  // Prix convenus avec chaque restaurant (frigo) : repris pour le nouveau millésime.
+  await requete(`insert into distributeur_vin_prix_restaurant (distributeur_vin_id, restaurant_id, prix, prix_vente)
+                 select $2, restaurant_id, prix, prix_vente from distributeur_vin_prix_restaurant where distributeur_vin_id = $1
+                 on conflict do nothing`, [id, nouveau]);
+  revalidatePath('/admin/super/lvqnep');
+  revalidatePath(`/admin/super/distributeurs/${d.id}`);
+  return { ok: `Millésime ${m} ajouté.` };
 }
 
 /** Vin archivé remis dans la liste. Il revient sans être proposé : cochez ensuite ses cases (restaurants, particuliers, frigo). */
