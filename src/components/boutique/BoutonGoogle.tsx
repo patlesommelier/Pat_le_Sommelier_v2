@@ -1,8 +1,8 @@
 'use client';
 // Bouton officiel « Se connecter avec Google » (noir), et One Tap (« Continuer en tant que … ») si `oneTap`.
-// Google renvoie un jeton signé, que l'action du serveur vérifie avant d'ouvrir la session.
+// Mode redirection : après le choix du compte, Google envoie le jeton signé à /connexion/google, qui le vérifie et ouvre la
+// session (pas de fenêtre surgissante : Safari sur iPhone la casse). Le numéro de la carte scannée l'accompagne dans un cookie.
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 type Google = { accounts: { id: {
   initialize: (o: Record<string, unknown>) => void;
@@ -19,26 +19,22 @@ const chargerGoogle = () => chargement ??= new Promise<void>((ok, ko) => {
   document.head.appendChild(s);
 });
 
-export function BoutonGoogle({ clientId, connecter, texte = 'signin_with', oneTap = false }: {
-  clientId: string; connecter: (jeton: string) => Promise<{ vers?: string; erreur?: string }>;
+export function BoutonGoogle({ clientId, carte = null, texte = 'signin_with', oneTap = false }: {
+  clientId: string; carte?: number | null;
   texte?: 'signin_with' | 'continue_with' | 'signup_with'; oneTap?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState(false);
   useEffect(() => {
     let fini = false;
+    // Carte scannée (libre) : notée au retour de Google ; sinon, aucun numéro.
+    document.cookie = carte ? `club_carte=${carte}; path=/; max-age=900; samesite=lax` : 'club_carte=; path=/; max-age=0';
     chargerGoogle().then(() => {
       const g = window.google?.accounts.id;
       if (fini || !g || !ref.current) return;
       g.initialize({
-        client_id: clientId, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_prompt: true,
-        callback: async ({ credential }: { credential: string }) => {
-          setEnCours(true); setErreur(null);
-          const r = await connecter(credential).catch(() => ({ erreur: 'La connexion avec Google a échoué. Réessayez.' } as { vers?: string; erreur?: string }));
-          if (r.vers) { router.push(r.vers); router.refresh(); } else { setErreur(r.erreur ?? 'La connexion avec Google a échoué.'); setEnCours(false); }
-        },
+        client_id: clientId, ux_mode: 'redirect', login_uri: `${window.location.origin}/connexion/google`,
+        auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_prompt: true,
       });
       g.renderButton(ref.current, { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: texte, locale: 'fr',
         width: Math.min(ref.current.offsetWidth || 320, 400) });
@@ -51,11 +47,10 @@ export function BoutonGoogle({ clientId, connecter, texte = 'signin_with', oneTa
       }, 6000);
     }).catch(() => setErreur('Le bouton Google ne se charge pas : utilisez votre e-mail et votre mot de passe.'));
     return () => { fini = true; };
-  }, [clientId, connecter, texte, oneTap, router]);
+  }, [clientId, carte, texte, oneTap]);
   return (
     <div className="pile" style={{ gap: 6, alignItems: 'center' }}>
-      <div ref={ref} style={{ width: '100%', display: 'flex', justifyContent: 'center', minHeight: 44, opacity: enCours ? 0.5 : 1 }} />
-      {enCours && <span className="petit discret">Connexion…</span>}
+      <div ref={ref} style={{ width: '100%', display: 'flex', justifyContent: 'center', minHeight: 44 }} />
       {erreur && <span className="petit" role="alert" style={{ color: '#9b1c1c' }}>{erreur}</span>}
     </div>
   );

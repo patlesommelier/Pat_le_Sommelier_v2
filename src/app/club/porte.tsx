@@ -2,7 +2,7 @@
 // l'appelle d'abord ; seul un membre validé passe.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { connecterAvecGoogle, demanderAccesBoutique, motDePasseOublieBoutique, sInscrireBoutique, seConnecterBoutique } from './actions';
+import { demanderAccesBoutique, motDePasseOublieBoutique, sInscrireBoutique, seConnecterBoutique } from './actions';
 import { BoutonGoogle } from '@/components/boutique/BoutonGoogle';
 import { googleClientId } from '@/lib/comptes/google';
 import { CarteMembre } from '@/components/boutique/CarteMembre';
@@ -23,7 +23,7 @@ function Google({ carte, texte, oneTap }: { carte: number | null; texte?: 'signi
   const client = googleClientId();
   if (!client) return null;
   return <>
-    <BoutonGoogle clientId={client} connecter={connecterAvecGoogle.bind(null, carte)} texte={texte} oneTap={oneTap} />
+    <BoutonGoogle clientId={client} carte={carte} texte={texte} oneTap={oneTap} />
     <div className="petit discret" style={{ textAlign: 'center' }}>ou</div>
   </>;
 }
