@@ -132,6 +132,7 @@ function DemanderCarte({ n, sp, cache }: { n: number; sp: ParamsClub; cache: Rea
         </form>
         <form action={seConnecterBoutique} className="carte-bo pile">
           <p style={{ margin: 0 }}><b>Déjà membre ?</b> Associez cette carte à votre compte.</p>
+          <Google carte={n} />
           {cache}
           <div className="champ"><label htmlFor="email2">Adresse e-mail</label><input id="email2" name="email" type="email" required autoComplete="email" /></div>
           <div className="champ"><label htmlFor="mdp3">Mot de passe</label><input id="mdp3" name="mdp" type="password" required autoComplete="current-password" /></div>
