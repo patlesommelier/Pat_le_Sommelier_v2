@@ -218,7 +218,9 @@ export async function ajouterMillesimeLvqnep(id: string, millesime: string): Pro
     `insert into distributeur_vin
      select (jsonb_populate_record(null::distributeur_vin, to_jsonb(v) || jsonb_build_object(
        'id', $2::text, 'cle', $3::text, 'millesime', $4::text, 'stock', 0, 'archive_le', null, 'reference', null, 'maj_le', now(),
-       'winems_vin_id', null, 'millesimes_frigo', '{}'::int[], 'winems_vins_lies', '{}'::text[], 'epuise', false))).*
+       'winems_vin_id', null, 'millesimes_frigo', '{}'::int[], 'winems_vins_lies', '{}'::text[], 'epuise', false,
+       -- Texte de la boutique : pas copié (il parle de l'autre millésime) ; Pat en écrit un nouveau.
+       'presentation_boutique', null, 'presentation_boutique_auto', true, 'presentation_boutique_pour', null))).*
        from distributeur_vin v where v.id = $1
      on conflict (distributeur_id, cle) do nothing returning id`,
     [id, nouveau, cleVin({ producteur: v.producteur_texte, libelle: v.libelle, millesime: m, contenance: v.contenance }), m]);
