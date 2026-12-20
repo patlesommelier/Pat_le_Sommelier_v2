@@ -1,18 +1,17 @@
 // Frigos connectés — Bons : les bons de livraison (bouteilles entrées dans le frigo, regroupées) et les bons d'achat
-// (bouteilles vendues : sorties du frigo depuis plus de 30 minutes), chacun en PDF ; puis les commandes passées à LVQNEP.
-import Link from 'next/link';
+// (bouteilles vendues : sorties du frigo depuis plus de 30 minutes), chacun en PDF ; puis les factures mensuelles du frigo.
+// Les commandes passées à LVQNEP (et leurs factures) restent dans « Commandes », avec les autres distributeurs.
 import { exigerCave } from '@/lib/admin/garde-cave';
 import { Entete } from '@/components/admin/Ui';
-import { commandesFrigo, etatCommandeFrigo } from '@/lib/frigos/documents';
-import { bonsFrigo, referenceBon } from '@/lib/frigos/mouvements';
-import { euros, referenceCommande } from '@/lib/bon-commande';
+import { bonsFrigo, facturesFrigo, libelleMois, referenceBon } from '@/lib/frigos/mouvements';
+import { euros } from '@/lib/bon-commande';
 
 const date = (d: string) => new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
 
 export default async function BonsFrigo({ params }: { params: Promise<{ resto: string }> }) {
   const { resto } = await params;
   await exigerCave(resto);
-  const [bons, commandes] = await Promise.all([bonsFrigo(resto), commandesFrigo(resto)]);
+  const [bons, factures] = await Promise.all([bonsFrigo(resto), facturesFrigo(resto)]);
   const tableau = (type: 'livraison' | 'achat') => {
     const liste = bons.filter((b) => b.type === type);
     if (!liste.length) return <p className="discret" style={{ margin: 0 }}>{type === 'livraison' ? 'Aucun bon de consignation pour l’instant.' : 'Aucune bouteille vendue pour l’instant.'}</p>;
@@ -35,7 +34,7 @@ export default async function BonsFrigo({ params }: { params: Promise<{ resto: s
   };
   return (
     <>
-      <Entete titre="Bons de consignation et d’achat" />
+      <Entete titre="Bons et factures" />
       <section className="pile" style={{ gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 20 }}>Bons de consignation</h2>
         <p className="petit discret" style={{ margin: 0 }}>Les bouteilles posées dans le frigo, regroupées sur un bon une fois l’arrivée finie (10 minutes sans nouvelle bouteille).</p>
@@ -46,26 +45,27 @@ export default async function BonsFrigo({ params }: { params: Promise<{ resto: s
         <p className="petit discret" style={{ margin: 0 }}>Les bouteilles vendues : sorties du frigo depuis plus de 30 minutes, au prix d’achat convenu. Elles sont facturées à la fin du mois.</p>
         {tableau('achat')}
       </section>
-      {commandes.length > 0 && (
-        <section className="pile" style={{ gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>Commandes à LVQNEP</h2>
+      <section className="pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 20 }}>Factures</h2>
+        <p className="petit discret" style={{ margin: 0 }}>Chaque mois, les bouteilles vendues (sorties du frigo) sont facturées automatiquement, le 1er du mois suivant.</p>
+        {!factures.length ? <p className="discret" style={{ margin: 0 }}>Aucune facture pour l’instant.</p> : (
           <div className="carte-bo" style={{ padding: 0 }}><div className="tableau"><table>
-            <thead><tr><th>N°</th><th>Date</th><th>État</th><th className="droite">Bouteilles</th><th className="droite">Montant HTVA</th><th /></tr></thead>
+            <thead><tr><th>N°</th><th>Période</th><th className="droite">Bouteilles</th><th className="droite">HTVA</th><th className="droite">TVAC</th><th /></tr></thead>
             <tbody>
-              {commandes.map((c) => (
-                <tr key={c.id} style={c.statut === 'annulee' ? { opacity: 0.55 } : undefined}>
-                  <td><b>{referenceCommande({ numero: c.numero, date: new Date(c.cree_le) })}</b></td>
-                  <td>{date(c.cree_le)}</td>
-                  <td>{etatCommandeFrigo(c)}</td>
-                  <td className="droite">{c.bouteilles}</td>
-                  <td className="droite">{c.montant != null ? euros(c.montant) : '—'}</td>
-                  <td className="droite"><Link href={`/admin/${resto}/commandes/${c.id}`} className="btn sec petit">Bon de commande (PDF)</Link></td>
+              {factures.map((f) => (
+                <tr key={f.id}>
+                  <td><b>{f.numero}</b></td>
+                  <td>{libelleMois(f.mois)}</td>
+                  <td className="droite">{f.bouteilles}</td>
+                  <td className="droite">{euros(f.montant_ht)}</td>
+                  <td className="droite">{euros(f.montant_ht + Math.round(f.montant_ht * f.taux_tva) / 100)}</td>
+                  <td className="droite"><a href={`/admin/${resto}/frigos/facture/${f.id}`} target="_blank" rel="noopener" className="btn sec petit">Facture (PDF)</a></td>
                 </tr>
               ))}
             </tbody>
           </table></div></div>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 }
