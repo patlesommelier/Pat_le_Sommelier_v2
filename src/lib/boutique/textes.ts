@@ -32,7 +32,12 @@ export async function ecrireTextesBoutique({ maintenant = false } = {}): Promise
                 where c.distributeur_vin_id is not null and c.presentation_frigo_pour is not null and coalesce(c.presentation_carte_perso, c.presentation_carte) is not null
                 order by c.distributeur_vin_id, c.presentation_frigo_pour, c.presentation_carte_perso is null) x
         where d.id = v.distributeur_id and lower(d.nom) like '%lvqnep%' and x.distributeur_vin_id = v.id
-          and x.pour = coalesce(nullif(v.millesime, 'NM'), '') and ${A_FAIRE} returning v.id`);
+          and x.pour = coalesce(nullif(v.millesime, 'NM'), '') and ${A_FAIRE}
+          -- Texte du restaurant déjà porté par un autre millésime du même vin (texte commun à la cuvée) : pas repris, Pat écrit
+          -- un texte propre à ce millésime.
+          and not exists (select 1 from distributeur_vin y where y.distributeur_id = v.distributeur_id and y.id <> v.id
+                           and coalesce(y.cuvee_id, y.libelle) = coalesce(v.cuvee_id, v.libelle) and y.presentation_boutique = x.texte)
+        returning v.id`);
     if (!process.env.ANTHROPIC_API_KEY) return { repris: repris.length, ecrits: 0, essayes: 0, restants: -1, manque: 'la clé ANTHROPIC_API_KEY n’est pas lue par le serveur' };
     // 2. Les autres : Pat les écrit, quatre au plus par passage ; un vin resté sans texte n'est repris qu'après six heures.
     const sans = await requete<VinPresentation>(
