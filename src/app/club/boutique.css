@@ -132,3 +132,47 @@
 @media (prefers-reduced-motion: reduce) {
   .lv-intro-carte, .lv-intro-scene, .lv-intro-scene *, .lv-intro-reflet::after { animation: none !important; }
   .lv-intro-carte { animation: lv-intro-fin .4s ease-in .8s forwards !important; } }
+
+/* Cuvée exclusive : page longue, chapitres (texte + image en alternance), les deux vins côte à côte, l'allocation */
+.lvqnep .lv-cuvee-page { max-width: 980px; }
+.lvqnep .bo .lv-cuvee-intro { margin: 10px auto 0; max-width: 620px; text-align: center; font-size: 16px; line-height: 1.6; color: #3A3335; }
+.lv-cuvee-ouverture { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: center; margin: 48px 0 24px; }
+.lv-cuvee-caisse { margin: 0; }
+.lv-cuvee-caisse img { display: block; width: 100%; height: auto; box-shadow: 0 30px 50px -36px rgba(35, 31, 32, .6); }
+.lv-cuvee-ouverture-texte { display: flex; flex-direction: column; gap: 14px; }
+.lvqnep .bo .lv-cuvee-ouverture-texte h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); font-weight: 400; line-height: 1.1; }
+.lvqnep .bo .lv-cuvee-sous-titre { margin: 0; font-size: 17px; line-height: 1.5; color: #3A3335; }
+.lv-chapitre { padding: 36px 0; border-top: 1px solid #EFEAE2; }
+.lv-chapitre-texte { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.lvqnep .bo .lv-chapitre h2 { margin: 0 0 4px; font-size: 30px; font-weight: 400; }
+.lvqnep .bo .lv-chapitre p { margin: 0; font-size: 16px; line-height: 1.65; }
+.lv-chapitre-image { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 40px; align-items: center; }
+.lv-chapitre-gauche { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+.lv-chapitre-gauche .lv-chapitre-texte { order: 2; }
+.lv-chapitre-large.lv-chapitre-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lv-chapitre-figure { margin: 0; }
+.lv-chapitre-figure img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; }
+.lv-chapitre-droite .lv-chapitre-figure img { max-height: 360px; object-fit: contain; }
+.lv-cuvee-vins { padding: 40px 0 10px; border-top: 1px solid #EFEAE2; }
+.lv-cuvee-vins-titre { text-align: center; display: flex; flex-direction: column; gap: 8px; margin-bottom: 30px; }
+.lvqnep .bo .lv-cuvee-vins-titre h2 { margin: 0; font-size: 30px; font-weight: 400; }
+.lv-cuvee-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.lv-cuvee-vin { display: flex; flex-direction: column; gap: 12px; padding: 28px 26px; border: 1px solid #E6E0D6; border-top: 3px solid #C19C47; background: #FFFFFF; }
+.lv-cuvee-vin figure { margin: 0 auto 8px; height: 320px; display: flex; justify-content: center; }
+.lv-cuvee-vin figure img { height: 100%; width: auto; filter: drop-shadow(0 18px 18px rgba(35, 31, 32, .25)); }
+.lvqnep .bo .lv-cuvee-vin h3 { margin: 0 0 4px; font-size: 24px; font-weight: 400; }
+.lvqnep .bo .lv-cuvee-vin p { margin: 0; font-size: 15px; line-height: 1.62; color: #3A3335; }
+.lvqnep .bo .lv-cuvee-vin .lv-cuvee-garde { margin-top: 6px; padding-top: 12px; border-top: 1px solid #EFEAE2; color: #231F20; }
+.lvqnep .bo .lv-cuvee-conclusion { margin: 34px auto 0; max-width: 680px; text-align: center; font-size: 22px; line-height: 1.45; color: #461644; }
+.lvqnep .lv-cuvee-allocation { margin-top: 44px; display: flex; flex-direction: column; gap: 10px; border-left-color: #461644 !important; }
+.lvqnep .bo .lv-cuvee-allocation h2 { margin: 0 0 4px; }
+.lvqnep .bo .lv-cuvee-allocation p { margin: 0; font-size: 16px; line-height: 1.6; }
+.lvqnep .bo .lv-cuvee-prix { font-size: 18px; }
+@media (max-width: 760px) {
+  .lv-cuvee-ouverture, .lv-chapitre-image, .lv-chapitre-gauche, .lv-chapitre-large.lv-chapitre-image, .lv-cuvee-duo { grid-template-columns: 1fr; }
+  .lv-cuvee-ouverture { margin-top: 28px; gap: 22px; }
+  .lv-cuvee-caisse { max-width: 320px; margin: 0 auto; }
+  .lv-chapitre-gauche .lv-chapitre-texte { order: 0; }
+  .lv-chapitre-droite .lv-chapitre-figure { max-width: 240px; margin: 0 auto; }
+  .lv-cuvee-vin figure { height: 260px; }
+}
