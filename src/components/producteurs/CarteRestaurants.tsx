@@ -5,7 +5,7 @@
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-export interface VinCarte { vin_id: string; libelle: string; millesime: number | null; n: number; etiquette: string | null }
+export interface VinCarte { vin_id: string; libelle: string; millesime: number | string | null; n: number; etiquette: string | null }
 export interface PointRestaurant {
   id: string; nom: string; ville: string | null; pays: string | null; latitude: number | null; longitude: number | null;
   couleur: string; logo: string | null;
@@ -57,7 +57,7 @@ function bulle(r: ReturnType<typeof filtrer>, lien: string) {
     bloc.append(liste);
     racine.append(bloc);
   }
-  const a = el('a', 'pp-bulle-lien', 'Voir les frigos et les températures →');
+  const a = el('a', 'pp-bulle-lien', 'Voir le détail du restaurant →');
   a.href = lien;
   racine.append(a);
   return racine;
@@ -78,6 +78,19 @@ export function CarteRestaurants({ restaurants, vins, lienRestaurant }: {
   const boite = useRef<HTMLDivElement>(null);
   const carte = useRef<{ L: typeof import('leaflet'); map: import('leaflet').Map; calque: import('leaflet').LayerGroup } | null>(null);
   const [prete, setPrete] = useState(false);
+  // Plein écran : la carte occupe toute la fenêtre (aussi sur iPhone, où le plein écran du navigateur n'existe pas pour une carte).
+  const [plein, setPlein] = useState(false);
+  useEffect(() => {
+    const c = carte.current;
+    if (!c) return;
+    c.map.invalidateSize();
+    if (plein) c.map.scrollWheelZoom.enable(); else c.map.scrollWheelZoom.disable();
+    document.body.style.overflow = plein ? 'hidden' : '';
+    if (!plein) return;
+    const echap = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlein(false); };
+    window.addEventListener('keydown', echap);
+    return () => { window.removeEventListener('keydown', echap); document.body.style.overflow = ''; };
+  }, [plein]);
 
   // La carte, une seule fois.
   useEffect(() => {
@@ -128,7 +141,13 @@ export function CarteRestaurants({ restaurants, vins, lienRestaurant }: {
           </select></label>
         <span className="pp-filtres-total">{retenus.length} restaurant{retenus.length > 1 ? 's' : ''} · {bouteilles(retenus.reduce((n, r) => n + r.total, 0))}</span>
       </div>
-      <div ref={boite} className="pp-carte" role="region" aria-label="Carte des restaurants où se trouvent vos bouteilles" />
+      <div className={`pp-carte-boite${plein ? ' pp-plein-ecran' : ''}`}>
+        <div ref={boite} className="pp-carte" role="region" aria-label="Carte des restaurants où se trouvent vos bouteilles" />
+        <button type="button" className="pp-bouton-plein" onClick={() => setPlein((x) => !x)} aria-pressed={plein}
+          title={plein ? 'Revenir à la page (Échap)' : 'Afficher la carte en plein écran'}>
+          {plein ? '✕ Fermer' : '⤢ Plein écran'}
+        </button>
+      </div>
       {!retenus.length ? <p className="pp-vide">Aucune bouteille de ce vin dans un restaurant {pays ? `en ${pays} ` : ''}en ce moment.</p> : (
         <ul className="pp-liste-restos">
           {retenus.map((r) => (

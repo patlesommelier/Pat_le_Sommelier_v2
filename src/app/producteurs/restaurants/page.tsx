@@ -18,8 +18,8 @@ export default async function Restaurants({ searchParams }: { searchParams: Prom
   const courbes = await temperatures(restaurants.flatMap((r) => r.frigos.map((f) => f.id)));
   return (
     <CadrePortail actif="restaurants" email={p.compte.email} producteurs={p.producteurs} producteur={p.producteur} sp={sp}
-      titre="Les restaurants" sousTitre="Vos bouteilles frigo par frigo, avec la température des 7 derniers jours.">
-      {!restaurants.length && <p className="pp-vide">Aucune de vos bouteilles n’est dans un frigo de restaurant en ce moment.</p>}
+      titre="Les restaurants" sousTitre="Vos bouteilles frigo par frigo, avec la température des 7 derniers jours, puis celles en cave.">
+      {!restaurants.length && <p className="pp-vide">Aucune de vos bouteilles n’est dans un restaurant en ce moment.</p>}
       {restaurants.map((r) => (
         <article key={r.id} id={`restaurant-${r.id}`} className="carte-bo pp-restaurant pile" style={{ gap: 18 }}>
           <header className="pp-restaurant-titre">
@@ -52,6 +52,15 @@ export default async function Restaurants({ searchParams }: { searchParams: Prom
                 <CourbeTemperature mesures={courbes.get(f.id) ?? []} />
               </div>);
           })}
+          {r.cave.length > 0 && (
+            <div className="pp-frigo pile" style={{ gap: 10 }}>
+              <div className="pp-frigo-titre"><span className="lv-petites-capitales">En cave</span><span className="discret petit">stock indiqué par le restaurant</span></div>
+              <ul className="pp-bouteilles">
+                {r.cave.map((b, i) => (
+                  <li key={i}><span className="pp-etiquette">{b.etiquette_url && <img src={b.etiquette_url} alt="" loading="lazy" />}</span>
+                    <span><b>{b.n} ×</b> {b.libelle}{b.millesime && ` ${b.millesime}`}</span></li>))}
+              </ul>
+            </div>)}
         </article>))}
     </CadrePortail>
   );

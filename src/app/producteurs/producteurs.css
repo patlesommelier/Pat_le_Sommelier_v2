@@ -51,7 +51,7 @@
 .pp-liste-n { font-size: 14px; white-space: nowrap; min-width: 92px; text-align: right; }
 .pp-vide { margin: 0; text-align: center; color: #6B6466; font-size: 15px; }
 
-.pp-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pp-chiffres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .pp-chiffre { display: flex; flex-direction: column; gap: 4px; padding: 18px 18px 16px; border: 1px solid #E6E0D6; border-top: 3px solid #C5B9A8; background: #FFFFFF; }
 .pp-chiffre:nth-child(2) { border-top-color: #461644; }
 .pp-chiffre-titre { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: #231F20; }
@@ -165,3 +165,13 @@
   .lvqnep .pp-restaurant { padding: 18px 16px !important; }
   .pp-tableau th, .pp-tableau td { padding: 9px 10px; }
 }
+
+/* Carte en plein écran : toute la fenêtre, au-dessus de la page ; un bouton pour entrer et sortir (Échap aussi). */
+.pp-carte-boite { position: relative; }
+.pp-bouton-plein { position: absolute; top: 10px; right: 10px; z-index: 700; padding: 7px 12px; border: 1px solid #C5B9A8; background: #FFFFFF;
+  color: #231F20; font: 500 12px/1 Jost, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 2px 8px rgba(35, 31, 32, .15); }
+.pp-bouton-plein:hover { border-color: #461644; color: #461644; }
+.pp-plein-ecran { position: fixed; inset: 0; z-index: 2000; background: #F4F1EC; }
+.pp-plein-ecran .pp-carte { height: 100%; border: 0; }
+.pp-plein-ecran .pp-bouton-plein { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+.lvqnep .pp-plein-ecran .pp-carte .leaflet-control-zoom { display: block; }

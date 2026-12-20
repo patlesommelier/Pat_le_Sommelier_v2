@@ -46,8 +46,14 @@ export interface FrigoProducteur {
   id: string; nom: string; statut: number | null; temperature: number | null; temperature_le: string | null; synchro_le: string;
   bouteilles: BouteilleFrigo[];
 }
+/** Vin du producteur dans la cave d'un restaurant (hors frigo connecté) : le stock indiqué par le restaurant dans « Ma cave ». */
+export interface BouteilleCave { vin_id: string; libelle: string; millesime: string | null; n: number; etiquette_url: string | null }
 export interface RestaurantProducteur {
-  id: string; nom: string; ville: string | null; frigos: FrigoProducteur[]; total: number;
+  id: string; nom: string; ville: string | null; frigos: FrigoProducteur[];
+  /** Bouteilles en cave (stock du restaurant), hors frigo connecté. */
+  cave: BouteilleCave[];
+  /** Bouteilles en frigo + en cave. */
+  total: number;
   /** Position (adresse vérifiée dans les Paramètres du restaurant) : null tant qu'elle n'est pas connue. */
   latitude: number | null; longitude: number | null;
   /** Pays tiré de l'adresse (null : pas d'adresse). Couleur et logo de l'app du restaurant. */
@@ -65,7 +71,11 @@ export function paysAdresse(adresse: string | null): string | null {
   return lignes.length >= 3 && !/^\d/.test(derniere) ? derniere : 'Belgique';
 }
 
-/** Restaurants où se trouvent des bouteilles du producteur, frigo par frigo (bouteilles présentes seulement). */
+/**
+ * Restaurants où se trouvent des bouteilles du producteur : frigo par frigo (bouteilles présentes), puis en cave (vins du
+ * producteur dans « Ma cave » du restaurant, hors frigo, avec du stock ; les lignes « au verre » ne comptent pas, leur stock est
+ * celui de la bouteille). Les restaurants suspendus ne sont pas montrés.
+ */
 export async function restaurantsProducteur(producteurId: string): Promise<RestaurantProducteur[]> {
   const lignes = await requete<BouteilleFrigo & {
     restaurant_id: string; restaurant: string; ville: string | null; latitude: number | null; longitude: number | null; adresse: string | null;
@@ -79,15 +89,40 @@ export async function restaurantsProducteur(producteurId: string): Promise<Resta
             coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url
        from frigo_bouteille fb join distributeur_vin v on v.id = fb.distributeur_vin_id left join cuvee c on c.id = v.cuvee_id
        join frigo f on f.id = fb.frigo_id join restaurant r on r.id = fb.restaurant_id
-      where v.producteur_id = $1 and fb.absente_depuis is null
+      where v.producteur_id = $1 and fb.absente_depuis is null and r.statut <> 'suspendu'
       order by r.nom, f.nom, libelle, fb.millesime, fb.entree_le`, [producteurId]);
+  const cave = await requete<{
+    restaurant_id: string; restaurant: string; ville: string | null; latitude: number | null; longitude: number | null; adresse: string | null;
+    couleur: string; logo_url: string | null; logo_fonce_url: string | null; logo_choix: string | null;
+    vin_id: string; libelle: string; millesime: string | null; n: number; etiquette_url: string | null;
+  }>(
+    `select r.id as restaurant_id, r.nom as restaurant, r.ville, r.latitude, r.longitude, r.commande_adresse as adresse,
+            r.couleur, r.logo_url, r.logo_fonce_url, r.logo_choix,
+            -- Même vin que celui de LVQNEP quand la ligne y est reliée (le filtre par vin de la carte le retrouve), sinon son vin de la base.
+            coalesce(min(v.distributeur_vin_id), 'cuvee:' || v.cuvee_id, 'ligne:' || min(v.id)) as vin_id,
+            coalesce(min(case when c.statut::text <> 'retire' then c.nom end), min(v.libelle)) as libelle, nullif(v.millesime, 'NM') as millesime,
+            sum(v.stock)::int as n, coalesce(min(v.etiquette_url), min(c.etiquette_url)) as etiquette_url
+       from vin_carte v left join cuvee c on c.id = v.cuvee_id join restaurant r on r.id = v.restaurant_id
+      where coalesce(v.producteur_id, c.producteur_id) = $1 and not v.frigo and v.stock > 0
+        and coalesce(v.format, '') <> 'au verre' and r.statut <> 'suspendu'
+      group by r.id, v.cuvee_id, coalesce(v.cuvee_id, v.id), nullif(v.millesime, 'NM')
+      order by r.nom, 12, 13`, [producteurId]);
   const restaurants = new Map<string, RestaurantProducteur>();
-  for (const l of lignes) {
+  const restaurant = (l: (typeof lignes)[number] | (typeof cave)[number]) => {
     const r = restaurants.get(l.restaurant_id) ?? {
-      id: l.restaurant_id, nom: l.restaurant, ville: l.ville, latitude: l.latitude, longitude: l.longitude, frigos: [], total: 0,
+      id: l.restaurant_id, nom: l.restaurant, ville: l.ville, latitude: l.latitude, longitude: l.longitude, frigos: [], cave: [], total: 0,
       pays: paysAdresse(l.adresse), couleur: l.couleur, logo: logoAffiche(l)?.url ?? null,
     };
     restaurants.set(l.restaurant_id, r);
+    return r;
+  };
+  for (const l of cave) {
+    const r = restaurant(l);
+    r.cave.push({ vin_id: l.vin_id, libelle: l.libelle, millesime: l.millesime, n: l.n, etiquette_url: l.etiquette_url });
+    r.total += l.n;
+  }
+  for (const l of lignes) {
+    const r = restaurant(l);
     let f = r.frigos.find((x) => x.id === l.frigo_id);
     if (!f) r.frigos.push(f = { id: l.frigo_id, nom: l.frigo, statut: l.statut, temperature: l.temperature, temperature_le: l.temperature_le, synchro_le: l.synchro_le, bouteilles: [] });
     f.bouteilles.push({ vin_id: l.vin_id, libelle: l.libelle, millesime: l.millesime, entree_le: l.entree_le, etiquette_url: l.etiquette_url });
