@@ -30,6 +30,8 @@ export interface Email {
 
 /** Envoie l'e-mail ; renvoie un message d'erreur lisible, ou null si c'est parti. */
 export async function envoyerEmail(e: Email): Promise<string | null> {
+  // Plateforme de démonstration : aucun e-mail ne part (adresses fictives) ; l'envoi est fait comme réussi.
+  if (process.env.MODE_DEMO?.trim() === '1') { console.log(`[démo] e-mail non envoyé : « ${e.sujet} »`); return null; }
   if (!envoiEmailConfigure()) return 'L’envoi d’e-mails n’est pas encore activé sur Pat.';
   try {
     const r = await fetch('https://api.resend.com/emails', {

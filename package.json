@@ -13,6 +13,7 @@
     "copier-base": "tsx scripts/copier-base.ts",
     "migrer-photos": "tsx scripts/migrer-photos.ts",
     "creer-compte": "tsx scripts/creer-compte.ts",
+    "preparer-demo": "NODE_OPTIONS=--conditions=react-server tsx scripts/preparer-demo.ts",
     "accords": "tsx scripts/generer-accords.ts",
     "commentaires": "tsx scripts/generer-commentaires.ts",
     "regenerer": "tsx scripts/regenerer-accords.ts",

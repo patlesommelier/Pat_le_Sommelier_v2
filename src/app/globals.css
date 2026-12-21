@@ -271,3 +271,7 @@ button.bulle { background: transparent; font-family: inherit; cursor: pointer; }
 main .question-bandeau { position: sticky; top: 0; z-index: 1; }
 .question-bandeau .pat-ecrit { position: absolute; right: 18px; bottom: -1px; width: 21px; height: auto; display: block; }
 
+
+/* Plateforme de démonstration (MODE_DEMO=1) : bandeau en bas à gauche, sans gêner la page. */
+.bandeau-demo { position: fixed; left: 12px; bottom: 12px; z-index: 9000; padding: 6px 12px; border-radius: 999px; background: #231F20; color: #FFFFFF;
+  font: 500 12px/1.2 Inter, system-ui, sans-serif; letter-spacing: .02em; opacity: .85; pointer-events: none; }
