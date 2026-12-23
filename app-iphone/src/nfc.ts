@@ -39,3 +39,10 @@ export async function arreterLecture() {
   actif = false;
   await NfcManager.cancelTechnologyRequest().catch(() => {});
 }
+
+/** Lit un seul tag et le renvoie (null : fenêtre fermée ou délai dépassé). */
+export async function lireUnTag(message: string): Promise<string | null> {
+  let lu: string | null = null;
+  await lireEnContinu((uid) => { lu = uid; arreterLecture(); }, message);
+  return lu;
+}

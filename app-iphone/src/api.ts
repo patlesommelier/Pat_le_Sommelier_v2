@@ -64,6 +64,15 @@ export const listerFrigosBle = (a: Acces) => appel<{ frigos: FrigoBle[] }>(a, '/
 export const appairerBeacon = (a: Acces, vin: string, millesime: number | null, frigo: string, qr: string) =>
   appel<Omit<ResultatBeacon, 'qr'>>(a, '/api/app/beacons', { vin, millesime, frigo, qr }).then((r) => ({ ...r, qr }));
 
+export interface BouteilleRendue { vin: string; millesime: string | null; frigo: string; restaurant: string; sortie: boolean }
+/** Sans confirmer : la bouteille trouvée. Avec : rendue à LVQNEP (sortie du frigo sans facture, remise en stock). */
+export const rendreBouteille = (a: Acces, cible: { tag?: string; qr?: string }, confirmer: boolean) =>
+  appel<{ bouteille: BouteilleRendue; ok?: true }>(a, '/api/app/retour', { ...cible, confirmer });
+export type StatutReinit = 'reinitialise' | 'deja-libre' | 'dans-frigo' | 'pas-encore-vendue' | 'invalide';
+export interface ResultatReinit { uid: string; statut: StatutReinit; vin?: string; frigo?: string }
+export const reinitialiserTags = (a: Acces, uids: string[]) =>
+  appel<{ resultats: ResultatReinit[] }>(a, '/api/app/tags/reinitialiser', { uids }).then((r) => r.resultats);
+
 export interface ChoixAlertes { retraits: boolean; ventes: boolean; anomalies: boolean }
 export const inscrireAlertes = (a: Acces, token: string, choix: ChoixAlertes) =>
   appel<{ ok: true } & ChoixAlertes>(a, '/api/app/appareil', { token, ...choix });

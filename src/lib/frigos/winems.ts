@@ -3,6 +3,7 @@ import 'server-only';
 // l'accès réservé de WineMS (WINEMS_API_URL + WINEMS_API_KEY) et garde, pour chaque restaurant relié à son client WineMS,
 // l'état de ses frigos et les bouteilles présentes. Sans configuration, rien ne se passe.
 import { requete } from '../db';
+import { RETOUR_PROTEGE_H } from './retour';
 import { randomUUID } from 'node:crypto';
 import { presenterVinsDuFrigo } from './presentations';
 import { ligneDuVinWineMS, lireFrigosWineMS, nomCommun, type ClientWineMS } from './winems-donnees';
@@ -95,7 +96,9 @@ export async function synchroniserFrigos(): Promise<number> {
         await requete(
           `insert into frigo_bouteille (id, frigo_id, restaurant_id, emplacement, entree_le, millesime, winems_vin_id, nom, producteur, appellation,
              couleur, cepages, pays, prix_achat, prix_conseille, image_url)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+           select $1, $2, $3, $4, $5::timestamptz, $6::int, $7, $8, $9, $10, $11, $12, $13, $14::numeric, $15::numeric, $16
+           -- Bouteille rendue à LVQNEP (app iPhone) : pas remise dans le frigo tant que la plaque la voit encore.
+            where not exists (select 1 from frigo_retour fr where fr.bouteille_id = $1 and fr.retour_le > now() - make_interval(hours => ${RETOUR_PROTEGE_H}))
            on conflict (id) do update set frigo_id = excluded.frigo_id, restaurant_id = excluded.restaurant_id, emplacement = excluded.emplacement,
              entree_le = excluded.entree_le, millesime = excluded.millesime, winems_vin_id = excluded.winems_vin_id, nom = excluded.nom,
              producteur = excluded.producteur, appellation = excluded.appellation, couleur = excluded.couleur, cepages = excluded.cepages,
