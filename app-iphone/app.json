@@ -27,6 +27,14 @@
         {
           "mode": "development"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Quid Vinum lit le QR code des beacons Bluetooth pour les associer à une bouteille.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ]
   }

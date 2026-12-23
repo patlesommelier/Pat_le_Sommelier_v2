@@ -1,0 +1,149 @@
+// Super-admin — frigos Bluetooth : les boîtiers (Raspberry Pi) et leur dernier relevé, les réglages de détection de chaque
+// frigo, l'appairage des beacons (MOKO M1) aux vins du catalogue LVQNEP, et l'état de chaque beacon (signal, pile).
+import { Entete } from '@/components/admin/Ui';
+import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
+import { FormulaireResultat } from '@/components/admin/FormulaireResultat';
+import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
+import { exigerAdmin } from '@/lib/admin/auth';
+import { requete } from '@/lib/db';
+import { vinsDuFrigo } from '@/lib/centiloc/appairage';
+import { dansLeFrigo, macLisible } from '@/lib/frigos/ble';
+import { appairer, creerBoitier, liberer, reglerDetection, renouvelerJeton, supprimerBoitier } from '../frigos-ble-actions';
+
+export const dynamic = 'force-dynamic';
+
+const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
+const ilYa = (iso: string | null) => {
+  if (!iso) return 'jamais';
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  return s < 60 ? `il y a ${s} s` : s < 3600 ? `il y a ${Math.round(s / 60)} min` : `il y a ${Math.round(s / 3600)} h`;
+};
+/** Un boîtier est « en ligne » s'il a envoyé un relevé dans les 2 dernières minutes (il en envoie un toutes les 30 secondes). */
+const enLigne = (iso: string | null) => Boolean(iso && Date.now() - new Date(iso).getTime() < 120_000);
+
+export default async function FrigosBle() {
+  await exigerAdmin();
+  const [boitiers, frigos, restaurants, beacons, vins] = await Promise.all([
+    requete<{ id: string; nom: string; frigo_id: string | null; frigo: string | null; restaurant: string | null; vu_le: string | null; version: string | null; beacons_vus: number | null }>(
+      `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.vu_le::text, b.version, b.beacons_vus
+         from boitier_ble b left join frigo f on f.id = b.frigo_id left join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom, b.nom`),
+    requete<{ id: string; nom: string; restaurant: string; source: string; seuil: number; delai: number; ble: boolean }>(
+      `select f.id, f.nom, r.nom as restaurant, f.source, f.ble_seuil_rssi as seuil, f.ble_delai_sortie_s as delai,
+              exists (select 1 from boitier_ble b where b.frigo_id = f.id) as ble
+         from frigo f join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom`),
+    requete<{ id: string; nom: string }>(`select id, nom from restaurant order by nom`),
+    requete<{ mac: string; vin: string | null; millesime: number | null; frigo_id: string | null; frigo: string | null; fort_le: string | null; vu_le: string | null;
+      rssi: number | null; rssi_lisse: number | null; batterie_mv: number | null; present: boolean | null; absente_depuis: string | null; delai: number | null }>(
+      `select b.mac, dv.libelle as vin, b.millesime, b.frigo_id, r.nom || ' · ' || f.nom as frigo, b.fort_le::text, b.vu_le::text, b.rssi, b.rssi_lisse, b.batterie_mv,
+              fb.id is not null as present, fb.absente_depuis::text, f.ble_delai_sortie_s as delai
+         from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join frigo f on f.id = b.frigo_id
+         left join restaurant r on r.id = f.restaurant_id left join frigo_bouteille fb on fb.id = b.bouteille_id
+        order by (b.distributeur_vin_id is null), r.nom, f.nom, dv.libelle, b.mac`),
+    vinsDuFrigo(requete),
+  ]);
+  const frigosBle = frigos.filter((f) => f.ble);
+  const etat = (b: (typeof beacons)[number]) => {
+    if (!b.vin) return <span className="discret">Libre</span>;
+    if (!b.present) return <span className="discret">Pas encore vue dans le frigo</span>;
+    if (b.absente_depuis) return <b style={{ color: '#B3261E' }}>Sortie {ilYa(b.absente_depuis)}</b>;
+    return dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 120)
+      ? <b style={{ color: '#2E9E5B' }}>Dans le frigo</b> : <b style={{ color: '#B26A00' }}>Signal faible…</b>;
+  };
+  return (
+    <>
+      <Entete titre="Frigos Bluetooth" texte="Un Raspberry Pi par frigo, son lecteur Bluetooth à l’intérieur, écoute les beacons collés sous les bouteilles et envoie ce qu’il entend toutes les 30 secondes. Une bouteille est « dans le frigo » tant que son beacon est entendu au-dessus du seuil ; sous le seuil depuis le délai de sortie, elle est notée sortie, puis vendue 30 minutes plus tard, comme dans les autres frigos." />
+
+      <section className="carte-bo pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0 }}>Boîtiers (Raspberry Pi)</h2>
+        {!boitiers.length && <p className="discret" style={{ margin: 0 }}>Aucun boîtier pour l’instant.</p>}
+        {boitiers.length > 0 && (
+          <div className="tableau"><table>
+            <thead><tr><th>Boîtier</th><th>Frigo</th><th>Dernier relevé</th><th>Beacons entendus</th><th>Version</th><th /></tr></thead>
+            <tbody>{boitiers.map((b) => (
+              <tr key={b.id}>
+                <td><b>{b.nom}</b><div className="petit discret">{b.id}</div></td>
+                <td>{b.frigo ? `${b.restaurant} · ${b.frigo}` : <span className="discret">Aucun</span>}</td>
+                <td><b style={{ color: enLigne(b.vu_le) ? '#2E9E5B' : '#B3261E' }}>{enLigne(b.vu_le) ? 'En ligne' : 'Hors ligne'}</b><div className="petit">{quand(b.vu_le)}</div></td>
+                <td>{b.beacons_vus ?? '—'}</td>
+                <td className="petit">{b.version ?? '—'}</td>
+                <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
+                  <FormulaireResultat action={renouvelerJeton.bind(null, b.id)} className="pile" style={{ gap: 6, alignItems: 'flex-end', maxWidth: 420 }}><button className="btn fantome petit">Nouveau jeton</button></FormulaireResultat>
+                  <BoutonSupprimer action={supprimerBoitier.bind(null, b.id)} libelle="Supprimer" className="btn fantome petit" question={`Supprimer le boîtier « ${b.nom} » ? Son jeton ne marchera plus.`} />
+                </div></td>
+              </tr>))}</tbody>
+          </table></div>)}
+        <FormulaireResultat action={creerBoitier} className="pile" style={{ gap: 8, borderTop: '1px solid var(--ligne)', paddingTop: 12 }}>
+          <b>Ajouter un boîtier</b>
+          <div className="ligne-actions" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
+            <div className="champ"><label htmlFor="b-nom">Nom</label><input id="b-nom" name="nom" placeholder="frigo-pi-1" maxLength={60} /></div>
+            <div className="champ"><label htmlFor="b-frigo">Frigo</label>
+              <select id="b-frigo" name="frigo" defaultValue="nouveau">
+                <option value="nouveau">Nouveau frigo…</option>
+                {frigos.map((f) => <option key={f.id} value={f.id}>{f.restaurant} · {f.nom}{f.source === 'winems' ? ' (WineMS)' : ''}</option>)}
+              </select></div>
+            <div className="champ"><label htmlFor="b-resto">Restaurant (nouveau frigo)</label>
+              <select id="b-resto" name="restaurant" defaultValue=""><option value="" disabled>Choisir…</option>{restaurants.map((r) => <option key={r.id} value={r.id}>{r.nom}</option>)}</select></div>
+            <div className="champ"><label htmlFor="b-fnom">Nom du nouveau frigo</label><input id="b-fnom" name="frigo_nom" placeholder="Frigo de la salle" maxLength={60} /></div>
+            <button className="btn petit">Créer le boîtier</button>
+          </div>
+          <span className="petit discret">Le jeton du boîtier s’affiche une seule fois, après la création : copiez-le dans les réglages du Pi.</span>
+        </FormulaireResultat>
+      </section>
+
+      {frigosBle.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 10 }}>
+          <h2 style={{ margin: 0 }}>Réglages de détection</h2>
+          <p className="petit" style={{ margin: 0 }}>Étalonnage (lecteur USB dans le frigo, beacon MOKO M1 à 0 dBm) : de -54 à -57 dBm dans le frigo porte fermée, de -85 à -88 juste devant. Seuil conseillé : -75 ; délai de sortie : 120 secondes.</p>
+          <div className="tableau"><table>
+            <thead><tr><th>Frigo</th><th>Suivi</th><th>Seuil (dBm) et délai de sortie (s)</th></tr></thead>
+            <tbody>{frigosBle.map((f) => (
+              <tr key={f.id}>
+                <td>{f.restaurant} · {f.nom}</td>
+                <td>{f.source === 'quidvinum' ? 'Quid Vinum' : <span style={{ color: '#B3261E' }}>WineMS : les beacons sont relevés, mais les bouteilles restent celles de WineMS</span>}</td>
+                <td><FormulaireAdmin action={reglerDetection.bind(null, f.id)} className="ligne-actions" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
+                  <input name="seuil" type="number" defaultValue={f.seuil} min={-110} max={-30} style={{ width: 80 }} aria-label={`Seuil du frigo ${f.nom}`} />
+                  <input name="delai" type="number" defaultValue={f.delai} min={30} max={3600} style={{ width: 80 }} aria-label={`Délai de sortie du frigo ${f.nom}`} />
+                  <button className="btn fantome petit">Enregistrer</button>
+                </FormulaireAdmin></td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>)}
+
+      <section className="carte-bo pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0 }}>Appairer un beacon</h2>
+        <p className="petit" style={{ margin: 0 }}>Collez le texte du QR code du beacon, ou tapez l’adresse de son étiquette (ex. 78500505AC6D), puis choisissez le vin et le frigo. La bouteille apparaît dans le frigo dès que le Pi l’entend au-dessus du seuil. (Bientôt : depuis l’app iPhone, en scannant le QR code.)</p>
+        {!frigosBle.length ? <p className="discret" style={{ margin: 0 }}>Ajoutez d’abord un boîtier relié à un frigo.</p> : (
+          <FormulaireAdmin action={appairer} className="ligne-actions" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
+            <div className="champ"><label htmlFor="a-qr">Beacon (QR code ou adresse)</label><input id="a-qr" name="qr" required placeholder="78500505AC6D" maxLength={200} /></div>
+            <div className="champ"><label htmlFor="a-vin">Vin</label>
+              <select id="a-vin" name="vin" required defaultValue=""><option value="" disabled>Choisir…</option>
+                {vins.flatMap((v) => v.lignes.map((l) => <option key={l.id} value={l.id}>{v.libelle}{l.millesime ? ` ${l.millesime}` : ''}{v.producteur ? ` — ${v.producteur}` : ''}</option>))}
+              </select></div>
+            <div className="champ"><label htmlFor="a-mil">Millésime</label><input id="a-mil" name="millesime" inputMode="numeric" placeholder="2020" maxLength={4} style={{ width: 90 }} /></div>
+            <div className="champ"><label htmlFor="a-frigo">Frigo</label>
+              <select id="a-frigo" name="frigo" required defaultValue={frigosBle[0].id}>{frigosBle.map((f) => <option key={f.id} value={f.id}>{f.restaurant} · {f.nom}</option>)}</select></div>
+            <button className="btn petit">Appairer</button>
+          </FormulaireAdmin>)}
+      </section>
+
+      <section className="carte-bo pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0 }}>Beacons</h2>
+        {!beacons.length ? <p className="discret" style={{ margin: 0 }}>Aucun beacon entendu ni appairé pour l’instant.</p> : (
+          <div className="tableau"><table>
+            <thead><tr><th>Beacon</th><th>Bouteille</th><th>Frigo</th><th>État</th><th>Signal (lissé)</th><th>Pile</th><th>Entendu</th><th /></tr></thead>
+            <tbody>{beacons.map((b) => (
+              <tr key={b.mac}>
+                <td className="petit"><code>{macLisible(b.mac)}</code></td>
+                <td>{b.vin ? `${b.vin}${b.millesime ? ` ${b.millesime}` : ''}` : '—'}</td>
+                <td className="petit">{b.frigo ?? '—'}</td>
+                <td>{etat(b)}</td>
+                <td>{b.rssi_lisse != null ? `${b.rssi_lisse} dBm` : '—'}<div className="petit discret">dernier : {b.rssi ?? '—'}</div></td>
+                <td>{b.batterie_mv ? <span style={{ color: b.batterie_mv < 2600 ? '#B3261E' : undefined }}>{(b.batterie_mv / 1000).toFixed(2).replace('.', ',')} V</span> : '—'}</td>
+                <td className="petit">{ilYa(b.vu_le)}</td>
+                <td className="droite">{b.vin && <FormulaireAdmin action={liberer.bind(null, b.mac)}><button className="btn fantome petit">Libérer</button></FormulaireAdmin>}</td>
+              </tr>))}</tbody>
+          </table></div>)}
+      </section>
+    </>
+  );
+}

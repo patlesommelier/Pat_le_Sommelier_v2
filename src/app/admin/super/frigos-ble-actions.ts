@@ -1,0 +1,84 @@
+'use server';
+// Super-admin — frigos Bluetooth : boîtiers (Raspberry Pi), réglages de détection, appairage des beacons aux vins.
+import { randomUUID } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+import { exigerAdmin } from '@/lib/admin/auth';
+import { requete } from '@/lib/db';
+import type { Retour } from '@/components/admin/FormulaireAdmin';
+import { appairerBeacon, empreinteJetonBoitier, libererBeacon, nouveauJetonBoitier } from '@/lib/frigos/ble';
+import { adresseSite } from '@/lib/comptes/comptes';
+
+const PAGE = '/admin/super/frigos-ble';
+const txt = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' && v.trim() ? v.trim() : null; };
+
+/** Le jeton est montré une seule fois, avec ce qu'il faut copier sur le Pi. */
+async function messageJeton(jeton: string) {
+  const url = `${await adresseSite('/api')}/api/frigos/ble`;
+  return `Copiez maintenant ces deux lignes dans le fichier de réglages du Pi (le jeton ne sera plus affiché) : QV_URL=${url}  QV_JETON=${jeton}`;
+}
+
+/**
+ * Nouveau boîtier, relié à un frigo existant, ou à un nouveau frigo créé pour le restaurant choisi (suivi par Quid Vinum).
+ */
+export async function creerBoitier(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const nom = txt(f, 'nom') ?? 'Raspberry Pi';
+  let frigo = txt(f, 'frigo');
+  if (frigo === 'nouveau') {
+    const resto = txt(f, 'restaurant');
+    if (!resto) return { erreur: 'Choisissez le restaurant du nouveau frigo.' };
+    frigo = `ble-${randomUUID().slice(0, 8)}`;
+    await requete(`insert into frigo (id, restaurant_id, nom, capacite, statut, synchro_le, cycle, source) values ($1, $2, $3, 48, 1, now(), 0, 'quidvinum')`,
+      [frigo, resto, txt(f, 'frigo_nom') ?? 'Frigo']);
+  }
+  const jeton = nouveauJetonBoitier();
+  await requete('insert into boitier_ble (id, frigo_id, nom, jeton) values ($1, $2, $3, $4)', [`pi-${randomUUID().slice(0, 8)}`, frigo, nom.slice(0, 60), empreinteJetonBoitier(jeton)]);
+  revalidatePath(PAGE);
+  return { ok: await messageJeton(jeton) };
+}
+
+/** Nouveau jeton (Pi réinstallé, jeton perdu) : l'ancien ne marche plus. */
+export async function renouvelerJeton(id: string): Promise<Retour> {
+  await exigerAdmin();
+  const jeton = nouveauJetonBoitier();
+  await requete('update boitier_ble set jeton = $2 where id = $1', [id, empreinteJetonBoitier(jeton)]);
+  revalidatePath(PAGE);
+  return { ok: await messageJeton(jeton) };
+}
+
+export async function supprimerBoitier(id: string): Promise<Retour> {
+  await exigerAdmin();
+  await requete('delete from boitier_ble where id = $1', [id]);
+  revalidatePath(PAGE);
+  return { ok: 'Boîtier supprimé : son jeton ne marche plus.' };
+}
+
+/** Seuil de signal et délai de sortie d'un frigo. */
+export async function reglerDetection(frigoId: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const seuil = Number(txt(f, 'seuil')), delai = Number(txt(f, 'delai'));
+  if (!Number.isInteger(seuil) || seuil > -30 || seuil < -110) return { erreur: 'Seuil : un nombre entre -110 et -30 (dBm).' };
+  if (!Number.isInteger(delai) || delai < 30 || delai > 3600) return { erreur: 'Délai : entre 30 et 3600 secondes.' };
+  await requete('update frigo set ble_seuil_rssi = $2, ble_delai_sortie_s = $3 where id = $1', [frigoId, seuil, delai]);
+  revalidatePath(PAGE);
+  return { ok: 'Réglages enregistrés : ils s’appliquent au prochain relevé.' };
+}
+
+/** Appairage d'un beacon (QR code ou adresse de l'étiquette) à un vin et un millésime, dans un frigo. */
+export async function appairer(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const vin = txt(f, 'vin'), frigo = txt(f, 'frigo'), qr = txt(f, 'qr');
+  if (!qr || !vin || !frigo) return { erreur: 'Indiquez le beacon, le vin et le frigo.' };
+  const m = txt(f, 'millesime');
+  const millesime = m && /^\d{4}$/.test(m) ? Number(m) : null;
+  const r = await appairerBeacon(requete, { qr, distributeurVinId: vin, millesime, frigoId: frigo });
+  revalidatePath(PAGE);
+  return r;
+}
+
+export async function liberer(mac: string): Promise<Retour> {
+  await exigerAdmin();
+  await libererBeacon(requete, mac);
+  revalidatePath(PAGE);
+  return { ok: 'Beacon libéré.' };
+}

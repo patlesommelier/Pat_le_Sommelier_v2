@@ -3,6 +3,7 @@
 Remplace l'app WineMS. Deux onglets :
 
 - **Associer** : on choisit un vin du frigo et son millésime, puis on scanne les tags NFC des bouteilles l'un après l'autre.
+  Pour un **frigo Bluetooth** (Raspberry Pi), on choisit en plus le frigo, puis « Scanner les QR codes des beacons » : l'appareil photo lit le QR code du beacon MOKO collé sous chaque bouteille. (Depuis l'ajout de l'appareil photo, l'app doit être réinstallée une fois avec `npx expo run:ios --device --configuration Release`.)
 - **Frigos** : l'état de chaque frigo (en service, au dépôt, en maintenance), sa connexion, sa température et ses bouteilles. On change l'état en touchant la pastille.
 
 L'app parle au site (`https://quidvinum.com` par défaut) avec un **code d'accès** créé dans l'admin, page « Tags et bouteilles ».

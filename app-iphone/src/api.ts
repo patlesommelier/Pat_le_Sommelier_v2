@@ -58,6 +58,12 @@ export const associerTags = (a: Acces, vin: string, millesime: number | null, ui
 export const listerFrigos = (a: Acces) => appel<{ frigos: Frigo[]; releve_le: string | null }>(a, '/api/app/frigos');
 export const changerCycle = (a: Acces, id: string, cycle: 0 | 1 | 2) => appel<{ ok: true }>(a, `/api/app/frigos/${id}`, { cycle });
 
+export interface FrigoBle { id: string; nom: string; restaurant: string }
+export interface ResultatBeacon { statut: 'associe' | 'invalide' | 'occupe'; mac?: string; message: string; qr: string }
+export const listerFrigosBle = (a: Acces) => appel<{ frigos: FrigoBle[] }>(a, '/api/app/beacons').then((r) => r.frigos);
+export const appairerBeacon = (a: Acces, vin: string, millesime: number | null, frigo: string, qr: string) =>
+  appel<Omit<ResultatBeacon, 'qr'>>(a, '/api/app/beacons', { vin, millesime, frigo, qr }).then((r) => ({ ...r, qr }));
+
 export interface ChoixAlertes { retraits: boolean; ventes: boolean; anomalies: boolean }
 export const inscrireAlertes = (a: Acces, token: string, choix: ChoixAlertes) =>
   appel<{ ok: true } & ChoixAlertes>(a, '/api/app/appareil', { token, ...choix });
