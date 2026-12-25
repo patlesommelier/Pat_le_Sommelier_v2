@@ -7,6 +7,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Base } from '../centiloc/releve';
 
+/** Prix de vente conseillé par défaut d'un vin du frigo : son prix d'achat × 2,2, arrondi à l'euro (quand aucun n'est convenu). */
+export const COEF_PRIX_CONSEILLE = 2.2;
+
 /** Adresse MAC telle qu'on la garde : 12 chiffres hexadécimaux en majuscules, sans séparateur. null : illisible. */
 export function normaliserMac(brut: string): string | null {
   const mac = String(brut ?? '').trim().replace(/[\s:.\-_]/g, '').toUpperCase();
@@ -113,7 +116,9 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
       `insert into frigo_bouteille (id, frigo_id, restaurant_id, entree_le, millesime, winems_vin_id, nom, producteur, appellation, couleur, prix_achat, prix_conseille, image_url, distributeur_vin_id)
        select b.bouteille_id, $1, $2, $3::timestamptz, b.millesime, dv.winems_vin_id, dv.libelle, coalesce(p.nom, dv.producteur_texte), dv.appellation, dv.couleur,
               -- Prix d'achat : celui convenu pour ce restaurant, sinon le prix restaurant du catalogue LVQNEP.
-              coalesce(px.prix, dv.prix_catalogue), px.prix_vente, dv.etiquette_url, dv.id
+              -- Prix de vente conseillé : celui convenu, sinon le prix d'achat × 2,2, arrondi à l'euro.
+              coalesce(px.prix, dv.prix_catalogue), coalesce(px.prix_vente, round(coalesce(px.prix, dv.prix_catalogue) * ${COEF_PRIX_CONSEILLE})),
+              dv.etiquette_url, dv.id
          from beacon_ble b join distributeur_vin dv on dv.id = b.distributeur_vin_id left join producteur p on p.id = dv.producteur_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = $2
         where b.mac = any($4)
@@ -121,6 +126,11 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
          prix_conseille = coalesce(frigo_bouteille.prix_conseille, excluded.prix_conseille)`,
       [f.id, f.restaurant_id, maintenant, presents.map((a) => a.mac)]);
   }
+  // Prix convenus du restaurant sans prix de vente : le prix d'achat × 2,2 (repris ensuite sur la carte, s'il n'y a pas de prix).
+  await q(`update distributeur_vin_prix_restaurant px set prix_vente = round(px.prix * ${COEF_PRIX_CONSEILLE})
+            where px.restaurant_id = $1 and px.prix_vente is null and px.prix is not null
+              and px.distributeur_vin_id in (select distributeur_vin_id from frigo_bouteille where frigo_id = $2)`, [f.restaurant_id, f.id]);
+  await q(`update frigo_bouteille set prix_conseille = round(prix_achat * ${COEF_PRIX_CONSEILLE}) where frigo_id = $1 and prix_conseille is null and prix_achat is not null`, [f.id]);
   // Frigo au dépôt ou en maintenance : aucune sortie n'est notée (comme pour les autres frigos).
   if (sortis.length && (f.cycle ?? 0) === 0) {
     for (const a of sortis)
