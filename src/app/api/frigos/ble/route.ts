@@ -5,6 +5,7 @@
 import { requete } from '@/lib/db';
 import { boitierDuJeton, lireReleve, traiterReleve } from '@/lib/frigos/ble';
 import { enregistrerVentes } from '@/lib/frigos/mouvements';
+import { vinsDuFrigoDansLaCave } from '@/lib/frigos/winems';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +17,13 @@ export async function POST(req: Request) {
   if (!releve) return Response.json({ erreur: 'relevé illisible' }, { status: 400 });
   try {
     const resto = await traiterReleve(requete, boitier, releve);
-    // Bouteilles sorties depuis plus de 30 minutes : vendues (bons et factures suivent au passage des frigos).
-    if (resto) await enregistrerVentes(resto).catch((e) => console.error('[ble] ventes', (e as Error).message));
+    // Comme pour les autres frigos : les vins du frigo dans la cave et sur la carte du restaurant (avec leur prix), puis les
+    // bouteilles sorties depuis plus de 30 minutes vendues (bons et factures suivent au passage des frigos).
+    if (resto) {
+      await vinsDuFrigoDansLaCave(resto).catch((e) => console.error('[ble] cave', (e as Error).message));
+      await enregistrerVentes(resto).catch((e) => console.error('[ble] ventes', (e as Error).message));
+      await vinsDuFrigoDansLaCave(resto).catch((e) => console.error('[ble] cave', (e as Error).message));
+    }
     const [f] = boitier.frigo_id ? await requete<{ nom: string; seuil: number; delai: number }>(
       'select nom, ble_seuil_rssi as seuil, ble_delai_sortie_s as delai from frigo where id = $1', [boitier.frigo_id]) : [];
     return Response.json({ ok: true, frigo: f?.nom ?? null, seuil: f?.seuil ?? null, delai: f?.delai ?? null });

@@ -14,6 +14,9 @@ sudo sed -i 's/^#\?AutoEnable=.*/AutoEnable=true/' /etc/bluetooth/main.conf || t
 if [ ! -f /etc/quidvinum-ble.conf ]; then
   read -r -p "Adresse du site (QV_URL, ex. https://demo.quidvinum.com/api/frigos/ble) : " URL
   read -r -p "Jeton du boîtier (QV_JETON, commence par qvb_) : " JETON
+  # « QV_URL=… » ou « QV_JETON=… » collé en entier : seule la valeur est gardée (espaces autour enlevés).
+  URL=$(printf '%s' "$URL" | sed -E 's/^[[:space:]]*(QV_URL=)?//; s/[[:space:]]+$//')
+  JETON=$(printf '%s' "$JETON" | sed -E 's/^[[:space:]]*(QV_JETON=)?//; s/[[:space:]]+$//')
   printf 'QV_URL=%s\nQV_JETON=%s\nQV_PERIODE=30\n' "$URL" "$JETON" | sudo tee /etc/quidvinum-ble.conf >/dev/null
   sudo chmod 600 /etc/quidvinum-ble.conf
 fi
@@ -33,5 +36,7 @@ RestartSec=10
 WantedBy=multi-user.target
 UNIT
 sudo systemctl daemon-reload
-sudo systemctl enable --now quidvinum-ble
+sudo systemctl enable quidvinum-ble
+# Redémarré à chaque installation : il relit ses réglages et la nouvelle version du programme.
+sudo systemctl restart quidvinum-ble
 echo "Installé. Suivre le programme : journalctl -u quidvinum-ble -f"

@@ -112,11 +112,13 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
     await q(
       `insert into frigo_bouteille (id, frigo_id, restaurant_id, entree_le, millesime, winems_vin_id, nom, producteur, appellation, couleur, prix_achat, prix_conseille, image_url, distributeur_vin_id)
        select b.bouteille_id, $1, $2, $3::timestamptz, b.millesime, dv.winems_vin_id, dv.libelle, coalesce(p.nom, dv.producteur_texte), dv.appellation, dv.couleur,
-              px.prix, px.prix_vente, dv.etiquette_url, dv.id
+              -- Prix d'achat : celui convenu pour ce restaurant, sinon le prix restaurant du catalogue LVQNEP.
+              coalesce(px.prix, dv.prix_catalogue), px.prix_vente, dv.etiquette_url, dv.id
          from beacon_ble b join distributeur_vin dv on dv.id = b.distributeur_vin_id left join producteur p on p.id = dv.producteur_id
          left join distributeur_vin_prix_restaurant px on px.distributeur_vin_id = dv.id and px.restaurant_id = $2
         where b.mac = any($4)
-       on conflict (id) do update set absente_depuis = null`,
+       on conflict (id) do update set absente_depuis = null, prix_achat = coalesce(frigo_bouteille.prix_achat, excluded.prix_achat),
+         prix_conseille = coalesce(frigo_bouteille.prix_conseille, excluded.prix_conseille)`,
       [f.id, f.restaurant_id, maintenant, presents.map((a) => a.mac)]);
   }
   // Frigo au dépôt ou en maintenance : aucune sortie n'est notée (comme pour les autres frigos).

@@ -19,7 +19,7 @@ import urllib.request
 
 from bleak import BleakScanner
 
-VERSION = "1.0"
+VERSION = "1.1"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 
 
@@ -38,7 +38,15 @@ def reglages():
 
 
 R = reglages()
-URL, JETON, PERIODE = R.get("QV_URL"), R.get("QV_JETON"), max(5, int(R.get("QV_PERIODE", "30")))
+
+
+def valeur(cle):
+    """Valeur d'un réglage, même si « QV_URL=… » a été collé en entier dans le fichier."""
+    v = (R.get(cle) or "").strip()
+    return v[len(cle) + 1:].strip() if v.startswith(cle + "=") else v
+
+
+URL, JETON, PERIODE = valeur("QV_URL"), valeur("QV_JETON"), max(5, int(R.get("QV_PERIODE", "30")))
 periode = {}  # adresse -> {"rssi": plus fort de la période, "mv": tension de la pile}
 
 
