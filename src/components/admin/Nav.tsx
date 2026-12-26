@@ -475,7 +475,7 @@ function BulleEtape({ guide }: { guide: Guide }) {
  * son statut, puis chaque partie (Cartes et menus, App client, Impression, Gestion de cave, Frigos connectés) et toutes ses
  * entrées, toujours visibles ; en bas les paramètres, le compte et Quid Vinum.
  */
-const ICONES_PARTIES: Record<string, string> = { 'Cartes et menus': 'menu', 'App client': 'phone', Impression: 'imprimante', 'Gestion de cave': 'stock', 'Frigos connectés': 'bottle' };
+const ICONES_PARTIES: Record<string, string> = { 'Cartes et menus': 'menu', 'App client': 'phone', Impression: 'imprimante', 'Gestion de cave': 'stock', 'Frigos connectés': 'bottle', 'Transmission à l’équipe': 'users' };
 
 /**
  * Menu de gauche d'un restaurant : le logo et le statut en haut, puis chaque partie (Cartes et menus, App client, Impression,

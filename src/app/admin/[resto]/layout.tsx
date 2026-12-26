@@ -64,6 +64,9 @@ function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee
     { href: `${base}/impression`, libelle: 'Impression des cartes et menus', etat: 'fait', icone: 'imprimante', marque: 'pat', groupe: 'Impression', ...grise(MESSAGE_IMPRESSION_A_VALIDER) },
     { href: `${base}/chevalet`, libelle: 'Impression du chevalet', etat: 'fait', icone: 'qr', marque: 'pat', groupe: 'Impression' },
   ];
+  // Transmission à l'équipe : formation, examen et envoi à l'équipe de salle, ouverts avec la carte et le menu.
+  const equipe: Etape[] = [['equipe/formation', 'Formation', 'diapo'], ['equipe/examen', 'Examen', 'question'], ['equipe/tester', 'Tester l’équipe', 'users']]
+    .map(([chemin, libelle, icone]) => ({ href: `${base}/${chemin}`, libelle, etat: 'fait' as const, icone, marque: 'pat' as const, groupe: 'Transmission à l’équipe' }));
   // 2. Quid Vinum : la cave (absente du menu tant que le super-admin n'a pas activé l'option « Gestion de cave »).
   const quidVinum: Etape[] = cave === 'cachee' ? [] : [['stocks', 'Ma cave', 'stock'], ['inventaire', 'Faire l’inventaire', 'check'], ['commandes', 'Commandes', 'camion'], ['fournisseurs', 'Distributeurs', 'fournisseur']]
     .map(([chemin, libelle, icone]) => ({ href: `${base}/${chemin}`, libelle, etat: 'fait' as const, icone, marque: 'qv' as const,
@@ -76,7 +79,7 @@ function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee
     .map(([chemin, libelle, icone]) => ({ href: `${base}/${chemin}`, libelle, etat: 'fait' as const, icone, marque: 'qv' as const, groupe: 'Frigos connectés', ...grise(MESSAGE_CARTE_A_VALIDER) })) : [];
   // Paramètres du restaurant (coordonnées, stock bas, inventaire, utilisateurs) : tout en bas du menu, seul.
   const parametres: Etape = { href: `${base}/parametres`, libelle: 'Paramètres du restaurant', etat: 'fait', icone: 'reglages' };
-  return [...carteEtMenu, ...app, ...impression, ...quidVinum, ...frigo, parametres];
+  return [...carteEtMenu, ...app, ...impression, ...equipe, ...quidVinum, ...frigo, parametres];
 }
 
 export default async function LayoutRestaurant({ children, params }: { children: React.ReactNode; params: Promise<{ resto: string }> }) {
