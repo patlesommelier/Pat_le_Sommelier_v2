@@ -58,11 +58,12 @@ export const MODES: Record<ModeRestaurant, { couleur: string; libelle: string; s
 export const carteValidee = (r: { mode?: string | null }) => r.mode !== 'inscription';
 
 /**
- * Gestion de cave ouverte : toujours pour un restaurant créé par Quid Vinum ; pour un restaurant inscrit seul, une fois sa
- * carte validée par Quid Vinum (avant, elle est grisée dans le menu).
+ * Gestion de cave ouverte : l'option activée par le super-admin, et la carte validée par Quid Vinum (avant, elle est grisée
+ * dans le menu). Option non activée : la Gestion de cave n'apparaît pas du tout.
  */
-export const caveVisible = (r: { mode?: string | null }) =>
-  carteValidee(r);
+export const caveActivee = (r: { gestion_cave?: boolean | null }) => r.gestion_cave !== false;
+export const caveVisible = (r: { mode?: string | null; gestion_cave?: boolean | null }) =>
+  carteValidee(r) && caveActivee(r);
 
 /** Messages des entrées grisées tant que la carte n'est pas validée : la Gestion de cave, et l'impression de la carte. */
 export const MESSAGE_CARTE_A_VALIDER = 'La gestion de cave deviendra accessible dès que tous vos vins sont identifiés, d’ici 1 à 2 jours';

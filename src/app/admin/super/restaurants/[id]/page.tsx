@@ -4,7 +4,7 @@ import { lireFrigosWineMS } from '@/lib/frigos/winems-donnees';
 import { winemsConfigure } from '@/lib/frigos/winems';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { changerStatutRestaurant, envoyerCarteComplete, relierWineMS, relancerPreparation, supprimerRestaurant, verrouillerDistributeurQv, voirCommeRestaurant } from '../../actions';
+import { changerGestionCave, changerStatutRestaurant, envoyerCarteComplete, relierWineMS, relancerPreparation, supprimerRestaurant, verrouillerDistributeurQv, voirCommeRestaurant } from '../../actions';
 import { BoutonConfirmation } from '@/components/admin/BoutonConfirmation';
 import { CopierLien } from '@/components/admin/CopierLien';
 import { etapesRestaurant } from '../../../[resto]/etapes';
@@ -62,8 +62,8 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
   const [remiseLvqnep] = await requete<{ fournisseur_id: string; remise: number | null }>(
     `select f.id as fournisseur_id, f.remise::float8 as remise from fournisseur f join distributeur d on d.id = f.distributeur_id
       where f.restaurant_id = $1 and lower(d.nom) like '%lvqnep%' order by f.id limit 1`, [id]);
-  const [r] = await requete<{ id: string; nom: string; ville: string | null; statut: string; distributeur_qv_unique: string | null }>(
-    'select id, nom, ville, statut, distributeur_qv_unique from restaurant where id = $1', [id]);
+  const [r] = await requete<{ id: string; nom: string; ville: string | null; statut: string; distributeur_qv_unique: string | null; gestion_cave: boolean }>(
+    'select id, nom, ville, statut, distributeur_qv_unique, gestion_cave from restaurant where id = $1', [id]);
   if (!r) notFound();
   const [fournisseurs, surCarte, distributeurs] = await Promise.all([getFournisseurs(id), vinsSurCarteParDistributeur(id),
     requete<{ id: string; nom: string; actif: boolean; catalogue: number }>(
@@ -112,6 +112,14 @@ export default async function ConfigurationRestaurant({ params, searchParams }: 
           <button className="btn sec petit">Enregistrer</button>
           {x.origine === 'inscription' && <Etat type="propose">Inscrit en ligne</Etat>}
         </form>
+        {/* Option « Gestion de cave » : un nouveau restaurant ne l'a pas ; elle s'enregistre dès qu'on coche ou décoche. */}
+        <FormulaireAdmin action={changerGestionCave.bind(null, id)} auto className="ligne-actions" style={{ alignItems: 'center' }}>
+          <label className="ligne-actions" style={{ alignItems: 'center', gap: 8 }}>
+            <input type="checkbox" name="gestion_cave" defaultChecked={r.gestion_cave} style={{ width: 18, height: 18 }} />
+            <span className="petit"><b>Gestion de cave</b> (Ma cave, inventaire, commandes, distributeurs)</span>
+          </label>
+          <span className="petit discret">{r.gestion_cave ? 'Activée' : 'Non activée : absente du menu du restaurant'}</span>
+        </FormulaireAdmin>
         <p className="petit" style={{ margin: 0 }}><b>{etapes.filter((e) => e.etat === 'fait').length}/{etapes.length}</b> étapes faites :{' '}
           {etapes.map((e, i) => <span key={e.href}>{i ? ' · ' : ''}<Link href={e.href}>{e.libelle}</Link> {e.etat === 'fait' ? '✓' : '…'}</span>)}</p>
         <p className="petit discret" style={{ margin: 0 }}>{x.acces} accès · {x.langues.map((l) => l.toUpperCase()).join('/')}{x.ajustements ? ` · ${x.ajustements} règle(s) ajustée(s)` : ''}</p>

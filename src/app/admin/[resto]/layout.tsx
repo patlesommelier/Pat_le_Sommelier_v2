@@ -9,7 +9,7 @@ import { etapesRestaurant } from './etapes';
 import type { Annonce, Etape } from '@/components/admin/Nav';
 import { AvisRestaurant, type Avis } from '@/components/admin/AvisRestaurant';
 import { requete } from '@/lib/db';
-import { carteValidee, MESSAGE_CARTE_A_VALIDER, MESSAGE_IMPRESSION_A_VALIDER } from '@/lib/admin/prochaine-etape';
+import { caveActivee, carteValidee, MESSAGE_CARTE_A_VALIDER, MESSAGE_IMPRESSION_A_VALIDER } from '@/lib/admin/prochaine-etape';
 
 
 // Menu de gauche : chaque entrée avec son icône (celle des cadres du tableau de bord) ; les trois premières disent ce qu'on y fait.
@@ -45,7 +45,7 @@ function avecAnnonces(resto: string, etapes: Etape[], actives: Partial<Record<Cl
     return annonces.length ? { ...e, annonces } : e;
   });
 }
-function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee' | 'nouvelle' | 'visible' = 'visible', frigos = false): Etape[] {
+function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee' | 'nouvelle' | 'visible' | 'cachee' = 'visible', frigos = false): Etape[] {
   const base = `/admin/${resto}`;
   const page = (chemin: string) => etapes.find((e) => e.href === `${base}/${chemin}`);
   const pat = (e: Etape | undefined, groupe: string): Etape[] => (e ? [{ ...e, marque: 'pat', groupe }] : []);
@@ -64,8 +64,8 @@ function avecStocks(resto: string, etapes: Etape[], aVoir: number, cave: 'grisee
     { href: `${base}/impression`, libelle: 'Impression des cartes et menus', etat: 'fait', icone: 'imprimante', marque: 'pat', groupe: 'Impression', ...grise(MESSAGE_IMPRESSION_A_VALIDER) },
     { href: `${base}/chevalet`, libelle: 'Impression du chevalet', etat: 'fait', icone: 'qr', marque: 'pat', groupe: 'Impression' },
   ];
-  // 2. Quid Vinum : la cave.
-  const quidVinum: Etape[] = [['stocks', 'Ma cave', 'stock'], ['inventaire', 'Faire l’inventaire', 'check'], ['commandes', 'Commandes', 'camion'], ['fournisseurs', 'Distributeurs', 'fournisseur']]
+  // 2. Quid Vinum : la cave (absente du menu tant que le super-admin n'a pas activé l'option « Gestion de cave »).
+  const quidVinum: Etape[] = cave === 'cachee' ? [] : [['stocks', 'Ma cave', 'stock'], ['inventaire', 'Faire l’inventaire', 'check'], ['commandes', 'Commandes', 'camion'], ['fournisseurs', 'Distributeurs', 'fournisseur']]
     .map(([chemin, libelle, icone]) => ({ href: `${base}/${chemin}`, libelle, etat: 'fait' as const, icone, marque: 'qv' as const,
       // Commandes : pastille quand Quid Vinum a changé le statut d’une commande ou joint une facture depuis la dernière visite.
       ...(chemin === 'commandes' ? { notif: { n: aVoir, source: `${base}/commandes/notifications` } } : {}),
@@ -88,20 +88,24 @@ export default async function LayoutRestaurant({ children, params }: { children:
   if (!r) notFound();
   // Restaurant inscrit seul : Gestion de cave et impression de la carte grisées tant que Quid Vinum n'a pas validé sa carte ;
   // « Nouveau » à côté de Gestion de cave le jour qui suit cette validation. Le super-admin a tout (sans « Nouveau » avant validation).
-  const cave = !carteValidee(r) ? (u.admin ? 'visible' : 'grisee')
+  // Option « Gestion de cave » pas activée par le super-admin : absente du menu (le super-admin la voit toujours).
+  const cave = !caveActivee(r) && !u.admin ? 'cachee' as const
+    : !carteValidee(r) ? (u.admin ? 'visible' : 'grisee')
     : r.origine === 'inscription' && r.carte_complete_le && Date.now() - Date.parse(r.carte_complete_le) < 864e5 ? 'nouvelle' : 'visible';
+  // Post-its de la cave (distributeurs, commandes…) : seulement quand la Gestion de cave est ouverte.
+  const caveOuverte = cave !== 'grisee' && cave !== 'cachee';
   return (
     <Coque utilisateur={u} mode={r.mode} resto={{ id: r.id, nom: r.nom, couleur: r.couleur, resume: `${resume.plats} plats · ${resume.vins} vins`, logo: logoAffiche(r)?.url ?? null }}
       etapes={avecAnnonces(resto, avecStocks(resto, etapesRestaurant(r, resume).map((e) => ({ href: e.href, libelle: LIBELLES_MENU[e.libelle] ?? e.libelle, etat: e.etat, groupe: GROUPES_MENU[e.groupe] ?? e.groupe, icone: e.icone })), aVoir, cave, frigos),
         {
           // Post-it 4 « Gérez votre cave » : restaurant inscrit seul, carte validée, cave pas encore ouverte.
-          stocks: !u.admin && r.origine === 'inscription' && cave !== 'grisee' && !r.cave_annonce_fermee_le,
+          stocks: !u.admin && r.origine === 'inscription' && caveOuverte && !r.cave_annonce_fermee_le,
           // Post-it 5 « Configurez vos distributeurs » : premier inventaire enregistré, page Distributeurs pas encore ouverte.
-          fournisseurs: !u.admin && cave !== 'grisee' && Boolean(r.inventaire_le) && !r.distributeurs_annonce_fermee_le,
+          fournisseurs: !u.admin && caveOuverte && Boolean(r.inventaire_le) && !r.distributeurs_annonce_fermee_le,
           // Post-it 9 « Ajouter un vin, commander » : un distributeur ajouté, page Ajouter un vin pas encore ouverte.
-          'trouver-vin': !u.admin && cave !== 'grisee' && r.a_distributeur && !r.commandes_annonce_fermee_le,
+          'trouver-vin': !u.admin && caveOuverte && r.a_distributeur && !r.commandes_annonce_fermee_le,
           // Post-it 10 « Livraison » : restaurant inscrit seul, une commande envoyée, aucune livraison encore reçue.
-          commandes: !u.admin && r.origine === 'inscription' && cave !== 'grisee' && r.attend_livraison,
+          commandes: !u.admin && r.origine === 'inscription' && caveOuverte && r.attend_livraison,
           // Post-it « Chevalet » (visites suivantes) : restaurant inscrit seul, page du chevalet pas encore ouverte.
           chevalet: !u.admin && r.origine === 'inscription' && !r.chevalet_annonce_fermee_le,
           // Post-it 7 « Accords » : page des accords pas encore ouverte.
@@ -109,9 +113,9 @@ export default async function LayoutRestaurant({ children, params }: { children:
           // « Pense-bête » : restaurant inscrit seul, pense-bête jamais imprimé.
           'pense-bete': !u.admin && r.origine === 'inscription' && !r.pense_bete_annonce_fermee_le,
           // « Ajoutez un vin » : restaurant inscrit seul, cave ouverte, page Ajouter un vin pas encore ouverte.
-          ajout: !u.admin && r.origine === 'inscription' && cave !== 'grisee' && !r.ajout_annonce_fermee_le,
+          ajout: !u.admin && r.origine === 'inscription' && caveOuverte && !r.ajout_annonce_fermee_le,
           // « Faites l'inventaire » : restaurant inscrit seul, cave ouverte, jamais d'inventaire, page pas encore ouverte.
-          inventaire: !u.admin && r.origine === 'inscription' && cave !== 'grisee' && !r.inventaire_le && !r.inventaire_annonce_fermee_le,
+          inventaire: !u.admin && r.origine === 'inscription' && caveOuverte && !r.inventaire_le && !r.inventaire_annonce_fermee_le,
         })}>
       <AvisRestaurant resto={resto} avis={avis} />
       {children}

@@ -1,7 +1,7 @@
 // Frigos connectés — Bons : les bons de livraison (bouteilles entrées dans le frigo, regroupées) et les bons d'achat
 // (bouteilles vendues : sorties du frigo depuis plus de 30 minutes), chacun en PDF ; puis les factures mensuelles du frigo.
 // Les commandes passées à LVQNEP (et leurs factures) restent dans « Commandes », avec les autres distributeurs.
-import { exigerCave } from '@/lib/admin/garde-cave';
+import { exigerFrigos } from '@/lib/admin/garde-cave';
 import { Entete } from '@/components/admin/Ui';
 import { bonsFrigo, facturesFrigo, libelleMois, referenceBon } from '@/lib/frigos/mouvements';
 import { euros } from '@/lib/bon-commande';
@@ -10,7 +10,7 @@ const date = (d: string) => new Date(d).toLocaleString('fr-BE', { day: 'numeric'
 
 export default async function BonsFrigo({ params }: { params: Promise<{ resto: string }> }) {
   const { resto } = await params;
-  await exigerCave(resto);
+  await exigerFrigos(resto);
   const [bons, factures] = await Promise.all([bonsFrigo(resto), facturesFrigo(resto)]);
   const tableau = (type: 'livraison' | 'achat') => {
     const liste = bons.filter((b) => b.type === type);

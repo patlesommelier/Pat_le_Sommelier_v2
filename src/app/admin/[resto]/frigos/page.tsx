@@ -1,12 +1,12 @@
 // Frigos connectés — Mes frigos : chaque frigo (WineMS) du restaurant, son état et ses vins.
-import { exigerCave } from '@/lib/admin/garde-cave';
+import { exigerFrigos } from '@/lib/admin/garde-cave';
 import { Entete } from '@/components/admin/Ui';
 import { FrigoConnecte } from '@/components/admin/FrigoConnecte';
 import { getFrigos } from '@/lib/frigos/winems';
 
 export default async function Frigos({ params }: { params: Promise<{ resto: string }> }) {
   const { resto } = await params;
-  await exigerCave(resto);
+  await exigerFrigos(resto);
   const frigos = await getFrigos(resto);
   return (
     <>

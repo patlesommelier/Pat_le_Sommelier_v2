@@ -184,6 +184,16 @@ export async function changerStatutRestaurant(restaurantId: string, f: FormData)
   redirect(retour?.startsWith('/admin/super') ? avec(retour, { ok: 'Statut enregistré.' }) : '/admin/super');
 }
 
+/** Option « Gestion de cave » du restaurant (Ma cave, inventaire, commandes, distributeurs) : activée ou non par le super-admin. */
+export async function changerGestionCave(restaurantId: string, f: FormData): Promise<{ ok?: string; erreur?: string }> {
+  await exigerAdmin();
+  const active = f.get('gestion_cave') === 'on';
+  await requete('update restaurant set gestion_cave = $2 where id = $1', [restaurantId, active]);
+  revalidatePath(`/admin/super/restaurants/${restaurantId}`);
+  revalidatePath(`/admin/${restaurantId}`, 'layout');
+  return { ok: active ? 'Gestion de cave activée : elle apparaît dans le menu du restaurant.' : 'Gestion de cave désactivée : elle n’apparaît plus dans le menu du restaurant.' };
+}
+
 /** « Relancer la préparation » : les plats sans accord ou en échec repartent dans la file. */
 export async function relancerPreparation(restaurantId: string) {
   const u = await exigerAdmin();

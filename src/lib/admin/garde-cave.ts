@@ -17,6 +17,16 @@ export async function exigerCave(resto: string) {
   return u;
 }
 
+/** Pages des frigos connectés : ouvertes une fois la carte validée, que la Gestion de cave soit activée ou non. */
+export async function exigerFrigos(resto: string) {
+  const u = await exigerAcces(resto);
+  if (!u.admin) {
+    const r = await getRestaurantBO(resto);
+    if (r && !carteValidee(r)) redirect(`/admin/${resto}`);
+  }
+  return u;
+}
+
 /** Impression de la carte des vins : ouverte une fois la carte validée par Quid Vinum (toujours pour le super-admin). */
 export async function impressionCarteOuverte(resto: string, admin: boolean) {
   if (admin) return true;

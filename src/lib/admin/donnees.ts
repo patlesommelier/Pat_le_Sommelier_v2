@@ -33,6 +33,8 @@ export interface RestaurantBO {
   inventaire_le: string | null;
   /** Fréquence d'inventaire choisie dans les Paramètres ('aucune', 'semaine', '2semaines', 'mois'). */
   inventaire_frequence: string;
+  /** Gestion de cave activée par le super-admin (option ; un nouveau restaurant ne l'a pas). */
+  gestion_cave: boolean;
 }
 
 export async function getRestaurantBO(id: string) {
@@ -41,7 +43,7 @@ export async function getRestaurantBO(id: string) {
             premier_client_le::text as premier_client_le, cave_annonce_fermee_le::text as cave_annonce_fermee_le, distributeurs_annonce_fermee_le::text as distributeurs_annonce_fermee_le, accords_annonce_fermee_le::text as accords_annonce_fermee_le, chevalet_annonce_fermee_le::text as chevalet_annonce_fermee_le, pense_bete_annonce_fermee_le::text as pense_bete_annonce_fermee_le, ajout_annonce_fermee_le::text as ajout_annonce_fermee_le, inventaire_annonce_fermee_le::text as inventaire_annonce_fermee_le, commandes_annonce_fermee_le::text as commandes_annonce_fermee_le,
             exists (select 1 from fournisseur f where f.restaurant_id = restaurant.id) as a_distributeur,
             (exists (select 1 from commande c where c.restaurant_id = restaurant.id and c.envoyee_le is not null)
-              and not exists (select 1 from reception x join commande c on c.id = x.commande_id where c.restaurant_id = restaurant.id)) as attend_livraison, cree_le::text as cree_le, carte_complete_le::text as carte_complete_le, mode
+              and not exists (select 1 from reception x join commande c on c.id = x.commande_id where c.restaurant_id = restaurant.id)) as attend_livraison, cree_le::text as cree_le, carte_complete_le::text as carte_complete_le, mode, gestion_cave
        from restaurant where id = $1`, [id]);
   return r ?? null;
 }

@@ -129,8 +129,8 @@ export async function preparerDemo(motDePasse: string): Promise<string[]> {
   for (const [i, f] of RESTOS.entries()) {
     const id = `demo-${identifiant(f.nom)}`;
     if (premiers.length < 3) premiers.push(id);
-    await requete(`insert into restaurant (id, nom, couleur, couleur_claire, statut, origine, cree_par, ville, commande_adresse, latitude, longitude, adresse_verifiee_le, commande_societe)
-                   values ($1, $2, $3, '#F4F1EC', 'en_service', 'super_admin', 'démo', $4, $5, $6, $7, now(), $2)`,
+    await requete(`insert into restaurant (id, nom, couleur, couleur_claire, statut, origine, cree_par, ville, commande_adresse, latitude, longitude, adresse_verifiee_le, commande_societe, gestion_cave)
+                   values ($1, $2, $3, '#F4F1EC', 'en_service', 'super_admin', 'démo', $4, $5, $6, $7, now(), $2, true)`,
       [id, f.nom, f.couleur, f.ville, adresseDe(f), f.lat, f.lon]);
     for (let k = 0; k < (f.frigos ?? 1); k++) {
       const frigo = `${id}-frigo-${k + 1}`;
