@@ -3,7 +3,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requete } from '@/lib/db';
-import { logoAffiche } from '@/lib/couleurs';
+import { accentLisible, logoAffiche } from '@/lib/couleurs';
 import { corriger, questionsSansReponses, type Examen, type Formation } from '@/lib/equipe/contenu';
 import { Diaporama } from '@/components/equipe/Diaporama';
 import { Questionnaire, ResultatExamen } from '@/components/equipe/Questionnaire';
@@ -20,7 +20,7 @@ export default async function LienEquipe({ params }: { params: Promise<{ jeton: 
        from equipe_envoi e join restaurant r on r.id = e.restaurant_id where e.jeton = $1`, [jeton]);
   if (!e) notFound();
   await requete('update equipe_envoi set ouvert_le = now() where jeton = $1 and ouvert_le is null', [jeton]);
-  const couleur = e.couleur || '#680021';
+  const couleur = accentLisible(e.couleur);
   const logo = logoAffiche(e)?.url ?? null;
   let corps: React.ReactNode;
   if (e.type === 'formation') {

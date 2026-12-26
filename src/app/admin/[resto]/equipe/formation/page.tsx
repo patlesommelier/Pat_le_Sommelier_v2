@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { exigerAcces } from '@/lib/admin/auth';
 import { getRestaurantBO } from '@/lib/admin/donnees';
-import { logoAffiche } from '@/lib/couleurs';
+import { accentLisible, logoAffiche } from '@/lib/couleurs';
 import { lireSupport } from '@/lib/equipe/donnees';
 import { Entete } from '@/components/admin/Ui';
 import { FormulaireAdmin } from '@/components/admin/FormulaireAdmin';
@@ -27,7 +27,7 @@ export default async function FormationEquipe({ params }: { params: Promise<{ re
         </div>
       ) : (
         <>
-          <Diaporama diapos={s.contenu.diapos} nom={r?.nom ?? ''} couleur={r?.couleur || '#680021'} logo={r ? logoAffiche(r)?.url ?? null : null} />
+          <Diaporama diapos={s.contenu.diapos} nom={r?.nom ?? ''} couleur={accentLisible(r?.couleur)} logo={r ? logoAffiche(r)?.url ?? null : null} />
           <div className="carte-bo ligne-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <span className="petit">Créée le {date(s.cree_le)}. Votre carte, votre menu ou vos accords ont changé depuis ?</span>
             <span className="ligne-actions">

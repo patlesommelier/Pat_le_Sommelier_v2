@@ -89,3 +89,6 @@ export function encresImpression(accent: string, noirEtBlanc: boolean) {
   const encre = !noirEtBlanc && /^#[0-9a-f]{6}$/i.test(accent) && contrasteBlanc(accent) >= 7 ? accent.toUpperCase() : '#1F1A1C';
   return encre === '#1F1A1C' ? { encre, douce: '#3F3739', discrete: '#5E5357' } : { encre, douce: eclaircir(encre, 0.85), discrete: eclaircir(encre, 0.72) };
 }
+
+/** Couleur d'accent lisible sur fond blanc (boutons, titres) : celle du restaurant, ou le bordeaux de Pat si elle est trop claire. */
+export const accentLisible = (hex: string | null | undefined) => (hex && /^#[0-9a-f]{6}$/i.test(hex) && !couleurClaire(hex) ? hex : '#680021');

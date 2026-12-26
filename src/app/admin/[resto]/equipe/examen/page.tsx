@@ -1,6 +1,7 @@
 // Transmission à l'équipe — Examen : une douzaine de questions à choix sur la carte et les accords, envoyées par e-mail.
 import Link from 'next/link';
 import { exigerAcces } from '@/lib/admin/auth';
+import { accentLisible } from '@/lib/couleurs';
 import { getRestaurantBO } from '@/lib/admin/donnees';
 import { lireSupport } from '@/lib/equipe/donnees';
 import { Entete } from '@/components/admin/Ui';
@@ -33,7 +34,7 @@ export default async function ExamenEquipe({ params }: { params: Promise<{ resto
               <Link href={`/admin/${resto}/equipe/tester`} className="btn petit">Envoyer à l’équipe →</Link>
             </span>
           </div>
-          <Corrections corrections={s.contenu.questions.map((q) => ({ ...q, donnee: null, explication: q.explication ?? null }))} couleur={r?.couleur || undefined} />
+          <Corrections corrections={s.contenu.questions.map((q) => ({ ...q, donnee: null, explication: q.explication ?? null }))} couleur={accentLisible(r?.couleur)} />
         </>
       )}
     </>
