@@ -46,7 +46,7 @@ export default async function FrigosBle() {
     if (!b.vin) return <span className="discret">Libre</span>;
     if (!b.present) return <span className="discret">Pas encore vue dans le frigo</span>;
     if (b.absente_depuis) return <b style={{ color: '#B3261E' }}>Sortie {ilYa(b.absente_depuis)}</b>;
-    return dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 120)
+    return dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)
       ? <b style={{ color: '#2E9E5B' }}>Dans le frigo</b> : <b style={{ color: '#B26A00' }}>Signal faible…</b>;
   };
   return (
@@ -93,7 +93,7 @@ export default async function FrigosBle() {
       {frigosBle.length > 0 && (
         <section className="carte-bo pile" style={{ gap: 10 }}>
           <h2 style={{ margin: 0 }}>Réglages de détection</h2>
-          <p className="petit" style={{ margin: 0 }}>Étalonnage (lecteur USB dans le frigo, beacon MOKO M1 à 0 dBm) : de -54 à -57 dBm dans le frigo porte fermée, de -85 à -88 juste devant. Seuil conseillé : -75 ; délai de sortie : 120 secondes.</p>
+          <p className="petit" style={{ margin: 0 }}>Étalonnage (lecteur USB dans le frigo, beacon MOKO M1 à 0 dBm) : de -54 à -57 dBm dans le frigo porte fermée, de -85 à -88 juste devant. Seuil conseillé : -75. Beacons réglés sur une émission toutes les 10 secondes (trame TLM seule, 0 dBm) : délai de sortie de 300 secondes.</p>
           <div className="tableau"><table>
             <thead><tr><th>Frigo</th><th>Suivi</th><th>Seuil (dBm) et délai de sortie (s)</th></tr></thead>
             <tbody>{frigosBle.map((f) => (

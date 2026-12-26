@@ -23,7 +23,7 @@ python3 -m venv ~/qv-ble && ~/qv-ble/bin/pip install bleak
 ~/qv-ble/bin/python etalonner.py 78:50:05:05:AC:6D  # un seul beacon
 ```
 Mesures de référence (lecteur dans le frigo, M1 à 0 dBm) : -54 à -57 dBm dans le frigo porte fermée, -85 à -88 juste devant
-→ seuil -75 dBm, délai de sortie 120 s.
+→ seuil -75 dBm. Beacons réglés sur une émission toutes les 10 s (trame TLM seule, 0 dBm, pile ≈ 5 à 6 ans) : délai de sortie 300 s.
 
 ## 3. Installer le service
 
