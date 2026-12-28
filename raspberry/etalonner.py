@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Étalonnage des frigos Bluetooth : affiche en direct les beacons MOKO entendus par le Pi, avec leur signal et leur pile.
+"""Étalonnage des frigos Bluetooth : affiche en direct les beacons (MOKO, Minew i9) entendus par le Pi, avec leur signal et leur pile.
 
-    python3 etalonner.py                  # tous les beacons Eddystone (MOKO)
+    python3 etalonner.py                  # tous les beacons MOKO et Minew
     python3 etalonner.py 78:50:05:05:AC:6D # un seul beacon
 
 Signal (RSSI, en dBm) : -40 = tout près, -70 = quelques mètres, -90 = presque plus entendu. « Moyenne » lisse les variations.
@@ -14,6 +14,7 @@ import time
 from bleak import BleakScanner
 
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
+MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"  # Minew i9 : [pile mV (2)] [major (2)] [minor (2)] [adresse (6)]
 filtre = {a.upper() for a in sys.argv[1:]}
 beacons = {}  # adresse -> {rssi, moyenne, mv, temp, vu}
 
@@ -21,10 +22,13 @@ beacons = {}  # adresse -> {rssi, moyenne, mv, temp, vu}
 def recu(appareil, annonce):
     adresse = appareil.address.upper()
     trame = annonce.service_data.get(EDDYSTONE)
+    minew = annonce.service_data.get(MINEW)
+    if minew is not None and (len(minew) < 12 or minew[6:12].hex().upper() != adresse.replace(":", "")):
+        minew = None  # données FFF2 d'un autre appareil
     if filtre and adresse not in filtre:
         return
-    if not filtre and trame is None:
-        return  # pas un beacon Eddystone (téléphone, écouteurs…)
+    if not filtre and trame is None and minew is None:
+        return  # ni MOKO ni Minew (téléphone, écouteurs…)
     b = beacons.setdefault(adresse, {"rssi": None, "moyenne": None, "mv": None, "temp": None, "vu": 0.0})
     b["rssi"] = annonce.rssi
     b["moyenne"] = annonce.rssi if b["moyenne"] is None else round(0.7 * b["moyenne"] + 0.3 * annonce.rssi, 1)
@@ -32,6 +36,8 @@ def recu(appareil, annonce):
     if trame and len(trame) >= 6 and trame[0] == 0x20:  # trame TLM : pile (mV) et température
         b["mv"] = int.from_bytes(trame[2:4], "big") or None
         b["temp"] = round(int.from_bytes(trame[4:5], "big", signed=True) + trame[5] / 256, 1)
+    if minew:
+        b["mv"] = int.from_bytes(minew[0:2], "big") or None
 
 
 async def main():

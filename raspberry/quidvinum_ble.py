@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Frigo Bluetooth Quid Vinum : écoute les beacons (MOKO M1) des bouteilles et envoie toutes les 30 secondes au site ceux qu'il
-a entendus, avec le plus fort signal (RSSI) de la période et la tension de la pile (trame Eddystone TLM).
+"""Frigo Bluetooth Quid Vinum : écoute les beacons des bouteilles (MOKO M1, Minew i9) et envoie toutes les 30 secondes au site
+ceux qu'il a entendus, avec le plus fort signal (RSSI) de la période et la tension de la pile (trame Eddystone TLM pour les
+MOKO, données de service FFF2 pour les Minew).
 
 Réglages (fichier /etc/quidvinum-ble.conf, écrit par installer.sh) :
     QV_URL=https://…/api/frigos/ble
@@ -19,8 +20,10 @@ import urllib.request
 
 from bleak import BleakScanner
 
-VERSION = "1.1"
+VERSION = "1.2"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
+# Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
+MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
 
 
 def reglages():
@@ -50,14 +53,28 @@ URL, JETON, PERIODE = valeur("QV_URL"), valeur("QV_JETON"), max(5, int(R.get("QV
 periode = {}  # adresse -> {"rssi": plus fort de la période, "mv": tension de la pile}
 
 
+def mv_minew(appareil, trame):
+    """Tension de la pile d'un Minew i9, ou None si la trame n'est pas la sienne (l'adresse y est répétée)."""
+    if len(trame) < 12 or trame[6:12].hex().upper() != appareil.address.replace(":", "").upper():
+        return None
+    mv = int.from_bytes(trame[0:2], "big")
+    return mv if 1500 <= mv <= 3700 else 0
+
+
 def recu(appareil, annonce):
+    mv = None
     trame = annonce.service_data.get(EDDYSTONE)
-    if trame is None:
-        return  # pas un beacon Eddystone (téléphone, écouteurs…)
+    if trame is not None:
+        if len(trame) >= 4 and trame[0] == 0x20:  # trame TLM : tension de la pile en mV
+            mv = int.from_bytes(trame[2:4], "big")
+    else:
+        trame = annonce.service_data.get(MINEW)
+        mv = mv_minew(appareil, trame) if trame is not None else None
+        if mv is None:
+            return  # ni MOKO ni Minew (téléphone, écouteurs…)
     b = periode.setdefault(appareil.address.upper(), {"rssi": -127, "mv": None})
     b["rssi"] = max(b["rssi"], annonce.rssi)
-    if len(trame) >= 4 and trame[0] == 0x20:  # trame TLM : tension de la pile en mV
-        b["mv"] = int.from_bytes(trame[2:4], "big") or b["mv"]
+    b["mv"] = mv or b["mv"]
 
 
 def envoyer(beacons):

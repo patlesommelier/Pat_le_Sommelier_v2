@@ -1,7 +1,7 @@
 # Frigo Bluetooth — Raspberry Pi
 
 Un Raspberry Pi par frigo. Son **lecteur Bluetooth USB est dans le frigo** (le câble passe par le joint de la porte) ; il écoute
-les beacons **MOKO M1** collés sous les bouteilles et envoie au site, toutes les 30 secondes, ceux qu'il entend avec la force
+les beacons **MOKO M1** (ou **Minew i9**) collés sous les bouteilles et envoie au site, toutes les 30 secondes, ceux qu'il entend avec la force
 du signal et la pile. Le site décide si chaque bouteille est dans le frigo (seuil et délai réglés par frigo, super-admin →
 **Frigos Bluetooth**).
 
@@ -38,3 +38,9 @@ Réglages : `/etc/quidvinum-ble.conf`. Après une modification : `sudo systemctl
 
 Super-admin → **Frigos Bluetooth** → *Appairer un beacon* : l'adresse du beacon (QR code ou étiquette, ex. `78500505AC6D`),
 le vin, le millésime et le frigo. Bientôt depuis l'app iPhone, en scannant le QR code.
+
+### Beacons Minew i9
+
+Le Pi reconnaît aussi les **Minew i9** (code FCC 2ABU6-I9) : ils n'envoient pas de trame Eddystone, mais des données de
+service **FFF2** = tension de la pile en mV (2 octets), major, minor, puis l'adresse du beacon (6 octets). Livrés non
+connectables et réglés sur une émission toutes les ~0,55 s : la pile durera moins longtemps qu'un MOKO réglé à 10 s.
