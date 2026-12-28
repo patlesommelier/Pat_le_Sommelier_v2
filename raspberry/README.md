@@ -32,7 +32,9 @@ Mesures de référence (lecteur dans le frigo, M1 à 0 dBm) : -54 à -57 dBm dan
 2. Sur le Pi, dans ce dossier : `bash installer.sh`, puis coller l'adresse et le jeton.
 3. Suivre le programme : `journalctl -u quidvinum-ble -f` (une ligne toutes les 30 secondes : beacons envoyés, frigo, seuil).
 
-Réglages : `/etc/quidvinum-ble.conf`. Après une modification : `sudo systemctl restart quidvinum-ble`.
+Réglages : `/boot/firmware/quidvinum/quidvinum-ble.conf` (l'ancien `/etc/quidvinum-ble.conf` est recopié là à la mise à
+jour). Ce fichier se lit aussi depuis un ordinateur, carte branchée (dossier `quidvinum` de la partition « bootfs »).
+Après une modification : `sudo systemctl restart quidvinum-ble`.
 
 ## 4. Appairer les bouteilles
 
@@ -53,3 +55,46 @@ contrôleur par dongle. Le programme les écoute tous et garde, pour chaque beac
 Pour n'en écouter que certains : `QV_ADAPTATEURS=hci0,hci1` dans `/etc/quidvinum-ble.conf`, puis
 `sudo systemctl restart quidvinum-ble`. Après avoir ajouté un dongle, redémarrer le service et refaire l'étalonnage :
 avec deux lecteurs, le signal relevé est plus fort, le seuil du frigo peut devoir être ajusté.
+
+## 5. Configuration depuis un téléphone (Wi-Fi et jeton)
+
+Le service `qv-config` (installé par `installer.sh`) remplace le clavier et l'écran :
+
+- Boîtier sans jeton, ou sans Internet depuis 2 minutes → il ouvre son propre Wi-Fi **« QuidVinum-XXXX »**
+  (mot de passe `quidvinum`, modifiable avec `QV_HOTSPOT_MDP=` dans les réglages ; XXXX = fin du numéro de série du Pi).
+- Sur le téléphone : rejoindre ce réseau. La page s'ouvre toute seule (sinon taper `http://10.42.0.1`).
+  Choisir le Wi-Fi du restaurant, taper son mot de passe et le **jeton du boîtier** (super-admin → Frigos Bluetooth),
+  puis *Enregistrer*. Le réseau « QuidVinum » disparaît et le boîtier rejoint le Wi-Fi choisi.
+- Mot de passe faux, ou Wi-Fi changé plus tard : le réseau « QuidVinum » revient au bout de 2 à 3 minutes.
+  Sans réponse, il se referme après 10 minutes pour réessayer les Wi-Fi connus, puis revient.
+- Les Wi-Fi donnés (5 au plus) sont gardés dans `/boot/firmware/quidvinum/wifi.json`.
+
+Suivre : `journalctl -u qv-config -f`. Demande Raspberry Pi OS Bookworm ou plus récent (NetworkManager).
+Pendant que le réseau « QuidVinum » est ouvert, le boîtier n'envoie rien au site (le Wi-Fi sert à la configuration).
+
+## 6. Protéger la carte mémoire
+
+`bash proteger.sh on` : le système passe en lecture seule (la carte ne s'use plus, et une coupure de courant brutale ne
+l'abîme pas). Les réglages restent modifiables, ils sont sur `/boot/firmware/quidvinum`. Le boîtier redémarre.
+
+- Voir l'état : `bash proteger.sh`.
+- **Avant une mise à jour** (`git pull`, `installer.sh`, `apt`) : `bash proteger.sh off` (redémarrage), faire la mise à
+  jour, puis `bash proteger.sh on`. Sinon tout ce qui est installé disparaît au redémarrage suivant.
+- Les journaux (`journalctl`) repartent de zéro à chaque redémarrage.
+
+## 7. Carte toute prête pour les boîtiers suivants
+
+Une fois, sur un boîtier qui marche (installé, **non protégé**) :
+
+1. `bash preparer-image.sh` : efface le jeton et les Wi-Fi (garde l'adresse du site), renomme le boîtier `quidvinum`,
+   puis l'éteint.
+2. Carte dans le Mac. Dans Terminal : `diskutil list` (repérer la carte, ex. `/dev/disk4`, **vérifier la taille**), puis
+   `diskutil unmountDisk /dev/disk4` et `sudo dd if=/dev/rdisk4 of=~/quidvinum-frigo.img bs=4m status=progress`.
+   L'image fait la taille de la carte : utiliser une petite carte (16 Go) pour le modèle.
+3. Remettre la carte dans le boîtier modèle et le reconfigurer depuis un téléphone (section 5).
+
+Pour chaque nouveau boîtier : **Raspberry Pi Imager** → *Choisir l'OS* → *Utiliser une image personnalisée* →
+`quidvinum-frigo.img` → écrire sur une carte au moins aussi grande (refuser les réglages personnalisés proposés).
+Carte dans le Pi, dongle branché, courant : au démarrage il prend un nom à lui (`frigo-xxxx.local`) et ouvre son réseau
+« QuidVinum-XXXX ». Créer son jeton dans le super-admin (*Ajouter un boîtier*) et le donner depuis le téléphone.
+Puis, pour la durée : `ssh pat@frigo-xxxx.local` et `bash proteger.sh on` (dossier du projet, `raspberry`).

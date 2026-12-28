@@ -3,7 +3,9 @@
 ceux qu'il a entendus, avec le plus fort signal (RSSI) de la période et la tension de la pile (trame Eddystone TLM pour les
 MOKO, données de service FFF2 pour les Minew).
 
-Réglages (fichier /etc/quidvinum-ble.conf, écrit par installer.sh) :
+Réglages (fichier /boot/firmware/quidvinum/quidvinum-ble.conf, écrit par installer.sh ou par la page de configuration
+du boîtier, qv_config.py ; il reste modifiable même quand la carte est protégée en lecture seule. Ancien emplacement
+/etc/quidvinum-ble.conf encore lu) :
     QV_URL=https://…/api/frigos/ble
     QV_JETON=qvb_…          (donné par le super-admin, page « Frigos Bluetooth »)
     QV_PERIODE=30           (secondes entre deux envois, facultatif)
@@ -24,22 +26,27 @@ import urllib.request
 
 from bleak import BleakScanner
 
-VERSION = "1.3"
+VERSION = "1.4"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 # Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
 MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
 
 
+FICHIERS_REGLAGES = ["/etc/quidvinum-ble.conf", "/boot/firmware/quidvinum/quidvinum-ble.conf"]  # le second l'emporte
+
+
 def reglages():
     r = {"QV_PERIODE": "30"}
-    try:
-        with open("/etc/quidvinum-ble.conf", encoding="utf-8") as f:
-            for ligne in f:
-                if "=" in ligne and not ligne.lstrip().startswith("#"):
-                    k, v = ligne.split("=", 1)
-                    r[k.strip()] = v.strip()
-    except FileNotFoundError:
-        pass
+    for chemin in FICHIERS_REGLAGES:
+        try:
+            with open(chemin, encoding="utf-8") as f:
+                for ligne in f:
+                    if "=" in ligne and not ligne.lstrip().startswith("#"):
+                        k, v = ligne.split("=", 1)
+                        if v.strip():
+                            r[k.strip()] = v.strip()
+        except (FileNotFoundError, PermissionError):
+            pass
     r.update({k: v for k, v in os.environ.items() if k.startswith("QV_")})
     return r
 
@@ -97,7 +104,10 @@ def envoyer(beacons):
 
 async def main():
     if not URL or not JETON:
-        raise SystemExit("Réglages manquants : QV_URL et QV_JETON dans /etc/quidvinum-ble.conf (voir installer.sh).")
+        # Pas encore configuré : la page de configuration du boîtier (qv_config.py) relancera le service une fois remplie.
+        print("Réglages manquants (QV_URL, QV_JETON) : en attente de la page de configuration du boîtier.", flush=True)
+        await asyncio.sleep(300)
+        raise SystemExit(1)
     # DuplicateData : chaque émission du beacon est signalée (BlueZ ignore sinon les annonces identiques qui se répètent).
     # Un scanner par lecteur : tous remplissent le même relevé, qui garde le meilleur signal de chaque beacon.
     scanners, noms = [], []
