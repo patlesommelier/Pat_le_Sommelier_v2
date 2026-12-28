@@ -44,3 +44,12 @@ le vin, le millésime et le frigo. Bientôt depuis l'app iPhone, en scannant le 
 Le Pi reconnaît aussi les **Minew i9** (code FCC 2ABU6-I9) : ils n'envoient pas de trame Eddystone, mais des données de
 service **FFF2** = tension de la pile en mV (2 octets), major, minor, puis l'adresse du beacon (6 octets). Livrés non
 connectables et réglés sur une émission toutes les ~0,55 s : la pile durera moins longtemps qu'un MOKO réglé à 10 s.
+
+### Grand frigo : plusieurs dongles
+
+Brancher un dongle Bluetooth USB par zone du frigo (Pi 3/4/5 : prises USB du Pi ; Pi Zero : petit hub USB), chacun au bout
+de sa rallonge (5 m au plus). Le Bluetooth intégré reste désactivé (étape 1.4). Vérifier : `bluetoothctl list` montre un
+contrôleur par dongle. Le programme les écoute tous et garde, pour chaque beacon, le meilleur signal sur les 30 secondes.
+Pour n'en écouter que certains : `QV_ADAPTATEURS=hci0,hci1` dans `/etc/quidvinum-ble.conf`, puis
+`sudo systemctl restart quidvinum-ble`. Après avoir ajouté un dongle, redémarrer le service et refaire l'étalonnage :
+avec deux lecteurs, le signal relevé est plus fort, le seuil du frigo peut devoir être ajusté.

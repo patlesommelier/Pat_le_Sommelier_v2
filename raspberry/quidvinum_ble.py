@@ -7,11 +7,15 @@ Réglages (fichier /etc/quidvinum-ble.conf, écrit par installer.sh) :
     QV_URL=https://…/api/frigos/ble
     QV_JETON=qvb_…          (donné par le super-admin, page « Frigos Bluetooth »)
     QV_PERIODE=30           (secondes entre deux envois, facultatif)
+    QV_ADAPTATEURS=hci0,hci1 (lecteurs Bluetooth à écouter, facultatif : tous ceux branchés par défaut)
+
+Grand frigo : plusieurs dongles USB à différents endroits ; le Pi les écoute tous et garde le meilleur signal de chaque beacon.
 
 Le site décide seul si une bouteille est dans le frigo (seuil et délai réglés par frigo). Si le site ne répond pas, le relevé
 est gardé et renvoyé au passage suivant : aucune bouteille n'est notée sortie tant que le Pi ne parle pas au site.
 """
 import asyncio
+import glob
 import json
 import os
 import time
@@ -20,7 +24,7 @@ import urllib.request
 
 from bleak import BleakScanner
 
-VERSION = "1.2"
+VERSION = "1.3"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 # Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
 MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
@@ -50,7 +54,13 @@ def valeur(cle):
 
 
 URL, JETON, PERIODE = valeur("QV_URL"), valeur("QV_JETON"), max(5, int(R.get("QV_PERIODE", "30")))
-periode = {}  # adresse -> {"rssi": plus fort de la période, "mv": tension de la pile}
+periode = {}  # adresse -> {"rssi": plus fort de la période (tous lecteurs confondus), "mv": tension de la pile}
+
+
+def adaptateurs():
+    """Lecteurs Bluetooth à écouter : QV_ADAPTATEURS, sinon tous ceux que le système voit (hci0, hci1…)."""
+    choisis = [a.strip() for a in valeur("QV_ADAPTATEURS").split(",") if a.strip()]
+    return choisis or sorted(os.path.basename(p) for p in glob.glob("/sys/class/bluetooth/hci*")) or [None]
 
 
 def mv_minew(appareil, trame):
@@ -89,9 +99,20 @@ async def main():
     if not URL or not JETON:
         raise SystemExit("Réglages manquants : QV_URL et QV_JETON dans /etc/quidvinum-ble.conf (voir installer.sh).")
     # DuplicateData : chaque émission du beacon est signalée (BlueZ ignore sinon les annonces identiques qui se répètent).
-    scanner = BleakScanner(recu, scanning_mode="active", bluez={"filters": {"DuplicateData": True}})
-    await scanner.start()
-    print(f"Quid Vinum BLE {VERSION} : écoute des beacons, envoi toutes les {PERIODE} s à {URL}", flush=True)
+    # Un scanner par lecteur : tous remplissent le même relevé, qui garde le meilleur signal de chaque beacon.
+    scanners, noms = [], []
+    for hci in adaptateurs():
+        options = {"adapter": hci} if hci else {}
+        scanner = BleakScanner(recu, scanning_mode="active", bluez={"filters": {"DuplicateData": True}}, **options)
+        try:
+            await scanner.start()
+            scanners.append(scanner)
+            noms.append(hci or "par défaut")
+        except Exception as e:  # dongle débranché ou éteint : on écoute les autres
+            print(f"Lecteur {hci} inutilisable : {e}", flush=True)
+    if not scanners:
+        raise SystemExit("Aucun lecteur Bluetooth utilisable.")
+    print(f"Quid Vinum BLE {VERSION} : écoute de {', '.join(noms)}, envoi toutes les {PERIODE} s à {URL}", flush=True)
     en_attente = {}
     try:
         while True:
@@ -112,7 +133,8 @@ async def main():
             except Exception as e:  # réseau coupé : le relevé est renvoyé au passage suivant
                 print(f"{time.strftime('%H:%M:%S')} site injoignable : {e}", flush=True)
     finally:
-        await scanner.stop()
+        for scanner in scanners:
+            await scanner.stop()
 
 
 if __name__ == "__main__":
