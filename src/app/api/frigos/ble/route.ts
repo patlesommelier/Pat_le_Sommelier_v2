@@ -1,6 +1,7 @@
 // Relevés des frigos Bluetooth : https://<site>/api/frigos/ble
 // Le Raspberry Pi d'un frigo y envoie toutes les 30 secondes les beacons qu'il entend :
-//   POST, en-tête « Authorization: Bearer <jeton du boîtier> », corps { "version": "1.0", "beacons": [{ "mac": "78:50:05:05:AC:6D", "rssi": -55, "batterie_mv": 3073 }] }
+//   POST, en-tête « Authorization: Bearer <jeton du boîtier> », corps { "version": "1.0", "beacons": [{ "mac": "78:50:05:05:AC:6D", "rssi": -55, "batterie_mv": 3073, "acc": { "x": 16, "y": 12, "z": 992 } }] }
+//   (« acc » : accélération du beacon en millièmes de g, facultative, pour la position de la bouteille dans le frigo)
 // Réponse { ok: true, frigo, seuil, delai } ; 401 : jeton inconnu ; 400 : relevé illisible.
 import { requete } from '@/lib/db';
 import { boitierDuJeton, lireReleve, traiterReleve } from '@/lib/frigos/ble';

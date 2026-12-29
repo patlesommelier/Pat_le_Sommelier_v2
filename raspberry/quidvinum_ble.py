@@ -26,10 +26,15 @@ import urllib.request
 
 from bleak import BleakScanner
 
-VERSION = "1.4"
+VERSION = "1.6"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 # Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
 MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
+# MOKO, trame « 3-axis Acc » (BeaconX Pro, données de service FEAB, type 0x60) :
+# [0x60] [puissance à 0 m] [intervalle] [fréquence de mesure] [plage : 0=±2g 1=±4g 2=±8g 3=±16g] [seuil de mouvement]
+# [X (2)] [Y (2)] [Z (2)] … [adresse du beacon (6 derniers octets)]. Axes sur 16 bits signés, alignés à gauche (12 bits utiles).
+MOKO_ACC = "0000feab-0000-1000-8000-00805f9b34fb"
+MG_PAR_POINT = {0: 1, 1: 2, 2: 4, 3: 12}
 
 
 FICHIERS_REGLAGES = ["/etc/quidvinum-ble.conf", "/boot/firmware/quidvinum/quidvinum-ble.conf"]  # le second l'emporte
@@ -78,20 +83,40 @@ def mv_minew(appareil, trame):
     return mv if 1500 <= mv <= 3700 else 0
 
 
+def acc_moko(appareil, trame):
+    """Accélération (X, Y, Z en millièmes de g) d'une trame MOKO « 3-axis Acc », ou None (autre trame, autre beacon)."""
+    if len(trame) < 18 or trame[0] != 0x60 or trame[-6:].hex().upper() != appareil.address.replace(":", "").upper():
+        return None
+    mg = MG_PAR_POINT.get(trame[4], 1)
+    return {axe: (int.from_bytes(trame[6 + 2 * i:8 + 2 * i], "big", signed=True) >> 4) * mg for i, axe in enumerate("xyz")}
+
+
 def recu(appareil, annonce):
-    mv = None
+    acc = acc_moko(appareil, annonce.service_data[MOKO_ACC]) if MOKO_ACC in annonce.service_data else None
+    if acc:  # position de la bouteille : la dernière mesure de la période prise au repos (proche de 1 g)
+        b = periode.setdefault(appareil.address.upper(), {"rssi": -127, "mv": None})
+        norme = (acc["x"] ** 2 + acc["y"] ** 2 + acc["z"] ** 2) ** 0.5
+        au_repos = 700 <= norme <= 1300
+        b["secousse"] = max(b.get("secousse", 0), round(abs(norme - 1000)))  # écart à 1 g : bouteille manipulée
+        if au_repos or not b.get("acc_repos"):
+            b["acc"], b["acc_repos"] = acc, au_repos
+    mv = temp = None
     trame = annonce.service_data.get(EDDYSTONE)
     if trame is not None:
         if len(trame) >= 4 and trame[0] == 0x20:  # trame TLM : tension de la pile en mV
             mv = int.from_bytes(trame[2:4], "big")
+        if len(trame) >= 6 and trame[0] == 0x20 and trame[4:6] != b"\x80\x00":  # température de la puce (°C, 8.8 signé)
+            temp = round(int.from_bytes(trame[4:6], "big", signed=True) / 256, 2)
     else:
         trame = annonce.service_data.get(MINEW)
         mv = mv_minew(appareil, trame) if trame is not None else None
-        if mv is None:
+        if mv is None and not acc:
             return  # ni MOKO ni Minew (téléphone, écouteurs…)
     b = periode.setdefault(appareil.address.upper(), {"rssi": -127, "mv": None})
     b["rssi"] = max(b["rssi"], annonce.rssi)
     b["mv"] = mv or b["mv"]
+    if temp is not None:
+        b["temp"] = temp
 
 
 def envoyer(beacons):
@@ -130,8 +155,14 @@ async def main():
             for adresse, b in periode.items():  # relevé de la période, ajouté à ce qui n'a pas pu partir
                 d = en_attente.setdefault(adresse, {"rssi": -127, "mv": None})
                 d["rssi"], d["mv"] = max(d["rssi"], b["rssi"]), b["mv"] or d["mv"]
+                d["acc"] = b.get("acc") or d.get("acc")
+                d["temp"] = b["temp"] if b.get("temp") is not None else d.get("temp")
+                if "secousse" in b:
+                    d["secousse"] = max(d.get("secousse", 0), b["secousse"])
             periode.clear()
-            beacons = [{"mac": a, "rssi": b["rssi"], "batterie_mv": b["mv"]} for a, b in en_attente.items()]
+            beacons = [{"mac": a, "rssi": b["rssi"], "batterie_mv": b["mv"],
+                        **({"temp_c": b["temp"]} if b.get("temp") is not None else {}), **({"acc": b["acc"], "secousse_mg": b.get("secousse", 0)} if b.get("acc") else {})}
+                       for a, b in en_attente.items()]
             try:
                 rep = await asyncio.to_thread(envoyer, beacons)
                 en_attente.clear()

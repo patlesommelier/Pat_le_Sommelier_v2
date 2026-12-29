@@ -45,7 +45,81 @@ export function dansLeFrigo(fortLe: Date | null, maintenant: Date, delaiSortieS:
   return Boolean(fortLe && maintenant.getTime() - fortLe.getTime() < delaiSortieS * 1000);
 }
 
-export interface BeaconEntendu { mac: string; rssi: number; batterie_mv?: number | null }
+/** Accélération mesurée par le beacon (MOKO « 3-axis Acc »), en millièmes de g. Z : perpendiculaire au beacon, donc dans l'axe de la bouteille. */
+export interface Acceleration { x: number; y: number; z: number }
+
+export interface BeaconEntendu { mac: string; rssi: number; batterie_mv?: number | null; acc?: Acceleration | null; secousse_mg?: number | null; temp_c?: number | null }
+
+/** Hausse de température (puce du beacon) qui compte comme une manipulation : une main la réchauffe de quelques degrés. */
+export const HAUSSE_TEMPERATURE = 3;
+/** Bouteille « posée » dans le frigo : aucun mouvement pendant 5 minutes après son arrivée (ou son dernier mouvement). */
+export const STABILITE_S = 300;
+
+/** Posée maintenant ? Pas encore posée, arrivée (ou bougée pour la dernière fois) il y a au moins 5 minutes. */
+export function estPosee(arriveeLe: Date | null, bougeLe: Date | null, maintenant: Date): boolean {
+  if (!arriveeLe) return false;
+  const repere = bougeLe && bougeLe > arriveeLe ? bougeLe : arriveeLe;
+  return maintenant.getTime() - repere.getTime() >= STABILITE_S * 1000;
+}
+
+/** Un point d'historique par beacon toutes les 15 minutes (plus chaque événement). */
+export const INTERVALLE_HISTORIQUE_S = 900;
+
+/**
+ * Température de référence d'un beacon dans le frigo : suit lentement sa température (2 % par relevé de 30 s, environ
+ * 25 minutes pour suivre un changement), pour qu'une hausse rapide (prise en main) s'en détache. null : pas de mesure.
+ */
+export function temperatureDeBase(base: number | null | undefined, temp: number | null | undefined): number | null {
+  if (temp == null) return base ?? null;
+  return base == null ? temp : Math.round((base + 0.02 * (temp - base)) * 100) / 100;
+}
+
+/**
+ * Hausse rapide de température du beacon (au moins 3 °C au-dessus de sa référence), sauf si le frigo entier se réchauffe
+ * (beacon de référence du frigo lui aussi monté d'au moins 2 °C : porte restée ouverte). null : pas de hausse suspecte.
+ */
+export function hausseTemperature(temp: number | null | undefined, base: number | null | undefined, frigo?: { temp: number | null; base: number | null } | null): string | null {
+  if (temp == null || base == null || temp - base < HAUSSE_TEMPERATURE) return null;
+  if (frigo?.temp != null && frigo.base != null && frigo.temp - frigo.base >= 2) return null;
+  return `réchauffée de ${(temp - base).toFixed(1).replace('.', ',')} °C`;
+}
+
+/** Changement de position qui compte comme un mouvement (le capteur au repos varie de 1 à 2°). */
+export const ANGLE_MOUVEMENT = 15;
+/** Écart à la pesanteur (1 g) qui compte comme une manipulation, en millièmes de g (au repos : moins de 30). */
+export const SECOUSSE_MOUVEMENT = 200;
+
+/**
+ * La bouteille a-t-elle bougé ? Oui si sa position au repos a tourné d'au moins 15° depuis la mesure précédente, ou si
+ * une mesure de la période s'écarte d'au moins 0,2 g de la pesanteur (prise en main, secousse). null : pas de mouvement.
+ */
+export function mouvement(avant: Acceleration | null | undefined, apres: Acceleration | null | undefined, secousseMg?: number | null): string | null {
+  if (avant && apres) {
+    const na = Math.hypot(avant.x, avant.y, avant.z), nb = Math.hypot(apres.x, apres.y, apres.z);
+    if (na > 0 && nb > 0) {
+      const cos = (avant.x * apres.x + avant.y * apres.y + avant.z * apres.z) / (na * nb);
+      const angle = Math.round((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI);
+      if (angle >= ANGLE_MOUVEMENT) return `position changée de ${angle}°`;
+    }
+  }
+  if (secousseMg != null && secousseMg >= SECOUSSE_MOUVEMENT) return `manipulée (${(secousseMg / 1000).toFixed(2).replace('.', ',')} g)`;
+  return null;
+}
+
+export type Orientation = 'horizontale' | 'verticale' | 'inclinee';
+
+/**
+ * Position de la bouteille d'après l'accéléromètre de son beacon, collé à plat sous le fond : bouteille debout, la pesanteur
+ * est sur l'axe Z du beacon ; couchée, elle est sur X et Y. Angle avec la verticale : 0° debout, 90° couchée.
+ * Verticale sous 30°, horizontale au-delà de 60°, inclinée entre les deux. null : mesure prise en plein mouvement (loin de 1 g).
+ */
+export function orientation(acc: Acceleration | null | undefined): { orientation: Orientation; angle: number } | null {
+  if (!acc) return null;
+  const g = Math.hypot(acc.x, acc.y, acc.z);
+  if (g < 700 || g > 1300) return null;
+  const angle = Math.round((Math.acos(Math.min(1, Math.abs(acc.z) / g)) * 180) / Math.PI);
+  return { orientation: angle < 30 ? 'verticale' : angle > 60 ? 'horizontale' : 'inclinee', angle };
+}
 
 /** Un relevé envoyé par le Pi : les beacons entendus (le plus fort signal de chacun sur la période), et la version du programme. */
 export function lireReleve(corps: unknown): { beacons: BeaconEntendu[]; version: string | null } | null {
@@ -54,13 +128,23 @@ export function lireReleve(corps: unknown): { beacons: BeaconEntendu[]; version:
   if (!Array.isArray(c.beacons)) return null;
   const beacons = new Map<string, BeaconEntendu>();
   for (const b of c.beacons.slice(0, 2000)) {
-    const x = b as { mac?: unknown; rssi?: unknown; batterie_mv?: unknown };
+    const x = b as { mac?: unknown; rssi?: unknown; batterie_mv?: unknown; acc?: unknown; secousse_mg?: unknown; temp_c?: unknown };
     const mac = normaliserMac(String(x?.mac ?? ''));
     const rssi = Number(x?.rssi);
     if (!mac || !Number.isFinite(rssi) || rssi > 20 || rssi < -127) continue;
     const mv = Number(x?.batterie_mv);
+    const a = (x?.acc ?? null) as { x?: unknown; y?: unknown; z?: unknown } | null;
+    const axes = a && typeof a === 'object' ? [Number(a.x), Number(a.y), Number(a.z)] : [];
+    const acc = axes.length === 3 && axes.every((v) => Number.isFinite(v) && Math.abs(v) <= 16000)
+      ? { x: Math.round(axes[0]), y: Math.round(axes[1]), z: Math.round(axes[2]) } : null;
+    const sec = Number(x?.secousse_mg);
+    const secousse = acc && Number.isFinite(sec) && sec >= 0 && sec <= 16000 ? Math.round(sec) : null;
+    const t = x?.temp_c == null ? NaN : Number(x.temp_c);
+    const temp = Number.isFinite(t) && t > -40 && t < 85 ? Math.round(t * 100) / 100 : null;
     const deja = beacons.get(mac);
-    if (!deja || rssi > deja.rssi) beacons.set(mac, { mac, rssi: Math.round(rssi), batterie_mv: Number.isFinite(mv) && mv > 0 && mv < 5000 ? Math.round(mv) : deja?.batterie_mv ?? null });
+    if (!deja || rssi > deja.rssi) beacons.set(mac, { mac, rssi: Math.round(rssi), batterie_mv: Number.isFinite(mv) && mv > 0 && mv < 5000 ? Math.round(mv) : deja?.batterie_mv ?? null,
+      ...(acc ?? deja?.acc ? { acc: acc ?? deja?.acc } : {}), ...(secousse != null ? { secousse_mg: secousse } : {}),
+      ...((temp ?? deja?.temp_c) != null ? { temp_c: temp ?? deja?.temp_c } : {}) });
   }
   return { beacons: [...beacons.values()], version: typeof c.version === 'string' ? c.version.slice(0, 40) : null };
 }
@@ -79,25 +163,94 @@ export async function boitierDuJeton(q: Base, jeton: string | null): Promise<{ i
  */
 export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: string | null }, releve: { beacons: BeaconEntendu[]; version: string | null }, maintenant = new Date()): Promise<string | null> {
   await q(`update boitier_ble set vu_le = $2::timestamptz, version = coalesce($3::text, version), beacons_vus = $4::int where id = $1`, [boitier.id, maintenant, releve.version, releve.beacons.length]);
-  if (!boitier.frigo_id) return null;
-  const [f] = await q<{ id: string; restaurant_id: string; source: string; cycle: number | null; seuil: number; delai: number }>(
-    `select id, restaurant_id, source, cycle, ble_seuil_rssi as seuil, ble_delai_sortie_s as delai from frigo where id = $1`, [boitier.frigo_id]);
-  if (!f) return null;
+  const [f] = boitier.frigo_id ? await q<{ id: string; restaurant_id: string; source: string; cycle: number | null; seuil: number; delai: number; lieu: string }>(
+    `select f.id, f.restaurant_id, f.source, f.cycle, f.ble_seuil_rssi as seuil, f.ble_delai_sortie_s as delai, r.nom || ' · ' || f.nom as lieu
+       from frigo f join restaurant r on r.id = f.restaurant_id where f.id = $1`, [boitier.frigo_id]) : [];
   // Le frigo est vu « connecté » à chaque relevé (statut 0) : un Pi qui ne répond plus ne retire aucune bouteille.
-  await q(`update frigo set statut = 0, statut_depuis = case when statut is distinct from 0 then $2::timestamptz else statut_depuis end, synchro_le = $2::timestamptz where id = $1`, [f.id, maintenant]);
+  if (f) await q(`update frigo set statut = 0, statut_depuis = case when statut is distinct from 0 then $2::timestamptz else statut_depuis end, synchro_le = $2::timestamptz where id = $1`, [f.id, maintenant]);
+  // Boîtier sans frigo (chez le vigneron, en transport) : les beacons entendus alimentent seulement l'historique.
+  const [nomBoitier] = f ? [] : await q<{ nom: string }>('select nom from boitier_ble where id = $1', [boitier.id]);
+  const lieu = f?.lieu ?? nomBoitier?.nom ?? null;
+  // Température du frigo : son beacon de référence (s'il en a un), pour ne pas prendre une porte restée ouverte pour une manipulation.
+  const [ref] = f ? await q<{ temp: number | null; base: number | null }>(
+    'select temp_c::float8 as temp, temp_base::float8 as base from beacon_ble where reference_frigo_id = $1 order by vu_le desc nulls last limit 1', [f.id]) : [];
 
-  // 1. Les beacons entendus : signal, signal lissé (affiché), pile ; « fort » si le signal de la période (le plus fort des
-  //    30 dernières secondes, déjà un lissage) passe le seuil du frigo.
+  // 1. Les beacons entendus : signal, signal lissé (affiché), pile, température ; « fort » si le signal de la période (le plus
+  //    fort des 30 dernières secondes, déjà un lissage) passe le seuil du frigo.
   for (const b of releve.beacons) {
-    const [avant] = await q<{ rssi_lisse: number | null }>('select rssi_lisse from beacon_ble where mac = $1', [b.mac]);
+    const [avant] = await q<{ rssi_lisse: number | null; fort_le: string | null; acc_x: number | null; acc_y: number | null; acc_z: number | null;
+      temp_base: number | null; alerte_le: string | null; historique_le: string | null; bouteille_id: string | null; reference_frigo_id: string | null;
+      arrivee_le: string | null; posee_le: string | null; bouge_le: string | null }>(
+      `select rssi_lisse, fort_le::text, acc_x, acc_y, acc_z, temp_base::float8 as temp_base, alerte_le::text, historique_le::text, bouteille_id, reference_frigo_id,
+              arrivee_le::text, posee_le::text, bouge_le::text
+         from beacon_ble where mac = $1`, [b.mac]);
     const lisse = lisser(avant?.rssi_lisse, b.rssi);
-    await q(`insert into beacon_ble (mac, vu_le, fort_le, vu_par, rssi, rssi_lisse, batterie_mv)
-             values ($1, $2::timestamptz, case when $4::int >= $7::int then $2::timestamptz end, $3, $4::int, $5::int, $6::int)
+    const seuil = f ? f.seuil : 1000; // sans frigo : jamais « fort »
+    await q(`insert into beacon_ble (mac, vu_le, fort_le, vu_par, rssi, rssi_lisse, batterie_mv, temp_c)
+             values ($1, $2::timestamptz, case when $4::int >= $7::int then $2::timestamptz end, $3, $4::int, $5::int, $6::int, $8::numeric)
              on conflict (mac) do update set vu_le = $2::timestamptz, vu_par = $3, rssi = $4::int, rssi_lisse = $5::int,
-               batterie_mv = coalesce($6::int, beacon_ble.batterie_mv),
+               batterie_mv = coalesce($6::int, beacon_ble.batterie_mv), temp_c = coalesce($8::numeric, beacon_ble.temp_c),
                fort_le = case when $4::int >= $7::int then $2::timestamptz else beacon_ble.fort_le end`,
-      [b.mac, maintenant, boitier.id, b.rssi, lisse, b.batterie_mv ?? null, f.seuil]);
+      [b.mac, maintenant, boitier.id, b.rssi, lisse, b.batterie_mv ?? null, seuil, b.temp_c ?? null]);
+    const dansFrigo = Boolean(f) && b.rssi >= seuil;
+    // Bouteille déjà dans le frigo avant ce relevé (sinon : elle arrive ; ni mouvement ni alerte à son arrivée).
+    const dejaDedans = f ? dansLeFrigo(avant?.fort_le ? new Date(avant.fort_le) : null, maintenant, f.delai) : false;
+    const evenements: string[] = [];
+    if (dansFrigo && !dejaDedans) {
+      evenements.push('arrivee');
+      await q('update beacon_ble set arrivee_le = $2::timestamptz, posee_le = null where mac = $1', [b.mac, maintenant]);
+    } else if (dansFrigo && !avant?.arrivee_le) {
+      // Bouteille déjà dans le frigo avant le suivi de l'arrivée : on commence à compter à partir de maintenant.
+      await q('update beacon_ble set arrivee_le = $2::timestamptz where mac = $1', [b.mac, maintenant]);
+    }
+    // Posée : déjà dans le frigo avant ce relevé, et plus un mouvement depuis 5 minutes. Avant, les mouvements sont le rangement.
+    const posee = dejaDedans && Boolean(avant?.posee_le);
+    let angle: number | null = null;
+    if (dansFrigo) {
+      // Position de la bouteille : mesurée seulement dans le frigo ; ailleurs l'accélération est ignorée.
+      const o = orientation(b.acc);
+      angle = o?.angle ?? null;
+      const precedente = dejaDedans && avant?.acc_x != null && avant.acc_y != null && avant.acc_z != null ? { x: avant.acc_x, y: avant.acc_y, z: avant.acc_z } : null;
+      const bouge = dejaDedans ? mouvement(precedente, o ? b.acc : null, b.secousse_mg) : null;
+      // Température : référence lente, remise à la mesure à l'arrivée ; une hausse rapide est un signe de prise en main.
+      const base = dejaDedans ? temperatureDeBase(avant?.temp_base, b.temp_c) : (b.temp_c ?? null);
+      const estReference = avant?.reference_frigo_id === f!.id;
+      const chaud = dejaDedans && !estReference ? hausseTemperature(b.temp_c, avant?.temp_base, ref) : null;
+      if (bouge) {
+        evenements.push('mouvement');
+        await q(`update beacon_ble set bouge_le = $2::timestamptz, bouge_detail = $3::text where mac = $1`, [b.mac, maintenant, bouge]);
+      }
+      // Alerte « manipulée sans sortir » : mouvement ou hausse de température dans le frigo. Comptée une fois par
+      // manipulation (10 minutes d'écart) ; elle n'est montrée que si la bouteille est restée dans le frigo ensuite.
+      const motif = [bouge, chaud].filter(Boolean).join(' · ');
+      if (!bouge && dejaDedans && !avant?.posee_le && estPosee(avant?.arrivee_le ? new Date(avant.arrivee_le) : null, avant?.bouge_le ? new Date(avant.bouge_le) : null, maintenant)) {
+        evenements.push('posee');
+        await q('update beacon_ble set posee_le = $2::timestamptz where mac = $1', [b.mac, maintenant]);
+      }
+      if (motif && posee && !estReference) {
+        evenements.push('alerte');
+        const nouvelle = !avant?.alerte_le || maintenant.getTime() - new Date(avant.alerte_le).getTime() > 600_000;
+        await q(`update beacon_ble set alerte_le = $2::timestamptz, alerte_detail = $3::text, alertes_nb = alertes_nb + $4::int where mac = $1`,
+          [b.mac, maintenant, motif, nouvelle ? 1 : 0]);
+      }
+      await q(`update beacon_ble set temp_base = $2::numeric where mac = $1`, [b.mac, base]);
+      if (o && b.acc)
+        await q(`update beacon_ble set acc_x = $2::int, acc_y = $3::int, acc_z = $4::int, acc_le = $5::timestamptz,
+                   orientation_depuis = case when orientation is distinct from $6::text then $5::timestamptz else orientation_depuis end,
+                   orientation = $6::text, orientation_angle = $7::int
+                 where mac = $1`, [b.mac, b.acc.x, b.acc.y, b.acc.z, maintenant, o.orientation, o.angle]);
+    }
+    // 2. Historique : un point toutes les 15 minutes par beacon, plus chaque événement.
+    const du = !avant?.historique_le || maintenant.getTime() - new Date(avant.historique_le).getTime() >= INTERVALLE_HISTORIQUE_S * 1000;
+    if (du || evenements.length) {
+      await q(`insert into beacon_historique (mac, bouteille_id, le, boitier_id, frigo_id, lieu, rssi, temp_c, angle, evenement)
+               values ($1, $2, $3::timestamptz, $4, $5, $6, $7::int, $8::numeric, $9::int, $10)`,
+        [b.mac, avant?.bouteille_id ?? null, maintenant, boitier.id, dansFrigo ? f!.id : null, lieu, b.rssi, b.temp_c ?? null, angle,
+          ['alerte', 'posee', 'mouvement'].find((e) => evenements.includes(e)) ?? evenements[0] ?? null]);
+      await q('update beacon_ble set historique_le = $2::timestamptz where mac = $1', [b.mac, maintenant]);
+    }
   }
+  if (!f) return null;
   if (f.source !== 'quidvinum') return f.restaurant_id;
 
   // 2. Bouteille vendue (sortie depuis 30 minutes, retirée du frigo par les ventes) : son beacon est libéré pour une autre bouteille.
@@ -133,8 +286,13 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   await q(`update frigo_bouteille set prix_conseille = round(prix_achat * ${COEF_PRIX_CONSEILLE}) where frigo_id = $1 and prix_conseille is null and prix_achat is not null`, [f.id]);
   // Frigo au dépôt ou en maintenance : aucune sortie n'est notée (comme pour les autres frigos).
   if (sortis.length && (f.cycle ?? 0) === 0) {
-    for (const a of sortis)
-      await q(`update frigo_bouteille set absente_depuis = coalesce(absente_depuis, $2::timestamptz, $3::timestamptz) where id = $1`, [a.bouteille_id, a.fort_le, maintenant]);
+    for (const a of sortis) {
+      const notee = await q<{ id: string }>(`update frigo_bouteille set absente_depuis = coalesce($2::timestamptz, $3::timestamptz) where id = $1 and absente_depuis is null returning id`,
+        [a.bouteille_id, a.fort_le, maintenant]);
+      if (notee.length) // Historique : la sortie, au moment où le beacon a été entendu fort pour la dernière fois.
+        await q(`insert into beacon_historique (mac, bouteille_id, le, frigo_id, lieu, evenement) values ($1, $2, coalesce($3::timestamptz, $4::timestamptz), $5, $6, 'sortie')`,
+          [a.mac, a.bouteille_id, a.fort_le, maintenant, f.id, f.lieu]);
+    }
   }
   return f.restaurant_id;
 }

@@ -98,3 +98,26 @@ Pour chaque nouveau boîtier : **Raspberry Pi Imager** → *Choisir l'OS* → *U
 Carte dans le Pi, dongle branché, courant : au démarrage il prend un nom à lui (`frigo-xxxx.local`) et ouvre son réseau
 « QuidVinum-XXXX ». Créer son jeton dans le super-admin (*Ajouter un boîtier*) et le donner depuis le téléphone.
 Puis, pour la durée : `ssh pat@frigo-xxxx.local` et `bash proteger.sh on` (dossier du projet, `raspberry`).
+
+### Position de la bouteille (accéléromètre MOKO)
+
+Le MOKO M1 a un accéléromètre. Dans **BeaconX Pro**, mettre un slot libre en **« 3-axis Acc »** : le Pi lit cette trame
+(données de service FEAB, type 0x60, adresse du beacon à la fin) et envoie X, Y, Z au site. Beacon collé à plat sous le fond :
+bouteille debout, la pesanteur est sur Z ; couchée, sur X et Y. Le site en déduit la position (**horizontale**, **verticale**
+ou inclinée), affichée dans super-admin → Frigos Bluetooth, et ne la mesure que quand le beacon est dans le frigo (signal
+au-dessus du seuil). Le site note aussi le **dernier mouvement** de la bouteille dans le frigo : position changée d'au
+moins 15° entre deux mesures au repos, ou manipulée (une mesure s'écarte d'au moins 0,2 g de la pesanteur). Pour la pile : émission lente (ou Trigger sur mouvement), la trame TLM restant à 10 s.
+
+### Alerte « manipulée sans sortir » et historique des bouteilles
+
+- Le Pi envoie aussi la **température de la puce** du beacon (trame TLM ; ±5 °C d'un beacon à l'autre, fiable surtout pour
+  ses variations). Une hausse rapide d'au moins 3 °C dans le frigo (beacon tenu en main) ou un mouvement, la bouteille
+  restant ensuite dans le frigo, déclenche l'alerte (seulement une fois la bouteille **posée** : arrivée dans le frigo puis
+  immobile pendant 5 minutes ; les mouvements d'avant sont le rangement) **« À vérifier : manipulée sans sortir »** dans super-admin → Frigos
+  Bluetooth (balise peut-être détachée et mise sur une autre bouteille). Bouton *Vérifiée* une fois contrôlé sur place.
+- **Beacon de référence** : un beacon fixé dans le frigo (pas sur une bouteille) donne la température du frigo ; si tout
+  le frigo se réchauffe (porte ouverte), ce n'est pas pris pour une manipulation.
+- **Historique** de chaque bouteille (bouton *Historique*) : lieux, températures de la bouteille et du frigo, mouvements par
+  période. Un point toutes les 15 minutes et chaque événement, pour tout boîtier qui entend le beacon. Pour suivre la
+  bouteille **depuis le vigneron**, installer un boîtier chez lui (ou dans la camionnette) : *Ajouter un boîtier* → frigo
+  « Aucun » ; ailleurs, la bouteille n'est pas entendue et la courbe s'interrompt.

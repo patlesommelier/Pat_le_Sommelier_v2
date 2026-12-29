@@ -24,7 +24,9 @@ export async function creerBoitier(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const nom = txt(f, 'nom') ?? 'Raspberry Pi';
   let frigo = txt(f, 'frigo');
-  if (frigo === 'nouveau') {
+  // Boîtier sans frigo : chez le vigneron, à l'entrepôt ou en transport, il alimente seulement l'historique des bouteilles.
+  if (frigo === 'aucun') frigo = null;
+  else if (frigo === 'nouveau') {
     const resto = txt(f, 'restaurant');
     if (!resto) return { erreur: 'Choisissez le restaurant du nouveau frigo.' };
     frigo = `ble-${randomUUID().slice(0, 8)}`;
@@ -81,4 +83,24 @@ export async function liberer(mac: string): Promise<Retour> {
   await libererBeacon(requete, mac);
   revalidatePath(PAGE);
   return { ok: 'Beacon libéré.' };
+}
+
+/** Alerte « manipulée sans sortir » vérifiée sur place : elle disparaît jusqu'à la prochaine manipulation. */
+export async function marquerVerifiee(mac: string): Promise<void> {
+  await exigerAdmin();
+  await requete('update beacon_ble set verifie_le = now() where mac = $1', [mac]);
+  revalidatePath(PAGE);
+}
+
+/**
+ * Beacon de référence d'un frigo (fixé dans le frigo, pas sur une bouteille) : sa température est celle du frigo, montrée
+ * dans l'historique des bouteilles ; s'il se réchauffe aussi, une hausse de température n'est pas prise pour une manipulation.
+ */
+export async function choisirReference(f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const mac = txt(f, 'mac'), frigo = txt(f, 'frigo');
+  if (!mac) return { erreur: 'Choisissez le beacon.' };
+  await requete('update beacon_ble set reference_frigo_id = $2 where mac = $1', [mac, frigo === 'aucun' ? null : frigo]);
+  revalidatePath(PAGE);
+  return { ok: frigo === 'aucun' ? 'Ce beacon n’est plus la référence d’un frigo.' : 'Beacon de référence enregistré : sa température sera celle du frigo.' };
 }
