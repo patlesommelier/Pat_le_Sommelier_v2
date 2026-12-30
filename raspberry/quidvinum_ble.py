@@ -10,12 +10,13 @@ du boîtier, qv_config.py ; il reste modifiable même quand la carte est protég
     QV_JETON=qvb_…          (donné par le super-admin, page « Frigos Bluetooth »)
     QV_PERIODE=30           (secondes entre deux envois, facultatif)
     QV_ADAPTATEURS=hci0,hci1 (lecteurs Bluetooth à écouter, facultatif : tous ceux branchés par défaut)
-    QV_ECOUTE=passive       (passive par défaut ; active pour revenir à l'ancienne écoute)
+    QV_ECOUTE=active        (active par défaut ; passive pour essayer l'écoute passive, voir ci-dessous)
 
 Écoute passive : le Pi écoute sans interroger les beacons. En écoute active, chaque annonce entendue reçoit une question
 (scan request) à laquelle le beacon répond par une émission de plus (scan response) qui use sa pile pour rien : toutes les
 données utiles (pile, température, accélération) sont dans l'annonce elle-même. Si l'écoute passive est refusée par BlueZ
-ou n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active.
+ou n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active. Pas encore par défaut : sur le premier
+boîtier (BlueZ 5.82), le moniteur d'annonces s'enregistre mais ne signale aucune annonce.
 
 Grand frigo : plusieurs dongles USB à différents endroits ; le Pi les écoute tous et garde le meilleur signal de chaque beacon.
 
@@ -33,7 +34,7 @@ import urllib.request
 from bleak import BleakScanner
 from bleak.assigned_numbers import AdvertisementDataType
 
-VERSION = "1.7"
+VERSION = "1.8"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 # Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
 MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
@@ -73,7 +74,7 @@ def valeur(cle):
 
 
 URL, JETON, PERIODE = valeur("QV_URL"), valeur("QV_JETON"), max(5, int(R.get("QV_PERIODE", "30")))
-ECOUTE = R.get("QV_ECOUTE", "passive").strip().lower()
+ECOUTE = R.get("QV_ECOUTE", "active").strip().lower()
 # Écoute passive : BlueZ ne signale que les annonces qui portent nos données de service (UUID 16 bits, petit-boutiste).
 MOTIFS_PASSIFS = [(0, AdvertisementDataType.SERVICE_DATA_UUID16, bytes.fromhex(u)) for u in ("aafe", "abfe", "f2ff")]
 dernier_recu = 0.0  # heure de la dernière annonce reçue (contrôle de l'écoute passive)

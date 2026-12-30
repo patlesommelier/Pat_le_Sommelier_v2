@@ -49,12 +49,11 @@ connectables et réglés sur une émission toutes les ~0,55 s : la pile durera m
 
 ### Écoute passive (piles des beacons)
 
-Depuis la version 1.7, le Pi écoute les beacons **sans les interroger** (écoute passive). En écoute active, chaque annonce
-reçoit une question à laquelle le beacon répond par une émission de plus, qui use sa pile pour rien : la pile, la
-température et l'accélération sont déjà dans l'annonce. `installer.sh` active pour cela le moniteur d'annonces de BlueZ
-(`Experimental = true` dans `/etc/bluetooth/main.conf`). Le journal indique « écoute passive » ou « écoute active ». Si
-BlueZ refuse l'écoute passive, ou si elle n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active.
-Forcer l'ancienne écoute : `QV_ECOUTE=active` dans le fichier de réglages.
+Le Pi peut écouter les beacons **sans les interroger** (écoute passive, `QV_ECOUTE=passive` dans le fichier de
+réglages). En écoute active (par défaut), chaque annonce reçoit une question à laquelle le beacon répond par une émission
+de plus. `installer.sh` active le moniteur d'annonces de BlueZ (`Experimental = true` dans `/etc/bluetooth/main.conf`).
+Si l'écoute passive est refusée, ou n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active.
+**Pas encore par défaut** : sur le premier boîtier (BlueZ 5.82), le moniteur s'enregistre mais ne signale aucune annonce.
 
 Le site garde aussi la tension de la pile toutes les 15 minutes environ : courbe dans la page « Détail » de la bouteille.
 
