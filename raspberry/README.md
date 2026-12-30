@@ -47,6 +47,17 @@ Le Pi reconnaît aussi les **Minew i9** (code FCC 2ABU6-I9) : ils n'envoient pas
 service **FFF2** = tension de la pile en mV (2 octets), major, minor, puis l'adresse du beacon (6 octets). Livrés non
 connectables et réglés sur une émission toutes les ~0,55 s : la pile durera moins longtemps qu'un MOKO réglé à 10 s.
 
+### Écoute passive (piles des beacons)
+
+Depuis la version 1.7, le Pi écoute les beacons **sans les interroger** (écoute passive). En écoute active, chaque annonce
+reçoit une question à laquelle le beacon répond par une émission de plus, qui use sa pile pour rien : la pile, la
+température et l'accélération sont déjà dans l'annonce. `installer.sh` active pour cela le moniteur d'annonces de BlueZ
+(`Experimental = true` dans `/etc/bluetooth/main.conf`). Le journal indique « écoute passive » ou « écoute active ». Si
+BlueZ refuse l'écoute passive, ou si elle n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active.
+Forcer l'ancienne écoute : `QV_ECOUTE=active` dans le fichier de réglages.
+
+Le site garde aussi la tension de la pile toutes les 15 minutes environ : courbe dans la page « Détail » de la bouteille.
+
 ### Grand frigo : plusieurs dongles
 
 Brancher un dongle Bluetooth USB par zone du frigo (Pi 3/4/5 : prises USB du Pi ; Pi Zero : petit hub USB), chacun au bout

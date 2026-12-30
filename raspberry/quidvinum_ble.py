@@ -10,6 +10,12 @@ du boîtier, qv_config.py ; il reste modifiable même quand la carte est protég
     QV_JETON=qvb_…          (donné par le super-admin, page « Frigos Bluetooth »)
     QV_PERIODE=30           (secondes entre deux envois, facultatif)
     QV_ADAPTATEURS=hci0,hci1 (lecteurs Bluetooth à écouter, facultatif : tous ceux branchés par défaut)
+    QV_ECOUTE=passive       (passive par défaut ; active pour revenir à l'ancienne écoute)
+
+Écoute passive : le Pi écoute sans interroger les beacons. En écoute active, chaque annonce entendue reçoit une question
+(scan request) à laquelle le beacon répond par une émission de plus (scan response) qui use sa pile pour rien : toutes les
+données utiles (pile, température, accélération) sont dans l'annonce elle-même. Si l'écoute passive est refusée par BlueZ
+ou n'entend rien pendant 2 minutes, le Pi repasse tout seul en écoute active.
 
 Grand frigo : plusieurs dongles USB à différents endroits ; le Pi les écoute tous et garde le meilleur signal de chaque beacon.
 
@@ -25,8 +31,9 @@ import urllib.error
 import urllib.request
 
 from bleak import BleakScanner
+from bleak.assigned_numbers import AdvertisementDataType
 
-VERSION = "1.6"
+VERSION = "1.7"
 EDDYSTONE = "0000feaa-0000-1000-8000-00805f9b34fb"
 # Minew i9 : [pile en mV (2 octets)] [major (2)] [minor (2)] [adresse du beacon (6)]
 MINEW = "0000fff2-0000-1000-8000-00805f9b34fb"
@@ -66,6 +73,10 @@ def valeur(cle):
 
 
 URL, JETON, PERIODE = valeur("QV_URL"), valeur("QV_JETON"), max(5, int(R.get("QV_PERIODE", "30")))
+ECOUTE = R.get("QV_ECOUTE", "passive").strip().lower()
+# Écoute passive : BlueZ ne signale que les annonces qui portent nos données de service (UUID 16 bits, petit-boutiste).
+MOTIFS_PASSIFS = [(0, AdvertisementDataType.SERVICE_DATA_UUID16, bytes.fromhex(u)) for u in ("aafe", "abfe", "f2ff")]
+dernier_recu = 0.0  # heure de la dernière annonce reçue (contrôle de l'écoute passive)
 periode = {}  # adresse -> {"rssi": plus fort de la période (tous lecteurs confondus), "mv": tension de la pile}
 
 
@@ -92,6 +103,8 @@ def acc_moko(appareil, trame):
 
 
 def recu(appareil, annonce):
+    global dernier_recu
+    dernier_recu = time.monotonic()
     acc = acc_moko(appareil, annonce.service_data[MOKO_ACC]) if MOKO_ACC in annonce.service_data else None
     if acc:  # position de la bouteille : la dernière mesure de la période prise au repos (proche de 1 g)
         b = periode.setdefault(appareil.address.upper(), {"rssi": -127, "mv": None})
@@ -127,31 +140,54 @@ def envoyer(beacons):
         return json.loads(rep.read() or b"{}")
 
 
+async def demarrer(mode):
+    """Lance un scanner par lecteur Bluetooth (tous remplissent le même relevé, qui garde le meilleur signal de chaque
+    beacon). Écoute passive si possible, sinon active. Rend (scanners, mode réellement utilisé)."""
+    scanners, noms = [], []
+    for hci in adaptateurs():
+        adaptateur = {"adapter": hci} if hci else {}
+        scanner = None
+        if mode == "passive":
+            try:
+                scanner = BleakScanner(recu, scanning_mode="passive", bluez={"or_patterns": MOTIFS_PASSIFS, **adaptateur})
+                await scanner.start()
+            except Exception as e:  # BlueZ trop ancien ou sans le moniteur d'annonces : écoute active
+                print(f"Écoute passive refusée sur {hci or 'le lecteur'} ({e}) : écoute active.", flush=True)
+                scanner, mode = None, "active"
+        if scanner is None:
+            # DuplicateData : chaque émission du beacon est signalée (BlueZ ignore sinon les annonces identiques).
+            try:
+                scanner = BleakScanner(recu, scanning_mode="active", bluez={"filters": {"DuplicateData": True}, **adaptateur})
+                await scanner.start()
+            except Exception as e:  # dongle débranché ou éteint : on écoute les autres
+                print(f"Lecteur {hci} inutilisable : {e}", flush=True)
+                continue
+        scanners.append(scanner)
+        noms.append(hci or "par défaut")
+    if not scanners:
+        raise SystemExit("Aucun lecteur Bluetooth utilisable.")
+    print(f"Quid Vinum BLE {VERSION} : écoute {mode} de {', '.join(noms)}, envoi toutes les {PERIODE} s à {URL}", flush=True)
+    return scanners, mode
+
+
 async def main():
     if not URL or not JETON:
         # Pas encore configuré : la page de configuration du boîtier (qv_config.py) relancera le service une fois remplie.
         print("Réglages manquants (QV_URL, QV_JETON) : en attente de la page de configuration du boîtier.", flush=True)
         await asyncio.sleep(300)
         raise SystemExit(1)
-    # DuplicateData : chaque émission du beacon est signalée (BlueZ ignore sinon les annonces identiques qui se répètent).
-    # Un scanner par lecteur : tous remplissent le même relevé, qui garde le meilleur signal de chaque beacon.
-    scanners, noms = [], []
-    for hci in adaptateurs():
-        bluez = {"filters": {"DuplicateData": True}, **({"adapter": hci} if hci else {})}
-        scanner = BleakScanner(recu, scanning_mode="active", bluez=bluez)
-        try:
-            await scanner.start()
-            scanners.append(scanner)
-            noms.append(hci or "par défaut")
-        except Exception as e:  # dongle débranché ou éteint : on écoute les autres
-            print(f"Lecteur {hci} inutilisable : {e}", flush=True)
-    if not scanners:
-        raise SystemExit("Aucun lecteur Bluetooth utilisable.")
-    print(f"Quid Vinum BLE {VERSION} : écoute de {', '.join(noms)}, envoi toutes les {PERIODE} s à {URL}", flush=True)
+    scanners, mode = await demarrer(ECOUTE)
+    debut = time.monotonic()
     en_attente = {}
     try:
         while True:
             await asyncio.sleep(PERIODE)
+            if mode == "passive" and time.monotonic() - max(dernier_recu, debut) > 120:
+                # Écoute passive muette depuis 2 minutes (moniteur d'annonces inactif dans BlueZ) : écoute active.
+                print("Écoute passive : rien entendu depuis 2 minutes, passage en écoute active.", flush=True)
+                for scanner in scanners:
+                    await scanner.stop()
+                scanners, mode = await demarrer("active")
             for adresse, b in periode.items():  # relevé de la période, ajouté à ce qui n'a pas pu partir
                 d = en_attente.setdefault(adresse, {"rssi": -127, "mv": None})
                 d["rssi"], d["mv"] = max(d["rssi"], b["rssi"]), b["mv"] or d["mv"]

@@ -13,6 +13,14 @@ sudo cp "$(dirname "$0")/quidvinum_ble.py" "$(dirname "$0")/qv_config.py" "$DOSS
 sudo "$DOSSIER/venv/bin/pip" install --quiet bleak
 # Bluetooth allumé à chaque démarrage.
 sudo sed -i 's/^#\?AutoEnable=.*/AutoEnable=true/' /etc/bluetooth/main.conf || true
+# Écoute passive (le Pi n'interroge pas les beacons, leurs piles durent plus longtemps) : moniteur d'annonces de BlueZ,
+# encore « expérimental » sur Raspberry Pi OS.
+if grep -q '^#\? *Experimental *=' /etc/bluetooth/main.conf; then
+  sudo sed -i 's/^#\? *Experimental *=.*/Experimental = true/' /etc/bluetooth/main.conf
+else
+  sudo sed -i '/^\[General\]/a Experimental = true' /etc/bluetooth/main.conf
+fi
+sudo systemctl restart bluetooth || true
 # Réglages sur la partition de démarrage : ils restent modifiables quand la carte est protégée (proteger.sh).
 sudo mkdir -p "$REGLAGES"
 if [ ! -f "$REGLAGES/quidvinum-ble.conf" ] && [ -f /etc/quidvinum-ble.conf ]; then

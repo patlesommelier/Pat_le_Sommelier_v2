@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Entete } from '@/components/admin/Ui';
 import { GraphiqueBouteille } from '@/components/admin/GraphiqueBouteille';
+import { GraphiquePile } from '@/components/admin/GraphiquePile';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import { macLisible, normaliserMac } from '@/lib/frigos/ble';
-import { preparerGraphique } from '@/lib/frigos/ble-historique';
+import { courbePile, preparerGraphique, volts } from '@/lib/frigos/ble-historique';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,9 @@ export default async function HistoriqueBouteille({ params }: { params: Promise<
     `select h.le::text, b.reference_frigo_id as frigo_id, h.temp_c::float8 as temp_c from beacon_historique h join beacon_ble b on b.mac = h.mac
       where b.reference_frigo_id = any($1::text[]) and h.le >= $2::timestamptz and h.temp_c is not null order by h.le limit 60000`, [frigos, depuis]) : [];
   const g = preparerGraphique(points, references);
+  // Pile : toute la vie du beacon (pas seulement depuis l'appairage), pour suivre son usure.
+  const pile = courbePile(await requete<{ le: string; batterie_mv: number }>(
+    `select le::text, batterie_mv from beacon_historique where mac = $1 and batterie_mv is not null order by le limit 100000`, [mac]));
   const evenements = points.filter((p) => p.evenement).reverse().slice(0, 300);
 
   return (
@@ -46,6 +50,16 @@ export default async function HistoriqueBouteille({ params }: { params: Promise<
         <h2 style={{ margin: 0 }}>Températures et mouvements</h2>
         <p className="petit discret" style={{ margin: 0 }}>Seuls les moments où un boîtier entendait le beacon sont connus (chez le vigneron, en transport ou dans un frigo, si un boîtier y est installé) : la courbe s’interrompt ailleurs. Température de la puce du beacon : à ±5 °C près d’un beacon à l’autre, fiable surtout pour ses variations.</p>
         {g ? <GraphiqueBouteille g={g} /> : <p className="discret" style={{ margin: 0 }}>Aucun relevé pour l’instant : le beacon n’a encore été entendu par aucun boîtier.</p>}
+      </section>
+
+      <section className="carte-bo pile" style={{ gap: 10 }}>
+        <h2 style={{ margin: 0 }}>Pile du beacon</h2>
+        <p className="petit discret" style={{ margin: 0 }}>Tension moyenne par heure, depuis que le site la garde. Une pile au lithium reste presque stable la plus grande partie de sa vie puis chute à la fin ; le froid du frigo la fait aussi baisser un peu, sans usure : regardez la tendance sur plusieurs semaines plutôt que d’un jour à l’autre.</p>
+        {pile ? <>
+          <p style={{ margin: 0 }}>Premier jour : <b>{volts(pile.premierJour)}</b> · dernier jour : <b>{volts(pile.dernierJour)}</b>
+            {pile.fin - pile.debut >= 2 * 86_400_000 && <span className="discret"> · {pile.dernierJour <= pile.premierJour ? 'baisse' : 'hausse'} de {Math.abs(pile.premierJour - pile.dernierJour)} mV en {Math.round((pile.fin - pile.debut) / 86_400_000)} jours</span>}</p>
+          <GraphiquePile c={pile} />
+        </> : <p className="discret" style={{ margin: 0 }}>Pas encore de relevé : le site garde la tension de la pile depuis cette mise à jour, une valeur toutes les 15 minutes environ.</p>}
       </section>
 
       <section className="carte-bo pile" style={{ gap: 10 }}>

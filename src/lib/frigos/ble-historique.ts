@@ -98,3 +98,46 @@ export function preparerGraphique(points: PointHistorique[], references: PointRe
     tempMin: temps.length ? Math.min(...temps) : null, tempMax: temps.length ? Math.max(...temps) : null,
   };
 }
+
+/** Courbe de la pile d'un beacon : moyenne par heure (la tension varie un peu avec la température), interrompue après
+ * 6 heures sans relevé. Avec la tension moyenne du premier et du dernier jour pour lire la baisse. null : aucun relevé. */
+export interface CourbePile { points: { t: number; mv: number }[]; trous: number[]; debut: number; fin: number; min: number; max: number;
+  premierJour: number; dernierJour: number }
+export function courbePile(releves: { le: string; batterie_mv: number }[]): CourbePile | null {
+  const heures = new Map<number, { s: number; n: number }>();
+  for (const r of releves) {
+    const t = new Date(r.le).getTime();
+    if (!Number.isFinite(t) || !(r.batterie_mv > 0)) continue;
+    const h = Math.floor(t / 3_600_000) * 3_600_000;
+    const c = heures.get(h) ?? { s: 0, n: 0 };
+    c.s += r.batterie_mv; c.n++;
+    heures.set(h, c);
+  }
+  if (!heures.size) return null;
+  const points = [...heures.entries()].sort((a, b) => a[0] - b[0]).map(([h, c]) => ({ t: h + 1_800_000, mv: Math.round(c.s / c.n) }));
+  const trous: number[] = [];
+  for (let i = 1; i < points.length; i++) if (points[i].t - points[i - 1].t > 6 * 3_600_000) trous.push(i);
+  const moyenne = (pts: typeof points) => Math.round(pts.reduce((a, p) => a + p.mv, 0) / pts.length);
+  const debut = points[0].t, fin = points[points.length - 1].t;
+  return { points, trous, debut, fin, min: Math.min(...points.map((p) => p.mv)), max: Math.max(...points.map((p) => p.mv)),
+    premierJour: moyenne(points.filter((p) => p.t < debut + 86_400_000)), dernierJour: moyenne(points.filter((p) => p.t > fin - 86_400_000)) };
+}
+
+/**
+ * Pourcentage approximatif de la pile d'un beacon (pile bouton au lithium, 3 V) d'après sa tension : elle reste presque
+ * stable la plus grande partie de sa vie puis chute à la fin, d'où une courbe plutôt qu'une règle de trois. Le froid du
+ * frigo la fait aussi baisser un peu : à lire comme une indication. null : tension inconnue.
+ */
+const COURBE_PILE: [number, number][] = [[3000, 100], [2950, 90], [2900, 80], [2850, 70], [2800, 60], [2750, 50], [2700, 40], [2600, 25], [2500, 15], [2400, 8], [2200, 2], [2000, 0]];
+export function pourcentagePile(mv: number | null | undefined): number | null {
+  if (mv == null || !Number.isFinite(mv) || mv <= 0) return null;
+  if (mv >= COURBE_PILE[0][0]) return 100;
+  for (let i = 1; i < COURBE_PILE.length; i++) {
+    const [v1, p1] = COURBE_PILE[i - 1], [v2, p2] = COURBE_PILE[i];
+    if (mv >= v2) return Math.round(p2 + ((mv - v2) / (v1 - v2)) * (p1 - p2));
+  }
+  return 0;
+}
+
+/** Tension lisible : 2931 → « 2,93 V ». */
+export const volts = (mv: number) => `${(mv / 1000).toFixed(2).replace('.', ',')} V`;

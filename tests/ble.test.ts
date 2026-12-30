@@ -120,3 +120,16 @@ test('ble : pourcentage approximatif de la pile d’après sa tension', async ()
   assert.equal(pourcentagePile(1900), 0);
   assert.equal(pourcentagePile(null), null);
 });
+
+test('ble : courbe de la pile, moyenne par heure, interrompue après 6 h sans relevé', async () => {
+  const { courbePile } = await import('../src/lib/frigos/ble-historique');
+  assert.equal(courbePile([]), null);
+  const c = courbePile([
+    { le: '2026-12-30T10:05:00Z', batterie_mv: 2930 }, { le: '2026-12-30T10:50:00Z', batterie_mv: 2920 },
+    { le: '2026-12-30T11:10:00Z', batterie_mv: 2910 }, { le: '2027-01-02T09:00:00Z', batterie_mv: 2890 },
+  ])!;
+  assert.deepEqual(c.points.map((p) => p.mv), [2925, 2910, 2890]);
+  assert.deepEqual(c.trous, [2]);
+  assert.equal(c.premierJour, 2918);
+  assert.equal(c.dernierJour, 2890);
+});
