@@ -137,8 +137,8 @@ async def main():
     # Un scanner par lecteur : tous remplissent le même relevé, qui garde le meilleur signal de chaque beacon.
     scanners, noms = [], []
     for hci in adaptateurs():
-        options = {"adapter": hci} if hci else {}
-        scanner = BleakScanner(recu, scanning_mode="active", bluez={"filters": {"DuplicateData": True}}, **options)
+        bluez = {"filters": {"DuplicateData": True}, **({"adapter": hci} if hci else {})}
+        scanner = BleakScanner(recu, scanning_mode="active", bluez=bluez)
         try:
             await scanner.start()
             scanners.append(scanner)
