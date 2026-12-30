@@ -144,7 +144,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
   const filtre = Boolean(filtres.frigo || filtres.vin || filtres.etat);
   // Position de la bouteille : seulement tant que son beacon est dans le frigo (mesurée dans le frigo, ignorée ailleurs).
   const position = (b: (typeof beacons)[number]) => {
-    if (!b.orientation || !dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)) return <span className="discret">—</span>;
+    // En stock à l'entrepôt : la dernière position mesurée, si le beacon a été entendu dans l'heure.
+    const entendue = b.entrepot ? Boolean(b.vu_le) && Date.now() - new Date(b.vu_le!).getTime() < 3_600_000 : dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300);
+    if (!b.orientation || !entendue) return <span className="discret">—</span>;
     const libelle = b.orientation === 'horizontale' ? 'Horizontale' : b.orientation === 'verticale' ? 'Verticale' : `Inclinée (${b.orientation_angle ?? '?'}°)`;
     return <><b>{libelle}</b><div className="petit discret">depuis {quand(b.orientation_depuis)}</div></>;
   };

@@ -185,9 +185,9 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   for (const b of releve.beacons) {
     const [avant] = await q<{ rssi_lisse: number | null; fort_le: string | null; acc_x: number | null; acc_y: number | null; acc_z: number | null;
       temp_base: number | null; alerte_le: string | null; historique_le: string | null; bouteille_id: string | null; reference_frigo_id: string | null;
-      arrivee_le: string | null; posee_le: string | null; bouge_le: string | null }>(
+      arrivee_le: string | null; posee_le: string | null; bouge_le: string | null; entrepot_id: string | null }>(
       `select rssi_lisse, fort_le::text, acc_x, acc_y, acc_z, temp_base::float8 as temp_base, alerte_le::text, historique_le::text, bouteille_id, reference_frigo_id,
-              arrivee_le::text, posee_le::text, bouge_le::text
+              arrivee_le::text, posee_le::text, bouge_le::text, entrepot_id
          from beacon_ble where mac = $1`, [b.mac]);
     const lisse = lisser(avant?.rssi_lisse, b.rssi);
     const seuil = f ? f.seuil : 1000; // sans frigo : jamais « fort »
@@ -239,6 +239,22 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
           [b.mac, maintenant, motif, nouvelle ? 1 : 0]);
       }
       await q(`update beacon_ble set temp_base = $2::numeric where mac = $1`, [b.mac, base]);
+      if (o && b.acc)
+        await q(`update beacon_ble set acc_x = $2::int, acc_y = $3::int, acc_z = $4::int, acc_le = $5::timestamptz,
+                   orientation_depuis = case when orientation is distinct from $6::text then $5::timestamptz else orientation_depuis end,
+                   orientation = $6::text, orientation_angle = $7::int
+                 where mac = $1`, [b.mac, b.acc.x, b.acc.y, b.acc.z, maintenant, o.orientation, o.angle]);
+    } else if (!f && nomBoitier?.entrepot && avant?.entrepot_id) {
+      // Bouteille en stock, entendue par le boîtier d'un entrepôt : position et mouvements (manipulation dans la cave),
+      // sans seuil de signal, sans alerte ni vente.
+      const o = orientation(b.acc);
+      angle = o?.angle ?? null;
+      const precedente = avant.acc_x != null && avant.acc_y != null && avant.acc_z != null ? { x: avant.acc_x, y: avant.acc_y, z: avant.acc_z } : null;
+      const bouge = mouvement(precedente, o ? b.acc : null, b.secousse_mg);
+      if (bouge) {
+        evenements.push('mouvement');
+        await q(`update beacon_ble set bouge_le = $2::timestamptz, bouge_detail = $3::text where mac = $1`, [b.mac, maintenant, bouge]);
+      }
       if (o && b.acc)
         await q(`update beacon_ble set acc_x = $2::int, acc_y = $3::int, acc_z = $4::int, acc_le = $5::timestamptz,
                    orientation_depuis = case when orientation is distinct from $6::text then $5::timestamptz else orientation_depuis end,
