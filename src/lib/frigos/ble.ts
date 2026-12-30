@@ -306,7 +306,15 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
  * Appaire un beacon (adresse lue sur son QR code ou son étiquette) à un vin du catalogue LVQNEP et à un frigo : il devient une
  * nouvelle bouteille, présente dès que le Pi l'entend dans le frigo. Refusé si le beacon porte déjà une bouteille présente.
  */
-export async function appairerBeacon(q: Base, a: { qr: string; distributeurVinId: string; millesime: number | null; frigoId: string; maintenant?: Date }): Promise<{ ok?: string; erreur?: string }> {
+/**
+ * Destination d'un appairage, telle qu'elle arrive des formulaires (super-admin, app iPhone) : l'id d'un frigo, ou
+ * « entrepot:<id du distributeur> » pour une bouteille en stock dans son entrepôt (sans frigo de destination).
+ */
+export function destinationAppairage(valeur: string): { frigoId: string | null; entrepotId: string | null } {
+  return valeur.startsWith('entrepot:') ? { frigoId: null, entrepotId: valeur.slice('entrepot:'.length) } : { frigoId: valeur, entrepotId: null };
+}
+
+export async function appairerBeacon(q: Base, a: { qr: string; distributeurVinId: string; millesime: number | null; frigoId: string | null; entrepotId?: string | null; maintenant?: Date }): Promise<{ ok?: string; erreur?: string }> {
   const mac = macDuQr(a.qr);
   if (!mac) return { erreur: 'Adresse du beacon illisible : 12 chiffres et lettres A à F, comme sur son étiquette (ex. 78500505AC6D).' };
   const [actuel] = await q<{ bouteille_id: string | null; present: boolean }>(
@@ -314,17 +322,19 @@ export async function appairerBeacon(q: Base, a: { qr: string; distributeurVinId
        from beacon_ble b where b.mac = $1`, [mac]);
   if (actuel?.present) return { erreur: `Le beacon ${macLisible(mac)} porte déjà une bouteille présente dans un frigo : retirez-la d’abord (« Libérer »).` };
   const maintenant = a.maintenant ?? new Date();
-  const bouteille = `ble-${mac}-${Math.floor(maintenant.getTime() / 1000)}`;
-  await q(`insert into beacon_ble (mac, qr, distributeur_vin_id, millesime, frigo_id, bouteille_id, appaire_le) values ($1, $2, $3, $4, $5, $6, $7)
+  // Bouteille du frigo : créée à l'arrivée dans le frigo de destination. En stock à l'entrepôt : pas encore de bouteille de frigo.
+  const bouteille = a.frigoId ? `ble-${mac}-${Math.floor(maintenant.getTime() / 1000)}` : null;
+  await q(`insert into beacon_ble (mac, qr, distributeur_vin_id, millesime, frigo_id, entrepot_id, bouteille_id, appaire_le) values ($1, $2, $3, $4, $5, $6, $7, $8)
            on conflict (mac) do update set qr = excluded.qr, distributeur_vin_id = excluded.distributeur_vin_id, millesime = excluded.millesime,
-             frigo_id = excluded.frigo_id, bouteille_id = excluded.bouteille_id, appaire_le = excluded.appaire_le`,
-    [mac, a.qr.trim().slice(0, 200), a.distributeurVinId, a.millesime, a.frigoId, bouteille, maintenant]);
-  return { ok: `Beacon ${macLisible(mac)} appairé : la bouteille apparaîtra dans le frigo dès que le Pi l’entendra.` };
+             frigo_id = excluded.frigo_id, entrepot_id = excluded.entrepot_id, bouteille_id = excluded.bouteille_id, appaire_le = excluded.appaire_le`,
+    [mac, a.qr.trim().slice(0, 200), a.distributeurVinId, a.millesime, a.frigoId, a.frigoId ? null : a.entrepotId ?? null, bouteille, maintenant]);
+  return { ok: a.frigoId ? `Beacon ${macLisible(mac)} appairé : la bouteille apparaîtra dans le frigo dès que le Pi l’entendra.`
+    : `Beacon ${macLisible(mac)} appairé : bouteille en stock à l’entrepôt.` };
 }
 
 /** Libère un beacon : plus relié à aucune bouteille. Une bouteille encore notée dans le frigo en est retirée, sans vente (correction). */
 export async function libererBeacon(q: Base, mac: string): Promise<void> {
   const [b] = await q<{ bouteille_id: string | null }>('select bouteille_id from beacon_ble where mac = $1', [mac]);
   if (b?.bouteille_id) await q('delete from frigo_bouteille where id = $1', [b.bouteille_id]);
-  await q(`update beacon_ble set distributeur_vin_id = null, millesime = null, frigo_id = null, bouteille_id = null, appaire_le = null where mac = $1`, [mac]);
+  await q(`update beacon_ble set distributeur_vin_id = null, millesime = null, frigo_id = null, entrepot_id = null, bouteille_id = null, appaire_le = null where mac = $1`, [mac]);
 }

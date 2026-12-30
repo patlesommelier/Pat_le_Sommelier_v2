@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import type { Retour } from '@/components/admin/FormulaireAdmin';
-import { appairerBeacon, empreinteJetonBoitier, libererBeacon, nouveauJetonBoitier } from '@/lib/frigos/ble';
+import { appairerBeacon, destinationAppairage, empreinteJetonBoitier, libererBeacon, nouveauJetonBoitier } from '@/lib/frigos/ble';
 import { adresseSite } from '@/lib/comptes/comptes';
 
 const PAGE = '/admin/super/frigos-ble';
@@ -92,14 +92,14 @@ export async function reglerDetection(frigoId: string, f: FormData): Promise<Ret
   return { ok: 'Réglages enregistrés : ils s’appliquent au prochain relevé.' };
 }
 
-/** Appairage d'un beacon (QR code ou adresse de l'étiquette) à un vin et un millésime, dans un frigo. */
+/** Appairage d'un beacon (QR code ou adresse de l'étiquette) à un vin et un millésime, dans un frigo ou en stock dans un entrepôt. */
 export async function appairer(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const vin = txt(f, 'vin'), frigo = txt(f, 'frigo'), qr = txt(f, 'qr');
   if (!qr || !vin || !frigo) return { erreur: 'Indiquez le beacon, le vin et le frigo.' };
   const m = txt(f, 'millesime');
   const millesime = m && /^\d{4}$/.test(m) ? Number(m) : null;
-  const r = await appairerBeacon(requete, { qr, distributeurVinId: vin, millesime, frigoId: frigo });
+  const r = await appairerBeacon(requete, { qr, distributeurVinId: vin, millesime, ...destinationAppairage(frigo) });
   revalidatePath(PAGE);
   return r;
 }
