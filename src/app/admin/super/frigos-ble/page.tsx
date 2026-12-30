@@ -8,7 +8,7 @@ import { BoutonSupprimer } from '@/components/admin/BoutonSupprimer';
 import { exigerAdmin } from '@/lib/admin/auth';
 import { requete } from '@/lib/db';
 import { vinsDuFrigo } from '@/lib/centiloc/appairage';
-import { dansLeFrigo, macLisible } from '@/lib/frigos/ble';
+import { dansLeFrigo, macLisible, pourcentagePile } from '@/lib/frigos/ble';
 import Link from 'next/link';
 import { appairer, choisirReference, creerBoitier, liberer, marquerVerifiee, reglerDetection, renouvelerJeton, supprimerBoitier } from '../frigos-ble-actions';
 
@@ -23,8 +23,18 @@ const ilYa = (iso: string | null) => {
 /** Un boîtier est « en ligne » s'il a envoyé un relevé dans les 2 dernières minutes (il en envoie un toutes les 30 secondes). */
 const enLigne = (iso: string | null) => Boolean(iso && Date.now() - new Date(iso).getTime() < 120_000);
 
-export default async function FrigosBle() {
+/** Tri et filtres du tableau des beacons (dans l'adresse de la page : ?tri=pile&sens=desc&frigo=…&vin=…&etat=…). */
+type Filtres = { tri?: string; sens?: string; frigo?: string; vin?: string; etat?: string };
+const ETATS: Record<string, string> = {
+  frigo: 'Présente', posee: 'Présente et posée', rangement: 'Présente, pas encore posée', faible: 'Signal faible', sortie: 'Sortie',
+  'pas-vue': 'Pas encore vue', libre: 'Libre', reference: 'Référence du frigo', verifier: '⚠ À vérifier',
+};
+const COLONNES: [string, string][] = [['vin', 'Bouteille'], ['frigo', 'Frigo'], ['etat', 'État'], ['position', 'Position'],
+  ['mouvement', 'Dernier mouvement'], ['temp', 'Temp. (puce)'], ['signal', 'Signal (lissé)'], ['pile', 'Pile'], ['entendu', 'Entendu']];
+
+export default async function FrigosBle({ searchParams }: { searchParams: Promise<Filtres> }) {
   await exigerAdmin();
+  const filtres = await searchParams;
   const [boitiers, frigos, restaurants, beacons, vins] = await Promise.all([
     requete<{ id: string; nom: string; frigo_id: string | null; frigo: string | null; restaurant: string | null; vu_le: string | null; version: string | null; beacons_vus: number | null }>(
       `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.vu_le::text, b.version, b.beacons_vus
@@ -62,10 +72,60 @@ export default async function FrigosBle() {
     if (!b.present) return <span className="discret">Pas encore vue dans le frigo</span>;
     if (b.absente_depuis) return <b style={{ color: '#B3261E' }}>Sortie {ilYa(b.absente_depuis)}</b>;
     if (!dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)) return <b style={{ color: '#B26A00' }}>Signal faible…</b>;
-    // Posée : plus aucun mouvement pendant 5 minutes après son arrivée ; avant, elle est encore en train d'être rangée.
-    return <><b style={{ color: '#2E9E5B' }}>Dans le frigo</b><div className="petit discret">{b.posee_le ? `posée depuis ${quand(b.posee_le)}`
-      : b.arrivee_le ? `arrivée ${ilYa(b.arrivee_le)}, pas encore posée` : ''}</div></>;
+    return <b style={{ color: '#2E9E5B' }}>Présente</b>;
   };
+  // État de chaque beacon en un code, pour le tri et les filtres (même ordre que l'affichage de la colonne « État »).
+  const codeEtat = (b: (typeof beacons)[number]) => {
+    if (b.reference) return 'reference';
+    if (!b.vin) return 'libre';
+    if (!b.present) return 'pas-vue';
+    if (b.absente_depuis) return 'sortie';
+    if (!dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)) return 'faible';
+    return b.posee_le ? 'posee' : 'rangement';
+  };
+  const ORDRE_ETAT = ['posee', 'rangement', 'faible', 'sortie', 'pas-vue', 'reference', 'libre'];
+  const garde = (b: (typeof beacons)[number]) => {
+    if (filtres.frigo && (b.frigo_id ?? 'aucun') !== filtres.frigo) return false;
+    if (filtres.vin && (b.vin ?? '') !== filtres.vin) return false;
+    const e = codeEtat(b);
+    if (filtres.etat === 'frigo') return e === 'posee' || e === 'rangement';
+    if (filtres.etat === 'verifier') return aVerifier(b);
+    return !filtres.etat || e === filtres.etat;
+  };
+  const cle = (b: (typeof beacons)[number]): string | number | null => {
+    const t = (iso: string | null) => (iso ? new Date(iso).getTime() : null);
+    switch (filtres.tri) {
+      case 'vin': return b.vin ? `${b.vin} ${b.millesime ?? ''}`.toLowerCase() : null;
+      case 'frigo': return b.frigo?.toLowerCase() ?? null;
+      case 'etat': return ORDRE_ETAT.indexOf(codeEtat(b)) - (aVerifier(b) ? 0.5 : 0);
+      case 'position': return b.orientation ?? null;
+      case 'mouvement': return t(b.bouge_le);
+      case 'temp': return b.temp_c;
+      case 'signal': return b.rssi_lisse;
+      case 'pile': return b.batterie_mv;
+      case 'entendu': return t(b.vu_le);
+      default: return null;
+    }
+  };
+  const sens = filtres.sens === 'desc' ? -1 : 1;
+  const affiches = beacons.filter(garde);
+  if (filtres.tri && COLONNES.some(([k]) => k === filtres.tri))
+    affiches.sort((a, b) => {
+      const ka = cle(a), kb = cle(b);
+      if (ka == null && kb == null) return 0;
+      if (ka == null) return 1; // sans valeur : toujours en bas
+      if (kb == null) return -1;
+      return (typeof ka === 'number' && typeof kb === 'number' ? ka - kb : String(ka).localeCompare(String(kb), 'fr')) * sens;
+    });
+  const lien = (changes: Filtres) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...filtres, ...changes })) if (v) p.set(k, v);
+    const q = p.toString();
+    return `/admin/super/frigos-ble${q ? `?${q}` : ''}#beacons`;
+  };
+  const frigosDesBeacons = [...new Map(beacons.filter((b) => b.frigo_id).map((b) => [b.frigo_id!, b.frigo ?? b.frigo_id!])).entries()];
+  const vinsDesBeacons = [...new Set(beacons.map((b) => b.vin).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const filtre = Boolean(filtres.frigo || filtres.vin || filtres.etat);
   // Position de la bouteille : seulement tant que son beacon est dans le frigo (mesurée dans le frigo, ignorée ailleurs).
   const position = (b: (typeof beacons)[number]) => {
     if (!b.orientation || !dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)) return <span className="discret">—</span>;
@@ -180,38 +240,75 @@ export default async function FrigosBle() {
             <thead><tr><th>Bouteille</th><th>Frigo</th><th>Quand</th><th>Ce qui a été vu</th><th>Fois</th><th /></tr></thead>
             <tbody>{alertes.map((b) => (
               <tr key={b.mac}>
-                <td><b>{b.vin}{b.millesime ? ` ${b.millesime}` : ''}</b><div className="petit discret"><code>{macLisible(b.mac)}</code></div></td>
+                <td><b>{b.vin}{b.millesime ? ` ${b.millesime}` : ''}</b></td>
                 <td className="petit">{b.frigo ?? '—'}</td>
                 <td>{ilYa(b.alerte_le)}<div className="petit discret">{quand(b.alerte_le)}</div></td>
                 <td className="petit">{b.alerte_detail}</td>
                 <td>{b.alertes_nb}</td>
                 <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
-                  <Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Historique</Link>
+                  <Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Détail</Link>
                   <FormulaireAdmin action={marquerVerifiee.bind(null, b.mac)}><button className="btn petit">Vérifiée</button></FormulaireAdmin>
                 </div></td>
               </tr>))}</tbody>
           </table></div>
         </section>)}
 
-      <section className="carte-bo pile" style={{ gap: 10 }}>
+      <section id="beacons" className="carte-bo pile" style={{ gap: 10 }}>
         <h2 style={{ margin: 0 }}>Beacons</h2>
-        {!beacons.length ? <p className="discret" style={{ margin: 0 }}>Aucun beacon entendu ni appairé pour l’instant.</p> : (
+        {beacons.length > 0 && (
+          // Filtres : frigo, vin, état (formulaire simple, le tri choisi est gardé).
+          <form method="get" action="/admin/super/frigos-ble#beacons" className="ligne-actions" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
+            {filtres.tri && <input type="hidden" name="tri" value={filtres.tri} />}
+            {filtres.sens && <input type="hidden" name="sens" value={filtres.sens} />}
+            <div className="champ"><label htmlFor="f-frigo">Frigo</label>
+              <select id="f-frigo" name="frigo" defaultValue={filtres.frigo ?? ''}>
+                <option value="">Tous</option>
+                {frigosDesBeacons.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+                <option value="aucun">Aucun frigo</option>
+              </select></div>
+            <div className="champ"><label htmlFor="f-vin">Vin</label>
+              <select id="f-vin" name="vin" defaultValue={filtres.vin ?? ''}>
+                <option value="">Tous</option>
+                {vinsDesBeacons.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select></div>
+            <div className="champ"><label htmlFor="f-etat">État</label>
+              <select id="f-etat" name="etat" defaultValue={filtres.etat ?? ''}>
+                <option value="">Tous</option>
+                {Object.entries(ETATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select></div>
+            <button className="btn petit">Filtrer</button>
+            {filtre && <Link className="btn fantome petit" href={lien({ frigo: undefined, vin: undefined, etat: undefined })}>Tout afficher</Link>}
+            <span className="petit discret" style={{ alignSelf: 'center' }}>{affiches.length} sur {beacons.length}</span>
+          </form>)}
+        {!beacons.length ? <p className="discret" style={{ margin: 0 }}>Aucun beacon entendu ni appairé pour l’instant.</p> : !affiches.length ? <p className="discret" style={{ margin: 0 }}>Aucun beacon ne correspond à ces filtres.</p> : (
           <div className="tableau"><table>
-            <thead><tr><th>Beacon</th><th>Bouteille</th><th>Frigo</th><th>État</th><th>Position</th><th>Dernier mouvement</th><th>Temp. (puce)</th><th>Signal (lissé)</th><th>Pile</th><th>Entendu</th><th /></tr></thead>
-            <tbody>{beacons.map((b) => (
+            <thead><tr>{COLONNES.map(([k, libelle]) => {
+              // En-tête cliquable : tri croissant, puis décroissant au second clic.
+              const actif = filtres.tri === k;
+              return <th key={k} aria-sort={actif ? (sens === 1 ? 'ascending' : 'descending') : undefined}>
+                <Link href={lien({ tri: k, sens: actif && sens === 1 ? 'desc' : 'asc' })} style={{ color: 'inherit', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                  {libelle}{actif ? (sens === 1 ? ' ▲' : ' ▼') : ''}
+                </Link></th>;
+            })}<th /></tr></thead>
+            <tbody>{affiches.map((b) => (
               <tr key={b.mac}>
-                <td className="petit"><code>{macLisible(b.mac)}</code></td>
-                <td>{b.vin ? `${b.vin}${b.millesime ? ` ${b.millesime}` : ''}` : '—'}</td>
+                {/* Numéro du beacon : seulement dans le détail de la bouteille (bouton « Historique »). */}
+                <td>{b.vin ? `${b.vin}${b.millesime ? ` ${b.millesime}` : ''}` : <span className="discret">{b.reference ? 'Beacon de référence' : 'Beacon libre'}</span>}</td>
                 <td className="petit">{b.frigo ?? '—'}</td>
                 <td>{etat(b)}{aVerifier(b) && <div className="petit"><b style={{ color: '#B3261E' }}>⚠ À vérifier</b> : manipulée sans sortir</div>}</td>
                 <td>{position(b)}</td>
                 <td>{bougee(b)}</td>
                 <td>{b.temp_c != null ? `${b.temp_c.toFixed(1).replace('.', ',')} °C` : '—'}</td>
                 <td>{b.rssi_lisse != null ? `${b.rssi_lisse} dBm` : '—'}<div className="petit discret">dernier : {b.rssi ?? '—'}</div></td>
-                <td>{b.batterie_mv ? <span style={{ color: b.batterie_mv < 2600 ? '#B3261E' : undefined }}>{(b.batterie_mv / 1000).toFixed(2).replace('.', ',')} V</span> : '—'}</td>
+                <td>{b.batterie_mv ? (() => {
+                  const pct = pourcentagePile(b.batterie_mv) ?? 0;
+                  // Pile faible (moins de 25 %) : à changer bientôt.
+                  return <><b style={{ color: pct < 25 ? '#B3261E' : undefined }}>{pct < 25 ? '⚠ ' : ''}≈ {pct} %</b>
+                    <div className="petit discret">{(b.batterie_mv / 1000).toFixed(2).replace('.', ',')} V{pct < 25 ? ' · à changer' : ''}</div></>;
+                })() : '—'}</td>
                 <td className="petit">{ilYa(b.vu_le)}</td>
                 <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
-                  <Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Historique</Link>
+                  <Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Détail</Link>
                   {b.vin && <FormulaireAdmin action={liberer.bind(null, b.mac)}><button className="btn fantome petit">Libérer</button></FormulaireAdmin>}
                 </div></td>
               </tr>))}</tbody>

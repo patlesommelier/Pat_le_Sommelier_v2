@@ -37,6 +37,22 @@ export function macDuQr(texte: string): string | null {
 export const nouveauJetonBoitier = () => `qvb_${randomBytes(24).toString('base64url')}`;
 export const empreinteJetonBoitier = (jeton: string) => createHash('sha256').update(jeton).digest('hex');
 
+/**
+ * Pourcentage approximatif de la pile d'un beacon (pile bouton au lithium, 3 V) d'après sa tension : elle reste presque
+ * stable la plus grande partie de sa vie puis chute à la fin, d'où une courbe plutôt qu'une règle de trois. Le froid du
+ * frigo la fait aussi baisser un peu : à lire comme une indication. null : tension inconnue.
+ */
+const COURBE_PILE: [number, number][] = [[3000, 100], [2950, 90], [2900, 80], [2850, 70], [2800, 60], [2750, 50], [2700, 40], [2600, 25], [2500, 15], [2400, 8], [2200, 2], [2000, 0]];
+export function pourcentagePile(mv: number | null | undefined): number | null {
+  if (mv == null || !Number.isFinite(mv) || mv <= 0) return null;
+  if (mv >= COURBE_PILE[0][0]) return 100;
+  for (let i = 1; i < COURBE_PILE.length; i++) {
+    const [v1, p1] = COURBE_PILE[i - 1], [v2, p2] = COURBE_PILE[i];
+    if (mv >= v2) return Math.round(p2 + ((mv - v2) / (v1 - v2)) * (p1 - p2));
+  }
+  return 0;
+}
+
 /** Signal lissé : moyenne glissante (70 % l'ancien, 30 % le nouveau), pour ne pas réagir à une mesure isolée. */
 export const lisser = (ancien: number | null | undefined, nouveau: number) => (ancien == null ? nouveau : Math.round(0.7 * ancien + 0.3 * nouveau));
 

@@ -110,3 +110,13 @@ test('ble : bouteille posée dans le frigo après 5 minutes sans mouvement', asy
   assert.equal(estPosee(t(0), t(3), t(8)), true);
   assert.equal(estPosee(null, null, t(8)), false);
 });
+
+test('ble : pourcentage approximatif de la pile d’après sa tension', async () => {
+  const { pourcentagePile } = await import('../src/lib/frigos/ble');
+  assert.equal(pourcentagePile(3100), 100);
+  assert.equal(pourcentagePile(2968), 94);
+  assert.equal(pourcentagePile(2890), 78);
+  assert.equal(pourcentagePile(2650), 33);
+  assert.equal(pourcentagePile(1900), 0);
+  assert.equal(pourcentagePile(null), null);
+});
