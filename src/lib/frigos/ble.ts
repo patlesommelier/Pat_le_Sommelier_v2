@@ -172,8 +172,10 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   // Le frigo est vu « connecté » à chaque relevé (statut 0) : un Pi qui ne répond plus ne retire aucune bouteille.
   if (f) await q(`update frigo set statut = 0, statut_depuis = case when statut is distinct from 0 then $2::timestamptz else statut_depuis end, synchro_le = $2::timestamptz where id = $1`, [f.id, maintenant]);
   // Boîtier sans frigo (chez le vigneron, en transport) : les beacons entendus alimentent seulement l'historique.
-  const [nomBoitier] = f ? [] : await q<{ nom: string }>('select nom from boitier_ble where id = $1', [boitier.id]);
-  const lieu = f?.lieu ?? nomBoitier?.nom ?? null;
+  // Dans l'entrepôt d'un distributeur : « LVQNEP · Warehouse » (distributeur · nom du boîtier).
+  const [nomBoitier] = f ? [] : await q<{ nom: string; entrepot: string | null }>(
+    'select b.nom, d.nom as entrepot from boitier_ble b left join distributeur d on d.id = b.distributeur_id where b.id = $1', [boitier.id]);
+  const lieu = f?.lieu ?? (nomBoitier ? (nomBoitier.entrepot ? `${nomBoitier.entrepot} · ${nomBoitier.nom}` : nomBoitier.nom) : null);
   // Température du frigo : son beacon de référence (s'il en a un), pour ne pas prendre une porte restée ouverte pour une manipulation.
   const [ref] = f ? await q<{ temp: number | null; base: number | null }>(
     'select temp_c::float8 as temp, temp_base::float8 as base from beacon_ble where reference_frigo_id = $1 order by vu_le desc nulls last limit 1', [f.id]) : [];

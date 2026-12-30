@@ -20,23 +20,49 @@ async function messageJeton(jeton: string) {
 /**
  * Nouveau boîtier, relié à un frigo existant, ou à un nouveau frigo créé pour le restaurant choisi (suivi par Quid Vinum).
  */
+/**
+ * Lieu choisi dans le formulaire : un frigo existant, un nouveau frigo (créé pour le restaurant choisi), l'entrepôt d'un
+ * distributeur (« entrepot:<id> ») ou aucun (chez le vigneron, en transport). Sans frigo, le boîtier alimente seulement
+ * l'historique des bouteilles : ni présence ni vente.
+ */
+async function lieuDuFormulaire(f: FormData): Promise<{ frigo: string | null; distributeur: string | null } | { erreur: string }> {
+  const choix = txt(f, 'frigo');
+  if (!choix || choix === 'aucun') return { frigo: null, distributeur: null };
+  if (choix.startsWith('entrepot:')) return { frigo: null, distributeur: choix.slice('entrepot:'.length) };
+  if (choix !== 'nouveau') return { frigo: choix, distributeur: null };
+  const resto = txt(f, 'restaurant');
+  if (!resto) return { erreur: 'Choisissez le restaurant du nouveau frigo.' };
+  const frigo = `ble-${randomUUID().slice(0, 8)}`;
+  await requete(`insert into frigo (id, restaurant_id, nom, capacite, statut, synchro_le, cycle, source) values ($1, $2, $3, 48, 1, now(), 0, 'quidvinum')`,
+    [frigo, resto, txt(f, 'frigo_nom') ?? 'Frigo']);
+  return { frigo, distributeur: null };
+}
+
 export async function creerBoitier(f: FormData): Promise<Retour> {
   await exigerAdmin();
   const nom = txt(f, 'nom') ?? 'Raspberry Pi';
-  let frigo = txt(f, 'frigo');
-  // Boîtier sans frigo : chez le vigneron, à l'entrepôt ou en transport, il alimente seulement l'historique des bouteilles.
-  if (frigo === 'aucun') frigo = null;
-  else if (frigo === 'nouveau') {
-    const resto = txt(f, 'restaurant');
-    if (!resto) return { erreur: 'Choisissez le restaurant du nouveau frigo.' };
-    frigo = `ble-${randomUUID().slice(0, 8)}`;
-    await requete(`insert into frigo (id, restaurant_id, nom, capacite, statut, synchro_le, cycle, source) values ($1, $2, $3, 48, 1, now(), 0, 'quidvinum')`,
-      [frigo, resto, txt(f, 'frigo_nom') ?? 'Frigo']);
-  }
+  const lieu = await lieuDuFormulaire(f);
+  if ('erreur' in lieu) return lieu;
   const jeton = nouveauJetonBoitier();
-  await requete('insert into boitier_ble (id, frigo_id, nom, jeton) values ($1, $2, $3, $4)', [`pi-${randomUUID().slice(0, 8)}`, frigo, nom.slice(0, 60), empreinteJetonBoitier(jeton)]);
+  await requete('insert into boitier_ble (id, frigo_id, distributeur_id, nom, jeton) values ($1, $2, $3, $4, $5)',
+    [`pi-${randomUUID().slice(0, 8)}`, lieu.frigo, lieu.distributeur, nom.slice(0, 60), empreinteJetonBoitier(jeton)]);
   revalidatePath(PAGE);
   return { ok: await messageJeton(jeton) };
+}
+
+/**
+ * Boîtier déplacé (autre frigo, entrepôt, transport) : son jeton reste le même, rien à changer sur le Pi. Les bouteilles
+ * appairées à l'ancien frigo n'en sortent pas toutes seules (plus aucun relevé de ce frigo) : libérez-les avant.
+ */
+export async function deplacerBoitier(id: string, f: FormData): Promise<Retour> {
+  await exigerAdmin();
+  const lieu = await lieuDuFormulaire(f);
+  if ('erreur' in lieu) return lieu;
+  const nom = txt(f, 'nom');
+  await requete('update boitier_ble set frigo_id = $2, distributeur_id = $3, nom = coalesce($4, nom) where id = $1',
+    [id, lieu.frigo, lieu.distributeur, nom?.slice(0, 60) ?? null]);
+  revalidatePath(PAGE);
+  return { ok: 'Boîtier déplacé : le nouveau lieu s’applique au prochain relevé du Pi (jeton inchangé).' };
 }
 
 /** Nouveau jeton (Pi réinstallé, jeton perdu) : l'ancien ne marche plus. */

@@ -10,7 +10,7 @@ import { requete } from '@/lib/db';
 import { vinsDuFrigo } from '@/lib/centiloc/appairage';
 import { dansLeFrigo, macLisible, pourcentagePile } from '@/lib/frigos/ble';
 import Link from 'next/link';
-import { appairer, choisirReference, creerBoitier, liberer, marquerVerifiee, reglerDetection, renouvelerJeton, supprimerBoitier } from '../frigos-ble-actions';
+import { appairer, choisirReference, creerBoitier, deplacerBoitier, liberer, marquerVerifiee, reglerDetection, renouvelerJeton, supprimerBoitier } from '../frigos-ble-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,10 +35,12 @@ const COLONNES: [string, string][] = [['vin', 'Bouteille'], ['frigo', 'Frigo'], 
 export default async function FrigosBle({ searchParams }: { searchParams: Promise<Filtres> }) {
   await exigerAdmin();
   const filtres = await searchParams;
-  const [boitiers, frigos, restaurants, beacons, vins] = await Promise.all([
-    requete<{ id: string; nom: string; frigo_id: string | null; frigo: string | null; restaurant: string | null; vu_le: string | null; version: string | null; beacons_vus: number | null }>(
-      `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.vu_le::text, b.version, b.beacons_vus
-         from boitier_ble b left join frigo f on f.id = b.frigo_id left join restaurant r on r.id = f.restaurant_id order by r.nom, f.nom, b.nom`),
+  const [boitiers, frigos, restaurants, beacons, vins, entrepots] = await Promise.all([
+    requete<{ id: string; nom: string; frigo_id: string | null; frigo: string | null; restaurant: string | null; distributeur_id: string | null; entrepot: string | null;
+      vu_le: string | null; version: string | null; beacons_vus: number | null }>(
+      `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.distributeur_id, d.nom as entrepot, b.vu_le::text, b.version, b.beacons_vus
+         from boitier_ble b left join frigo f on f.id = b.frigo_id left join restaurant r on r.id = f.restaurant_id
+         left join distributeur d on d.id = b.distributeur_id order by r.nom, f.nom, b.nom`),
     requete<{ id: string; nom: string; restaurant: string; source: string; seuil: number; delai: number; ble: boolean }>(
       `select f.id, f.nom, r.nom as restaurant, f.source, f.ble_seuil_rssi as seuil, f.ble_delai_sortie_s as delai,
               exists (select 1 from boitier_ble b where b.frigo_id = f.id) as ble
@@ -57,7 +59,16 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
          left join frigo rf on rf.id = b.reference_frigo_id left join restaurant rr on rr.id = rf.restaurant_id
         order by (b.distributeur_vin_id is null), r.nom, f.nom, dv.libelle, b.mac`),
     vinsDuFrigo(requete),
+    // Entrepôts : ceux des distributeurs (la cave de LVQNEP), pour y installer un boîtier sans frigo.
+    requete<{ id: string; nom: string }>(`select id, nom from distributeur order by nom`),
   ]);
+  // Choix du lieu d'un boîtier (création et déplacement) : mêmes options.
+  const optionsLieu = (avecNouveau: boolean) => <>
+    {avecNouveau && <option value="nouveau">Nouveau frigo…</option>}
+    {entrepots.map((d) => <option key={d.id} value={`entrepot:${d.id}`}>Entrepôt de {d.nom} (historique seulement)</option>)}
+    <option value="aucun">Aucun : chez le vigneron ou en transport (historique seulement)</option>
+    {frigos.map((f) => <option key={f.id} value={f.id}>{f.restaurant} · {f.nom}{f.source === 'winems' ? ' (WineMS)' : ''}</option>)}
+  </>;
   const frigosBle = frigos.filter((f) => f.ble);
   /**
    * Alerte « manipulée sans sortir » : mouvement ou hausse de température dans le frigo, et la bouteille y est encore
@@ -147,15 +158,25 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
         {!boitiers.length && <p className="discret" style={{ margin: 0 }}>Aucun boîtier pour l’instant.</p>}
         {boitiers.length > 0 && (
           <div className="tableau"><table>
-            <thead><tr><th>Boîtier</th><th>Frigo</th><th>Dernier relevé</th><th>Beacons entendus</th><th>Version</th><th /></tr></thead>
+            <thead><tr><th>Boîtier</th><th>Lieu</th><th>Dernier relevé</th><th>Beacons entendus</th><th>Version</th><th /></tr></thead>
             <tbody>{boitiers.map((b) => (
               <tr key={b.id}>
                 <td><b>{b.nom}</b><div className="petit discret">{b.id}</div></td>
-                <td>{b.frigo ? `${b.restaurant} · ${b.frigo}` : <span className="discret">Aucun (historique seulement)</span>}</td>
+                <td>{b.frigo ? `${b.restaurant} · ${b.frigo}` : b.entrepot ? <>Entrepôt de {b.entrepot}<div className="petit discret">historique seulement</div></>
+                  : <span className="discret">Aucun (historique seulement)</span>}</td>
                 <td><b style={{ color: enLigne(b.vu_le) ? '#2E9E5B' : '#B3261E' }}>{enLigne(b.vu_le) ? 'En ligne' : 'Hors ligne'}</b><div className="petit">{quand(b.vu_le)}</div></td>
                 <td>{b.beacons_vus ?? '—'}</td>
                 <td className="petit">{b.version ?? '—'}</td>
                 <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
+                  {/* Déplacer le boîtier : autre lieu, même jeton (rien à changer sur le Pi). */}
+                  <details><summary className="petit" style={{ cursor: 'pointer' }}>Déplacer</summary>
+                    <FormulaireResultat action={deplacerBoitier.bind(null, b.id)} className="pile" style={{ gap: 6, alignItems: 'flex-end', maxWidth: 420, marginTop: 6 }}>
+                      <select name="frigo" aria-label="Nouveau lieu" defaultValue={b.frigo_id ?? (b.distributeur_id ? `entrepot:${b.distributeur_id}` : 'aucun')}>{optionsLieu(false)}</select>
+                      <input name="nom" aria-label="Nom du boîtier" defaultValue={b.nom} maxLength={60} />
+                      <span className="petit discret" style={{ textAlign: 'right' }}>Libérez d’abord les bouteilles de l’ancien frigo.</span>
+                      <button className="btn petit">Déplacer</button>
+                    </FormulaireResultat>
+                  </details>
                   <FormulaireResultat action={renouvelerJeton.bind(null, b.id)} className="pile" style={{ gap: 6, alignItems: 'flex-end', maxWidth: 420 }}><button className="btn fantome petit">Nouveau jeton</button></FormulaireResultat>
                   <BoutonSupprimer action={supprimerBoitier.bind(null, b.id)} libelle="Supprimer" className="btn fantome petit" question={`Supprimer le boîtier « ${b.nom} » ? Son jeton ne marchera plus.`} />
                 </div></td>
@@ -165,12 +186,8 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
           <b>Ajouter un boîtier</b>
           <div className="ligne-actions" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
             <div className="champ"><label htmlFor="b-nom">Nom</label><input id="b-nom" name="nom" placeholder="frigo-pi-1" maxLength={60} /></div>
-            <div className="champ"><label htmlFor="b-frigo">Frigo</label>
-              <select id="b-frigo" name="frigo" defaultValue="nouveau">
-                <option value="nouveau">Nouveau frigo…</option>
-                <option value="aucun">Aucun : chez le vigneron, à l’entrepôt ou en transport (historique seulement)</option>
-                {frigos.map((f) => <option key={f.id} value={f.id}>{f.restaurant} · {f.nom}{f.source === 'winems' ? ' (WineMS)' : ''}</option>)}
-              </select></div>
+            <div className="champ"><label htmlFor="b-frigo">Lieu</label>
+              <select id="b-frigo" name="frigo" defaultValue="nouveau">{optionsLieu(true)}</select></div>
             <div className="champ"><label htmlFor="b-resto">Restaurant (nouveau frigo)</label>
               <select id="b-resto" name="restaurant" defaultValue=""><option value="" disabled>Choisir…</option>{restaurants.map((r) => <option key={r.id} value={r.id}>{r.nom}</option>)}</select></div>
             <div className="champ"><label htmlFor="b-fnom">Nom du nouveau frigo</label><input id="b-fnom" name="frigo_nom" placeholder="Frigo de la salle" maxLength={60} /></div>
