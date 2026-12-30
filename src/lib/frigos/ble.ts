@@ -275,6 +275,11 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   if (f.source !== 'quidvinum') return f.restaurant_id;
 
   // 2. Bouteille vendue (sortie depuis 30 minutes, retirée du frigo par les ventes) : son beacon est libéré pour une autre bouteille.
+  // Sa fiche est close à la date de la vente : l'historique de la bouteille reste consultable.
+  await q(`update beacon_bouteille bb set fin_le = coalesce(v.sortie_le, $2::timestamptz), fin_motif = 'vendue'
+             from beacon_ble b join frigo_vente v on v.bouteille_id = b.bouteille_id
+            where bb.id = b.bouteille_id and bb.fin_le is null and b.frigo_id = $1
+              and not exists (select 1 from frigo_bouteille fb where fb.id = b.bouteille_id)`, [f.id, maintenant]);
   await q(`update beacon_ble b set distributeur_vin_id = null, millesime = null, frigo_id = null, bouteille_id = null, appaire_le = null
             where b.frigo_id = $1 and b.bouteille_id is not null
               and exists (select 1 from frigo_vente v where v.bouteille_id = b.bouteille_id)
@@ -333,23 +338,40 @@ export function destinationAppairage(valeur: string): { frigoId: string | null; 
 export async function appairerBeacon(q: Base, a: { qr: string; distributeurVinId: string; millesime: number | null; frigoId: string | null; entrepotId?: string | null; maintenant?: Date }): Promise<{ ok?: string; erreur?: string }> {
   const mac = macDuQr(a.qr);
   if (!mac) return { erreur: 'Adresse du beacon illisible : 12 chiffres et lettres A à F, comme sur son étiquette (ex. 78500505AC6D).' };
-  const [actuel] = await q<{ bouteille_id: string | null; present: boolean }>(
-    `select b.bouteille_id, exists (select 1 from frigo_bouteille fb where fb.id = b.bouteille_id and fb.absente_depuis is null) as present
+  const [actuel] = await q<{ bouteille_id: string | null; present: boolean; distributeur_vin_id: string | null; millesime: number | null; appaire_le: string | null }>(
+    `select b.bouteille_id, exists (select 1 from frigo_bouteille fb where fb.id = b.bouteille_id and fb.absente_depuis is null) as present,
+            b.distributeur_vin_id, b.millesime, b.appaire_le::text
        from beacon_ble b where b.mac = $1`, [mac]);
   if (actuel?.present) return { erreur: `Le beacon ${macLisible(mac)} porte déjà une bouteille présente dans un frigo : retirez-la d’abord (« Libérer »).` };
   const maintenant = a.maintenant ?? new Date();
-  // Bouteille du frigo : créée à l'arrivée dans le frigo de destination. En stock à l'entrepôt : pas encore de bouteille de frigo.
-  const bouteille = a.frigoId ? `ble-${mac}-${Math.floor(maintenant.getTime() / 1000)}` : null;
+  // Même vin, même millésime (ex. envoyée de l'entrepôt vers un frigo) : c'est la même bouteille, elle garde son identifiant et
+  // son historique depuis le premier appairage. Sinon : nouvelle bouteille, la précédente du beacon est close.
+  const meme = Boolean(actuel?.bouteille_id && actuel.appaire_le && actuel.distributeur_vin_id === a.distributeurVinId && (actuel.millesime ?? null) === a.millesime);
+  const appaire = meme ? new Date(actuel!.appaire_le!) : maintenant;
+  // Identifiant de la bouteille (aussi celui de la bouteille du frigo, créée à son arrivée dans le frigo de destination).
+  const bouteille = meme ? actuel!.bouteille_id! : `ble-${mac}-${Math.floor(maintenant.getTime() / 1000)}`;
+  if (!meme) {
+    await fermerFiche(q, mac, maintenant, 'réappairé');
+    await q(`insert into beacon_bouteille (id, mac, distributeur_vin_id, libelle, millesime, appaire_le)
+             select $1, $2, $3, (select libelle from distributeur_vin where id = $3), $4, $5 on conflict (id) do nothing`,
+      [bouteille, mac, a.distributeurVinId, a.millesime, maintenant]);
+  }
   await q(`insert into beacon_ble (mac, qr, distributeur_vin_id, millesime, frigo_id, entrepot_id, bouteille_id, appaire_le) values ($1, $2, $3, $4, $5, $6, $7, $8)
            on conflict (mac) do update set qr = excluded.qr, distributeur_vin_id = excluded.distributeur_vin_id, millesime = excluded.millesime,
              frigo_id = excluded.frigo_id, entrepot_id = excluded.entrepot_id, bouteille_id = excluded.bouteille_id, appaire_le = excluded.appaire_le`,
-    [mac, a.qr.trim().slice(0, 200), a.distributeurVinId, a.millesime, a.frigoId, a.frigoId ? null : a.entrepotId ?? null, bouteille, maintenant]);
+    [mac, a.qr.trim().slice(0, 200), a.distributeurVinId, a.millesime, a.frigoId, a.frigoId ? null : a.entrepotId ?? null, bouteille, appaire]);
   return { ok: a.frigoId ? `Beacon ${macLisible(mac)} appairé : la bouteille apparaîtra dans le frigo dès que le Pi l’entendra.`
     : `Beacon ${macLisible(mac)} appairé : bouteille en stock à l’entrepôt.` };
 }
 
+/** Clôt la fiche de la bouteille en cours d'un beacon (son historique reste consultable). */
+async function fermerFiche(q: Base, mac: string, maintenant: Date, motif: string): Promise<void> {
+  await q(`update beacon_bouteille set fin_le = $2::timestamptz, fin_motif = $3 where mac = $1 and fin_le is null`, [mac, maintenant, motif]);
+}
+
 /** Libère un beacon : plus relié à aucune bouteille. Une bouteille encore notée dans le frigo en est retirée, sans vente (correction). */
-export async function libererBeacon(q: Base, mac: string): Promise<void> {
+export async function libererBeacon(q: Base, mac: string, maintenant = new Date()): Promise<void> {
+  await fermerFiche(q, mac, maintenant, 'libérée');
   const [b] = await q<{ bouteille_id: string | null }>('select bouteille_id from beacon_ble where mac = $1', [mac]);
   if (b?.bouteille_id) await q('delete from frigo_bouteille where id = $1', [b.bouteille_id]);
   await q(`update beacon_ble set distributeur_vin_id = null, millesime = null, frigo_id = null, entrepot_id = null, bouteille_id = null, appaire_le = null where mac = $1`, [mac]);

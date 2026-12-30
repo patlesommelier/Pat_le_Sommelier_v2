@@ -14,6 +14,8 @@ import { appairer, choisirReference, creerBoitier, deplacerBoitier, liberer, mar
 
 export const dynamic = 'force-dynamic';
 
+const quandCourt = (iso: string) => new Date(iso).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
 const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
 const ilYa = (iso: string | null) => {
   if (!iso) return 'jamais';
@@ -71,6 +73,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
     {frigos.map((f) => <option key={f.id} value={f.id}>{f.restaurant} · {f.nom}{f.source === 'winems' ? ' (WineMS)' : ''}</option>)}
   </>;
   const frigosBle = frigos.filter((f) => f.ble);
+  // Bouteilles sorties (vendues, libérées) : leur fiche garde leur historique de température et de mouvements.
+  const sorties = await requete<{ id: string; libelle: string | null; millesime: number | null; appaire_le: string; fin_le: string; fin_motif: string | null }>(
+    `select id, libelle, millesime, appaire_le::text, fin_le::text, fin_motif from beacon_bouteille where fin_le is not null order by fin_le desc limit 100`);
   // Entrepôts équipés d'un boîtier : on y appaire des bouteilles en stock (sans frigo de destination).
   const entrepotsBle = entrepots.filter((d) => boitiers.some((b) => b.distributeur_id === d.id));
   /**
@@ -341,6 +346,22 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
               </tr>))}</tbody>
           </table></div>)}
       </section>
+
+      {sorties.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 10 }}>
+          <h2 style={{ margin: 0 }}>Bouteilles sorties</h2>
+          <p className="petit discret" style={{ margin: 0 }}>Les 100 dernières bouteilles vendues ou libérées : leur historique (températures, mouvements, lieux) reste consultable.</p>
+          <div className="tableau"><table>
+            <thead><tr><th>Bouteille</th><th>Appairée</th><th>Sortie</th><th></th></tr></thead>
+            <tbody>{sorties.map((p) => (
+              <tr key={p.id}>
+                <td>{p.libelle ?? 'Vin inconnu'}{p.millesime ? ` ${p.millesime}` : ''}</td>
+                <td className="petit">{quandCourt(p.appaire_le)}</td>
+                <td className="petit">{quandCourt(p.fin_le)}{p.fin_motif ? ` · ${p.fin_motif}` : ''}</td>
+                <td><Link className="btn fantome petit" href={`/admin/super/frigos-ble/bouteille/${encodeURIComponent(p.id)}`}>Historique</Link></td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>)}
     </>
   );
 }
