@@ -39,8 +39,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
   const filtres = await searchParams;
   const [boitiers, frigos, restaurants, beacons, vins, entrepots] = await Promise.all([
     requete<{ id: string; nom: string; frigo_id: string | null; frigo: string | null; restaurant: string | null; distributeur_id: string | null; entrepot: string | null;
-      vu_le: string | null; version: string | null; beacons_vus: number | null }>(
-      `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.distributeur_id, d.nom as entrepot, b.vu_le::text, b.version, b.beacons_vus
+      vu_le: string | null; version: string | null; beacons_vus: number | null; beacons_15min: number }>(
+      `select b.id, b.nom, b.frigo_id, f.nom as frigo, r.nom as restaurant, b.distributeur_id, d.nom as entrepot, b.vu_le::text, b.version, b.beacons_vus,
+              (select count(*)::int from beacon_ble x where x.vu_par = b.id and x.vu_le > now() - interval '15 minutes') as beacons_15min
          from boitier_ble b left join frigo f on f.id = b.frigo_id left join restaurant r on r.id = f.restaurant_id
          left join distributeur d on d.id = b.distributeur_id order by r.nom, f.nom, b.nom`),
     requete<{ id: string; nom: string; restaurant: string; source: string; seuil: number; delai: number; ble: boolean }>(
@@ -179,7 +180,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
                 <td>{b.frigo ? `${b.restaurant} · ${b.frigo}` : b.entrepot ? <>Entrepôt de {b.entrepot}<div className="petit discret">historique seulement</div></>
                   : <span className="discret">Aucun (historique seulement)</span>}</td>
                 <td><b style={{ color: enLigne(b.vu_le) ? '#2E9E5B' : '#B3261E' }}>{enLigne(b.vu_le) ? 'En ligne' : 'Hors ligne'}</b><div className="petit">{quand(b.vu_le)}</div></td>
-                <td>{b.beacons_vus ?? '—'}</td>
+                <td>{/* Un relevé (30 s) n'entend pas toujours tous les beacons faibles : on montre aussi ceux entendus sur 15 min. */}
+                  <b>{b.beacons_15min}</b> <span className="petit discret">en 15 min</span>
+                  <div className="petit discret">{b.beacons_vus ?? '—'} au dernier relevé</div></td>
                 <td className="petit">{b.version ?? '—'}</td>
                 <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
                   {/* Déplacer le boîtier : autre lieu, même jeton (rien à changer sur le Pi). */}
