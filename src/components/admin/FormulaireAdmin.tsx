@@ -4,7 +4,8 @@
 // Un petit message confirme l'enregistrement en bas de l'écran.
 import { useActionState, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-export type Retour = { ok?: string; erreur?: string } | void;
+// copier : un texte à recopier tel quel (ex. le jeton d'un boîtier), montré à part avec un bouton « Copier ».
+export type Retour = { ok?: string; erreur?: string; copier?: string } | void;
 
 export function FormulaireAdmin({ action, children, className, style, id, auto = false }: {
   action: (f: FormData) => Promise<Retour>; children: ReactNode; className?: string; style?: CSSProperties; id?: string;

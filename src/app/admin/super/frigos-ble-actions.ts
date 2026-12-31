@@ -12,9 +12,10 @@ const PAGE = '/admin/super/frigos-ble';
 const txt = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' && v.trim() ? v.trim() : null; };
 
 /** Le jeton est montré une seule fois, avec ce qu'il faut copier sur le Pi. */
-async function messageJeton(jeton: string) {
+/** Le nouveau jeton d'un boîtier : seul dans un cadre à copier, avec le nom du boîtier (pour ne pas le coller dans un autre Pi). */
+async function messageJeton(jeton: string, nom: string): Promise<{ ok: string; copier: string }> {
   const url = `${await adresseSite('/api')}/api/frigos/ble`;
-  return `Copiez maintenant ces deux lignes dans le fichier de réglages du Pi (le jeton ne sera plus affiché) : QV_URL=${url}  QV_JETON=${jeton}`;
+  return { ok: `Nouveau jeton du boîtier « ${nom} », affiché une seule fois : copiez-le maintenant dans les réglages de CE Pi (QV_JETON). Adresse du site (QV_URL) : ${url}. L’ancien jeton de ce boîtier ne marche plus.`, copier: jeton };
 }
 
 /**
@@ -47,7 +48,7 @@ export async function creerBoitier(f: FormData): Promise<Retour> {
   await requete('insert into boitier_ble (id, frigo_id, distributeur_id, nom, jeton) values ($1, $2, $3, $4, $5)',
     [`pi-${randomUUID().slice(0, 8)}`, lieu.frigo, lieu.distributeur, nom.slice(0, 60), empreinteJetonBoitier(jeton)]);
   revalidatePath(PAGE);
-  return { ok: await messageJeton(jeton) };
+  return messageJeton(jeton, nom.slice(0, 60));
 }
 
 /**
@@ -69,9 +70,9 @@ export async function deplacerBoitier(id: string, f: FormData): Promise<Retour> 
 export async function renouvelerJeton(id: string): Promise<Retour> {
   await exigerAdmin();
   const jeton = nouveauJetonBoitier();
-  await requete('update boitier_ble set jeton = $2 where id = $1', [id, empreinteJetonBoitier(jeton)]);
+  const [b] = await requete<{ nom: string }>('update boitier_ble set jeton = $2 where id = $1 returning nom', [id, empreinteJetonBoitier(jeton)]);
   revalidatePath(PAGE);
-  return { ok: await messageJeton(jeton) };
+  return messageJeton(jeton, b?.nom ?? id);
 }
 
 export async function supprimerBoitier(id: string): Promise<Retour> {
