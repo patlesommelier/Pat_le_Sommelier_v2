@@ -27,11 +27,13 @@ export const nomVin = (v: { libelle: string; millesime?: string | number | null 
  */
 export async function vinsDuFrigo(q: Base): Promise<VinFrigo[]> {
   const lignes = await q<{ id: string; libelle: string; millesime: string | null; producteur: string | null; connus: number[] }>(
-    `select v.id, v.libelle, v.millesime, coalesce(p.nom, v.producteur_texte) as producteur,
+    // Nom du vin : comme dans la cave de LVQNEP, celui de la base de Pat quand la ligne y est reliée, sinon celui de la ligne
+    // (souvent celui du tarif, ex. « DOCG Barolo … »).
+    `select v.id, coalesce(case when c.statut::text <> 'retire' then c.nom end, v.libelle) as libelle, v.millesime, coalesce(p.nom, v.producteur_texte) as producteur,
             array(select distinct m from unnest(v.millesimes_frigo || array(select t.millesime from centiloc_tag t where t.distributeur_vin_id = v.id and t.millesime is not null)
                                                 || array(select fb.millesime from frigo_bouteille fb where fb.distributeur_vin_id = v.id and fb.millesime is not null)) as m) as connus
-       from distributeur_vin v join distributeur d on d.id = v.distributeur_id left join producteur p on p.id = v.producteur_id
-      where lower(d.nom) like '%lvqnep%' and v.frigo and (v.actif or v.hors_vente_restaurant) order by v.libelle, v.millesime`);
+       from distributeur_vin v join distributeur d on d.id = v.distributeur_id left join producteur p on p.id = v.producteur_id left join cuvee c on c.id = v.cuvee_id
+      where lower(d.nom) like '%lvqnep%' and v.frigo and (v.actif or v.hors_vente_restaurant) order by 2, v.millesime`);
   const vins = new Map<string, VinFrigo>();
   for (const l of lignes) {
     const cle = `${l.libelle.trim().toLowerCase()}|${(l.producteur ?? '').trim().toLowerCase()}`;
