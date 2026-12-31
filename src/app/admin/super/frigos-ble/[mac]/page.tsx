@@ -18,8 +18,8 @@ export default async function HistoriqueBouteille({ params }: { params: Promise<
   const mac = normaliserMac(decodeURIComponent((await params).mac));
   if (!mac) notFound();
   const [b] = await requete<{ vin: string | null; millesime: number | null; appaire_le: string | null; frigo: string | null; entrepot: string | null; alerte_detail: string | null }>(
-    `select dv.libelle as vin, b.millesime, b.appaire_le::text, r.nom || ' · ' || f.nom as frigo, d.nom as entrepot, b.alerte_detail
-       from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join frigo f on f.id = b.frigo_id
+    `select coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle) as vin, b.millesime, b.appaire_le::text, r.nom || ' · ' || f.nom as frigo, d.nom as entrepot, b.alerte_detail
+       from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id left join frigo f on f.id = b.frigo_id
        left join restaurant r on r.id = f.restaurant_id left join distributeur d on d.id = b.entrepot_id where b.mac = $1`, [mac]);
   if (!b) notFound();
   // Bouteille en cours : depuis son appairage ; beacon libre : les 30 derniers jours.
@@ -29,7 +29,9 @@ export default async function HistoriqueBouteille({ params }: { params: Promise<
     `select le::text, batterie_mv from beacon_historique where mac = $1 and batterie_mv is not null order by le limit 100000`, [mac]));
   // Bouteilles précédentes portées par ce beacon (vendues ou libérées) : leur fiche garde leur historique.
   const precedentes = await requete<{ id: string; libelle: string | null; millesime: number | null; appaire_le: string; fin_le: string; fin_motif: string | null }>(
-    `select id, libelle, millesime, appaire_le::text, fin_le::text, fin_motif from beacon_bouteille where mac = $1 and fin_le is not null order by fin_le desc limit 100`, [mac]);
+    `select bb.id, coalesce(coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle), bb.libelle) as libelle, bb.millesime, bb.appaire_le::text, bb.fin_le::text, bb.fin_motif
+         from beacon_bouteille bb left join distributeur_vin dv on dv.id = bb.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id
+        where bb.mac = $1 and bb.fin_le is not null order by bb.fin_le desc limit 100`, [mac]);
   const lieu = b.frigo ?? (b.entrepot ? `entrepôt de ${b.entrepot}` : null);
 
   return (

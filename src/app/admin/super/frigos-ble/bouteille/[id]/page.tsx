@@ -14,7 +14,8 @@ export default async function FicheBouteille({ params }: { params: Promise<{ id:
   await exigerAdmin();
   const id = decodeURIComponent((await params).id);
   const [f] = await requete<{ mac: string; libelle: string | null; millesime: number | null; appaire_le: string; fin_le: string | null; fin_motif: string | null }>(
-    'select mac, libelle, millesime, appaire_le::text, fin_le::text, fin_motif from beacon_bouteille where id = $1', [id]);
+    `select bb.mac, coalesce(coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle), bb.libelle) as libelle, bb.millesime, bb.appaire_le::text, bb.fin_le::text, bb.fin_motif
+       from beacon_bouteille bb left join distributeur_vin dv on dv.id = bb.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id where bb.id = $1`, [id]);
   if (!f) notFound();
   return (
     <>

@@ -52,15 +52,15 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
       rssi: number | null; rssi_lisse: number | null; batterie_mv: number | null; present: boolean | null; absente_depuis: string | null; delai: number | null;
       orientation: string | null; orientation_angle: number | null; orientation_depuis: string | null; bouge_le: string | null; bouge_detail: string | null;
       temp_c: number | null; entrepot: string | null; arrivee_le: string | null; posee_le: string | null; alerte_le: string | null; alerte_detail: string | null; alertes_nb: number; verifie_le: string | null; reference: string | null }>(
-      `select b.mac, dv.libelle as vin, b.millesime, b.frigo_id, r.nom || ' · ' || f.nom as frigo, b.fort_le::text, b.vu_le::text, b.rssi, b.rssi_lisse, b.batterie_mv,
+      `select b.mac, coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle) as vin, b.millesime, b.frigo_id, r.nom || ' · ' || f.nom as frigo, b.fort_le::text, b.vu_le::text, b.rssi, b.rssi_lisse, b.batterie_mv,
               b.orientation, b.orientation_angle, b.orientation_depuis::text, b.bouge_le::text, b.bouge_detail,
               b.temp_c::float8 as temp_c, de.nom as entrepot, b.arrivee_le::text, b.posee_le::text, b.alerte_le::text, b.alerte_detail, b.alertes_nb, b.verifie_le::text, rr.nom || ' · ' || rf.nom as reference,
               fb.id is not null as present, fb.absente_depuis::text, f.ble_delai_sortie_s as delai
-         from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join frigo f on f.id = b.frigo_id
+         from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id left join frigo f on f.id = b.frigo_id
          left join restaurant r on r.id = f.restaurant_id left join frigo_bouteille fb on fb.id = b.bouteille_id
          left join frigo rf on rf.id = b.reference_frigo_id left join restaurant rr on rr.id = rf.restaurant_id
          left join distributeur de on de.id = b.entrepot_id
-        order by (b.distributeur_vin_id is null), r.nom, f.nom, dv.libelle, b.mac`),
+        order by (b.distributeur_vin_id is null), r.nom, f.nom, 2, b.mac`),
     vinsDuFrigo(requete),
     // Entrepôts : ceux des distributeurs (la cave de LVQNEP), pour y installer un boîtier sans frigo.
     requete<{ id: string; nom: string }>(`select id, nom from distributeur order by nom`),
@@ -75,7 +75,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
   const frigosBle = frigos.filter((f) => f.ble);
   // Bouteilles sorties (vendues, libérées) : leur fiche garde leur historique de température et de mouvements.
   const sorties = await requete<{ id: string; libelle: string | null; millesime: number | null; appaire_le: string; fin_le: string; fin_motif: string | null }>(
-    `select id, libelle, millesime, appaire_le::text, fin_le::text, fin_motif from beacon_bouteille where fin_le is not null order by fin_le desc limit 100`);
+    `select bb.id, coalesce(coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle), bb.libelle) as libelle, bb.millesime, bb.appaire_le::text, bb.fin_le::text, bb.fin_motif
+       from beacon_bouteille bb left join distributeur_vin dv on dv.id = bb.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id
+      where bb.fin_le is not null order by bb.fin_le desc limit 100`);
   // Entrepôts équipés d'un boîtier : on y appaire des bouteilles en stock (sans frigo de destination).
   const entrepotsBle = entrepots.filter((d) => boitiers.some((b) => b.distributeur_id === d.id));
   /**

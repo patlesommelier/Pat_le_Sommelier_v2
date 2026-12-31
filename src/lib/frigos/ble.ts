@@ -353,7 +353,7 @@ export async function appairerBeacon(q: Base, a: { qr: string; distributeurVinId
   if (!meme) {
     await fermerFiche(q, mac, maintenant, 'réappairé');
     await q(`insert into beacon_bouteille (id, mac, distributeur_vin_id, libelle, millesime, appaire_le)
-             select $1, $2, $3, (select libelle from distributeur_vin where id = $3), $4, $5 on conflict (id) do nothing`,
+             select $1, $2, $3, (select coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle) from distributeur_vin dv left join cuvee cv on cv.id = dv.cuvee_id where dv.id = $3), $4, $5 on conflict (id) do nothing`,
       [bouteille, mac, a.distributeurVinId, a.millesime, maintenant]);
   }
   await q(`insert into beacon_ble (mac, qr, distributeur_vin_id, millesime, frigo_id, entrepot_id, bouteille_id, appaire_le) values ($1, $2, $3, $4, $5, $6, $7, $8)
