@@ -11,7 +11,9 @@ REGLAGES=/boot/firmware/quidvinum
 sudo cp "$(dirname "$0")/quidvinum_ble.py" "$(dirname "$0")/qv_config.py" "$DOSSIER/"
 [ -d "$DOSSIER/venv" ] || sudo python3 -m venv "$DOSSIER/venv"
 sudo "$DOSSIER/venv/bin/pip" install --quiet bleak
-# Bluetooth allumé à chaque démarrage.
+# Bluetooth allumé à chaque démarrage. Raspberry Pi OS le bloque parfois au premier démarrage (rfkill « soft blocked »,
+# vu sur un Pi Zero 2 W) : on le débloque, et à chaque démarrage du service.
+sudo rfkill unblock bluetooth 2>/dev/null || true
 sudo sed -i 's/^#\?AutoEnable=.*/AutoEnable=true/' /etc/bluetooth/main.conf || true
 # Écoute passive (le Pi n'interroge pas les beacons, leurs piles durent plus longtemps) : moniteur d'annonces de BlueZ,
 # encore « expérimental » sur Raspberry Pi OS.
@@ -42,6 +44,7 @@ After=bluetooth.target network-online.target
 Wants=network-online.target
 
 [Service]
+ExecStartPre=-/usr/sbin/rfkill unblock bluetooth
 ExecStartPre=/usr/bin/bluetoothctl power on
 ExecStart=$DOSSIER/venv/bin/python $DOSSIER/quidvinum_ble.py
 Restart=always

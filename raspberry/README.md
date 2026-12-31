@@ -14,6 +14,8 @@ du signal et la pile. Le site décide si chaque bouteille est dans le frigo (seu
 4. Avec un lecteur Bluetooth USB : désactiver le Bluetooth intégré, pour que tout passe par le lecteur du frigo :
    `echo "dtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt && sudo reboot`.
    Vérifier ensuite : `bluetoothctl list` ne montre qu'un seul contrôleur.
+   **Sans lecteur USB** (ex. Pi Zero 2 W dans un frigo vitré, Wi-Fi correct) : garder le Bluetooth intégré, sauter cette étape.
+   S'il est bloqué (`rfkill list` : « Soft blocked: yes ») : `sudo rfkill unblock bluetooth` ; `installer.sh` le fait aussi.
 
 ## 2. Étalonner (facultatif)
 
