@@ -90,6 +90,10 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
   const aVerifier = (b: (typeof beacons)[number]) => Boolean(b.alerte_le && b.present && !b.absente_depuis && b.fort_le
     && (!b.verifie_le || b.verifie_le < b.alerte_le) && new Date(b.fort_le).getTime() - new Date(b.alerte_le).getTime() >= 300_000);
   const alertes = beacons.filter(aVerifier);
+  // Piles faibles : sous ce pourcentage, la balise est à retirer du circuit et sa pile à changer.
+  const SEUIL_PILE = 20;
+  const pileFaible = (b: (typeof beacons)[number]) => b.batterie_mv != null && (pourcentagePile(b.batterie_mv) ?? 0) < SEUIL_PILE;
+  const pilesFaibles = beacons.filter(pileFaible).sort((x, y) => (x.batterie_mv ?? 0) - (y.batterie_mv ?? 0));
   const etat = (b: (typeof beacons)[number]) => {
     if (b.reference) return <span>Référence du frigo</span>;
     if (!b.vin) return <span className="discret">Libre</span>;
@@ -296,6 +300,23 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
           </table></div>
         </section>)}
 
+      {pilesFaibles.length > 0 && (
+        <section className="carte-bo pile" style={{ gap: 10, borderLeft: '4px solid #B26A00' }}>
+          <h2 style={{ margin: 0 }}>🔋 Piles faibles : {pilesFaibles.length} balise{pilesFaibles.length > 1 ? 's' : ''} sous {SEUIL_PILE} %</h2>
+          <p className="petit" style={{ margin: 0 }}>À retirer du circuit quand la bouteille est finie, et à changer de pile avant de la réutiliser.</p>
+          <div className="tableau"><table>
+            <thead><tr><th>Bouteille</th><th>Où</th><th>Pile</th><th>Entendu</th><th /></tr></thead>
+            <tbody>{pilesFaibles.map((b) => (
+              <tr key={b.mac}>
+                <td>{b.vin ? <b>{b.vin}{b.millesime ? ` ${b.millesime}` : ''}</b> : <span className="discret">Beacon libre · {macLisible(b.mac)}</span>}</td>
+                <td className="petit">{b.frigo ?? (b.entrepot ? `Entrepôt de ${b.entrepot}` : b.producteur ? `Chez ${b.producteur}` : '—')}</td>
+                <td><b style={{ color: '#B3261E' }}>≈ {pourcentagePile(b.batterie_mv!) ?? 0} %</b><div className="petit discret">{(b.batterie_mv! / 1000).toFixed(2).replace('.', ',')} V</div></td>
+                <td className="petit">{ilYa(b.vu_le)}</td>
+                <td className="droite"><Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Détail</Link></td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>)}
+
       <section id="beacons" className="carte-bo pile" style={{ gap: 10 }}>
         <h2 style={{ margin: 0 }}>Beacons</h2>
         {beacons.length > 0 && (
@@ -345,9 +366,9 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
                 <td>{b.rssi_lisse != null ? `${b.rssi_lisse} dBm` : '—'}<div className="petit discret">dernier : {b.rssi ?? '—'}</div></td>
                 <td>{b.batterie_mv ? (() => {
                   const pct = pourcentagePile(b.batterie_mv) ?? 0;
-                  // Pile faible (moins de 25 %) : à changer bientôt.
-                  return <><b style={{ color: pct < 25 ? '#B3261E' : undefined }}>{pct < 25 ? '⚠ ' : ''}≈ {pct} %</b>
-                    <div className="petit discret">{(b.batterie_mv / 1000).toFixed(2).replace('.', ',')} V{pct < 25 ? ' · à changer' : ''}</div></>;
+                  // Pile faible (sous SEUIL_PILE) : à changer.
+                  return <><b style={{ color: pct < SEUIL_PILE ? '#B3261E' : undefined }}>{pct < SEUIL_PILE ? '⚠ ' : ''}≈ {pct} %</b>
+                    <div className="petit discret">{(b.batterie_mv / 1000).toFixed(2).replace('.', ',')} V{pct < SEUIL_PILE ? ' · à changer' : ''}</div></>;
                 })() : '—'}</td>
                 <td className="petit">{ilYa(b.vu_le)}</td>
                 <td className="droite"><div className="pile" style={{ gap: 6, alignItems: 'flex-end' }}>
