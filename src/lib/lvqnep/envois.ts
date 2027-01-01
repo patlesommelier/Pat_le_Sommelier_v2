@@ -98,18 +98,21 @@ export function identifiantAppareil(texte: unknown): string | null {
   return mac ? macLisible(mac) : t.slice(0, 80);
 }
 
-/** Envoie toutes les bouteilles associées du producteur à l'entrepôt d'un distributeur, avec le capteur de température du carton. */
-export async function creerEnvoi(q: Base, e: { producteurId: string; distributeurId: string; compteId: string | null; capteur?: unknown; maintenant?: Date }):
+/** Envoie des bouteilles au chai du producteur (celles choisies, toutes si `macs` est absent) à l'entrepôt d'un distributeur,
+ *  avec le capteur de température de l'envoi. Elles passent « En transit » jusqu'à leur réception. */
+export async function creerEnvoi(q: Base, e: { producteurId: string; distributeurId: string; compteId: string | null; capteur?: unknown; macs?: string[]; maintenant?: Date }):
   Promise<{ ok?: string; erreur?: string; id?: string }> {
-  const pretes = await bouteillesPretes(q, e.producteurId);
-  if (!pretes.length) return { erreur: 'Aucune bouteille à envoyer : associez d’abord les balises.' };
+  const auChai = await bouteillesPretes(q, e.producteurId);
+  const choisies = e.macs ? new Set(e.macs) : null;
+  const pretes = choisies ? auChai.filter((b) => choisies.has(b.mac)) : auChai;
+  if (!pretes.length) return { erreur: auChai.length ? 'Cochez au moins une bouteille à envoyer.' : 'Aucune bouteille à envoyer : associez d’abord les balises.' };
   const capteur = identifiantAppareil(e.capteur);
   if (!capteur) return { erreur: 'Scannez le QR code du capteur de température avant d’envoyer.' };
   const id = `env-${randomBytes(5).toString('hex')}`;
   await q(`insert into envoi (id, producteur_id, distributeur_id, cree_par, envoye_le, capteur) values ($1, $2, $3, $4, $5::timestamptz, $6)`,
     [id, e.producteurId, e.distributeurId, e.compteId, e.maintenant ?? new Date(), capteur]);
   for (const b of pretes) await q('insert into envoi_bouteille (envoi_id, bouteille_id, mac) values ($1, $2, $3)', [id, b.bouteille_id, b.mac]);
-  return { ok: `Envoi parti : ${pretes.length} bouteille${pretes.length > 1 ? 's' : ''} en route.`, id };
+  return { ok: `Envoi parti : ${pretes.length} bouteille${pretes.length > 1 ? 's' : ''} en transit.`, id };
 }
 
 export interface EnvoiProducteur {

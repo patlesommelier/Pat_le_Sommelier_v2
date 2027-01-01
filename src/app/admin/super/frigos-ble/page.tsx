@@ -28,7 +28,7 @@ const enLigne = (iso: string | null) => Boolean(iso && Date.now() - new Date(iso
 /** Tri et filtres du tableau des beacons (dans l'adresse de la page : ?tri=pile&sens=desc&frigo=…&vin=…&etat=…). */
 type Filtres = { tri?: string; sens?: string; frigo?: string; vin?: string; etat?: string };
 const ETATS: Record<string, string> = {
-  producteur: 'Chez le producteur', 'en-route': 'En route vers l’entrepôt', entrepot: 'En stock à l’entrepôt', frigo: 'Présente', posee: 'Présente et posée', rangement: 'Présente, pas encore posée', faible: 'Signal faible', sortie: 'Sortie',
+  producteur: 'Au chai', 'en-route': 'En transit vers l’entrepôt', entrepot: 'En stock à l’entrepôt', frigo: 'Présente', posee: 'Présente et posée', rangement: 'Présente, pas encore posée', faible: 'Signal faible', sortie: 'Sortie',
   'pas-vue': 'Pas encore vue', libre: 'Libre', reference: 'Référence du frigo', verifier: '⚠ À vérifier',
 };
 const COLONNES: [string, string][] = [['vin', 'Bouteille'], ['frigo', 'Frigo'], ['etat', 'État'], ['position', 'Position'],
@@ -98,8 +98,8 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
     if (b.reference) return <span>Référence du frigo</span>;
     if (!b.vin) return <span className="discret">Libre</span>;
     if (b.entrepot) return <><b style={{ color: '#2E9E5B' }}>En stock</b><div className="petit discret">entrepôt de {b.entrepot}</div></>;
-    if (!b.frigo_id && b.en_route) return <><b style={{ color: '#B26A00' }}>En route</b><div className="petit discret">envoyée par {b.producteur}</div></>;
-    if (!b.frigo_id && b.producteur) return <><b>Chez le producteur</b><div className="petit discret">{b.producteur}, pas encore envoyée</div></>;
+    if (!b.frigo_id && b.en_route) return <><b style={{ color: '#B26A00' }}>En transit</b><div className="petit discret">envoyée par {b.producteur}</div></>;
+    if (!b.frigo_id && b.producteur) return <><b>Au chai</b><div className="petit discret">{b.producteur}, pas encore envoyée</div></>;
     if (!b.present) return <span className="discret">Pas encore vue dans le frigo</span>;
     if (b.absente_depuis) return <b style={{ color: '#B3261E' }}>Sortie {ilYa(b.absente_depuis)}</b>;
     if (!dansLeFrigo(b.fort_le ? new Date(b.fort_le) : null, new Date(), b.delai ?? 300)) return <b style={{ color: '#B26A00' }}>Signal faible…</b>;
@@ -309,7 +309,7 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
             <tbody>{pilesFaibles.map((b) => (
               <tr key={b.mac}>
                 <td>{b.vin ? <b>{b.vin}{b.millesime ? ` ${b.millesime}` : ''}</b> : <span className="discret">Beacon libre · {macLisible(b.mac)}</span>}</td>
-                <td className="petit">{b.frigo ?? (b.entrepot ? `Entrepôt de ${b.entrepot}` : b.producteur ? `Chez ${b.producteur}` : '—')}</td>
+                <td className="petit">{b.frigo ?? (b.entrepot ? `Entrepôt de ${b.entrepot}` : b.producteur ? `Au chai · ${b.producteur}` : '—')}</td>
                 <td><b style={{ color: '#B3261E' }}>≈ {pourcentagePile(b.batterie_mv!) ?? 0} %</b><div className="petit discret">{(b.batterie_mv! / 1000).toFixed(2).replace('.', ',')} V</div></td>
                 <td className="petit">{ilYa(b.vu_le)}</td>
                 <td className="droite"><Link className="btn fantome petit" href={`/admin/super/frigos-ble/${b.mac}`}>Détail</Link></td>
