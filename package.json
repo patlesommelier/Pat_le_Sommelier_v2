@@ -27,6 +27,7 @@
     "@anthropic-ai/sdk": "^0.39.0",
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "leaflet": "^1.9.4",
     "next": "^15.2.0",

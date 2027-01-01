@@ -173,8 +173,8 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   if (f) await q(`update frigo set statut = 0, statut_depuis = case when statut is distinct from 0 then $2::timestamptz else statut_depuis end, synchro_le = $2::timestamptz where id = $1`, [f.id, maintenant]);
   // Boîtier sans frigo (chez le vigneron, en transport) : les beacons entendus alimentent seulement l'historique.
   // Dans l'entrepôt d'un distributeur : « LVQNEP · Warehouse » (distributeur · nom du boîtier).
-  const [nomBoitier] = f ? [] : await q<{ nom: string; entrepot: string | null }>(
-    'select b.nom, d.nom as entrepot from boitier_ble b left join distributeur d on d.id = b.distributeur_id where b.id = $1', [boitier.id]);
+  const [nomBoitier] = f ? [] : await q<{ nom: string; entrepot: string | null; distributeur_id: string | null }>(
+    'select b.nom, d.nom as entrepot, b.distributeur_id from boitier_ble b left join distributeur d on d.id = b.distributeur_id where b.id = $1', [boitier.id]);
   const lieu = f?.lieu ?? (nomBoitier ? (nomBoitier.entrepot ? `${nomBoitier.entrepot} · ${nomBoitier.nom}` : nomBoitier.nom) : null);
   // Température du frigo : son beacon de référence (s'il en a un), pour ne pas prendre une porte restée ouverte pour une manipulation.
   const [ref] = f ? await q<{ temp: number | null; base: number | null }>(
@@ -244,6 +244,10 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
                    orientation_depuis = case when orientation is distinct from $6::text then $5::timestamptz else orientation_depuis end,
                    orientation = $6::text, orientation_angle = $7::int
                  where mac = $1`, [b.mac, b.acc.x, b.acc.y, b.acc.z, maintenant, o.orientation, o.angle]);
+    } else if (!f && nomBoitier?.distributeur_id && avant?.bouteille_id && !avant.entrepot_id
+      && await recevoirALEntrepot(q, nomBoitier.distributeur_id, b.mac, maintenant)) {
+      // Bouteille envoyée par un producteur, arrivée à l'entrepôt : reçue, désormais en stock (mouvements suivis au relevé suivant).
+      evenements.push('reception');
     } else if (!f && nomBoitier?.entrepot && avant?.entrepot_id) {
       // Bouteille en stock, entendue par le boîtier d'un entrepôt : position et mouvements (manipulation dans la cave),
       // sans seuil de signal, sans alerte ni vente.
@@ -375,4 +379,23 @@ export async function libererBeacon(q: Base, mac: string, maintenant = new Date(
   const [b] = await q<{ bouteille_id: string | null }>('select bouteille_id from beacon_ble where mac = $1', [mac]);
   if (b?.bouteille_id) await q('delete from frigo_bouteille where id = $1', [b.bouteille_id]);
   await q(`update beacon_ble set distributeur_vin_id = null, millesime = null, frigo_id = null, entrepot_id = null, bouteille_id = null, appaire_le = null where mac = $1`, [mac]);
+}
+
+/**
+ * Balise entendue par le boîtier de l'entrepôt d'un distributeur : si sa bouteille est en route vers cet entrepôt (envoi d'un
+ * producteur), elle est reçue (en stock à l'entrepôt), et l'envoi l'est quand toutes ses bouteilles le sont. true : reçue à l'instant.
+ */
+export async function recevoirALEntrepot(q: Base, distributeurId: string, mac: string, maintenant: Date): Promise<boolean> {
+  const recues = await q<{ envoi_id: string }>(
+    `update envoi_bouteille eb set recue_le = $3::timestamptz
+       from envoi e, beacon_ble b
+      where e.id = eb.envoi_id and e.distributeur_id = $1 and e.recu_le is null and eb.mac = $2 and eb.recue_le is null
+        and b.mac = eb.mac and b.bouteille_id = eb.bouteille_id
+      returning eb.envoi_id`, [distributeurId, mac, maintenant]);
+  if (!recues.length) return false;
+  await q('update beacon_ble set entrepot_id = $2 where mac = $1 and frigo_id is null', [mac, distributeurId]);
+  await q(`update envoi set recu_le = $2::timestamptz
+            where id = any($1::text[]) and recu_le is null and not exists (select 1 from envoi_bouteille eb where eb.envoi_id = envoi.id and eb.recue_le is null)`,
+    [recues.map((r) => r.envoi_id), maintenant]);
+  return true;
 }

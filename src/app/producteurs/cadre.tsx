@@ -10,13 +10,14 @@ import { Rafraichir } from '@/components/producteurs/Rafraichir';
 import { producteurConnecte, type ProducteurSuivi } from '@/lib/lvqnep/portail';
 
 export type ParamsPortail = { erreur?: string; info?: string; oubli?: string; email?: string; p?: string };
-export type RubriquePortail = 'carte' | 'vins' | 'restaurants' | 'consommation';
+export type RubriquePortail = 'carte' | 'vins' | 'restaurants' | 'consommation' | 'envois';
 
 const RUBRIQUES: { cle: RubriquePortail; href: string; titre: string }[] = [
   { cle: 'carte', href: '/producteurs', titre: 'La carte' },
   { cle: 'vins', href: '/producteurs/vins', titre: 'Vos vins' },
   { cle: 'restaurants', href: '/producteurs/restaurants', titre: 'Les restaurants' },
   { cle: 'consommation', href: '/producteurs/consommation', titre: 'La consommation' },
+  { cle: 'envois', href: '/producteurs/envois', titre: 'Envois' },
 ];
 
 /** Lien d'une page du portail, en gardant le producteur choisi quand le compte en suit plusieurs. */

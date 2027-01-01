@@ -6,7 +6,7 @@ import { requete } from '@/lib/db';
 import { preparerGraphique } from '@/lib/frigos/ble-historique';
 
 export const quand = (iso: string) => new Date(iso).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const EVENEMENT: Record<string, string> = { arrivee: 'Arrivée dans le frigo', posee: 'Posée dans le frigo (immobile depuis 5 min)', sortie: 'Sortie du frigo', mouvement: 'Bougée', alerte: '⚠ Manipulée (alerte)' };
+const EVENEMENT: Record<string, string> = { reception: 'Reçue à l’entrepôt (envoi du producteur)', arrivee: 'Arrivée dans le frigo', posee: 'Posée dans le frigo (immobile depuis 5 min)', sortie: 'Sortie du frigo', mouvement: 'Bougée', alerte: '⚠ Manipulée (alerte)' };
 
 export async function HistoriqueBeacon({ mac, depuis, jusqua, alerteDetail }: { mac: string; depuis: string; jusqua: string | null; alerteDetail?: string | null }) {
   const fin = jusqua ?? new Date().toISOString();
