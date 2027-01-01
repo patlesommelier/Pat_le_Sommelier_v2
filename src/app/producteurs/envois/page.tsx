@@ -28,7 +28,7 @@ export default async function Envois({ searchParams }: { searchParams: Promise<P
 
       <section className="pe-section">
         <header><span className="pe-numero">2</span><div><h2 className="lv-bellota">Préparez l’envoi</h2>
-          <p>Toutes les bouteilles associées partent dans l’envoi. Scannez le capteur de température du carton, puis envoyez.</p></div></header>
+          <p>Scannez le capteur de température et collez-le dans une des caisses de l’envoi, puis activez la passerelle en la branchant sur la batterie.</p></div></header>
         <PreparerEnvoi producteurId={p.producteur.id} bouteilles={pretes} destination={d?.nom ?? 'LVQNEP'} />
       </section>
 

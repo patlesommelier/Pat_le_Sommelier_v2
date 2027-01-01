@@ -1,6 +1,6 @@
 'use client';
 // Étape 2 : toutes les bouteilles associées partent dans l'envoi. On scanne le QR code du capteur de température (SM05)
-// placé dans le carton, on allume la passerelle (reconnue d'après les balises qu'elle entend), puis « Envoyer ».
+// collé dans une des caisses, on branche la passerelle sur sa batterie (reconnue d'après les balises qu'elle entend), puis « Envoyer ».
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { envoyer, retirer } from '@/app/producteurs/envois/actions';
@@ -60,11 +60,6 @@ export function PreparerEnvoi({ producteurId, bouteilles, destination }: { produ
         {capteur
           ? <p className="pe-capteur"><b>✓ Capteur {capteur}</b><button type="button" className="pe-retirer" onClick={() => setScan(true)}>Changer</button></p>
           : <button type="button" className="btn sec pe-scan-capteur" onClick={() => setScan(true)}>Scanner le QR code du capteur</button>}
-      </div>
-
-      <div className="pe-rappel">
-        <span className="pe-etiquette">Passerelle <small>MKGW4</small></span>
-        <p>Allumez la passerelle et placez-la dans le carton avec le capteur : elle suit les bouteilles pendant le transport.</p>
       </div>
 
       <div className="pe-destination"><span className="pe-etiquette">Destination</span><b>Entrepôt de {destination}</b></div>
