@@ -165,9 +165,9 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
   for (const b of releve.beacons) {
     const [avant] = await q<{ rssi_lisse: number | null; fort_le: string | null; acc_x: number | null; acc_y: number | null; acc_z: number | null;
       temp_base: number | null; alerte_le: string | null; historique_le: string | null; bouteille_id: string | null; reference_frigo_id: string | null;
-      arrivee_le: string | null; posee_le: string | null; bouge_le: string | null; entrepot_id: string | null }>(
+      arrivee_le: string | null; posee_le: string | null; bouge_le: string | null; entrepot_id: string | null; frigo_id: string | null }>(
       `select rssi_lisse, fort_le::text, acc_x, acc_y, acc_z, temp_base::float8 as temp_base, alerte_le::text, historique_le::text, bouteille_id, reference_frigo_id,
-              arrivee_le::text, posee_le::text, bouge_le::text, entrepot_id
+              arrivee_le::text, posee_le::text, bouge_le::text, entrepot_id, frigo_id
          from beacon_ble where mac = $1`, [b.mac]);
     const lisse = lisser(avant?.rssi_lisse, b.rssi);
     const seuil = f ? f.seuil : 1000; // sans frigo : jamais « fort »
@@ -178,9 +178,12 @@ export async function traiterReleve(q: Base, boitier: { id: string; frigo_id: st
                fort_le = case when $4::int >= $7::int then $2::timestamptz else beacon_ble.fort_le end`,
       [b.mac, maintenant, boitier.id, b.rssi, lisse, b.batterie_mv ?? null, seuil, b.temp_c ?? null]);
     const dansFrigo = Boolean(f) && b.rssi >= seuil;
+    const evenements: string[] = [];
+    // Bouteille envoyée par LVQNEP à ce restaurant, entendue par le Pi d'un de ses frigos au-dessus du seuil : reçue, elle entre
+    // dans ce frigo (« Au restaurant ») ; elle y apparaît à l'étape 3, comme une bouteille appairée à ce frigo.
+    if (dansFrigo && avant?.bouteille_id && !avant.frigo_id && await recevoirAuRestaurant(q, f!, b.mac, maintenant)) evenements.push('reception');
     // Bouteille déjà dans le frigo avant ce relevé (sinon : elle arrive ; ni mouvement ni alerte à son arrivée).
     const dejaDedans = f ? dansLeFrigo(avant?.fort_le ? new Date(avant.fort_le) : null, maintenant, f.delai) : false;
-    const evenements: string[] = [];
     if (dansFrigo && !dejaDedans) {
       evenements.push('arrivee');
       await q('update beacon_ble set arrivee_le = $2::timestamptz, posee_le = null where mac = $1', [b.mac, maintenant]);
@@ -369,11 +372,30 @@ export async function recevoirALEntrepot(q: Base, distributeurId: string, mac: s
   const recues = await q<{ envoi_id: string }>(
     `update envoi_bouteille eb set recue_le = $3::timestamptz
        from envoi e, beacon_ble b
-      where e.id = eb.envoi_id and e.distributeur_id = $1 and e.recu_le is null and eb.mac = $2 and eb.recue_le is null
+      where e.id = eb.envoi_id and e.distributeur_id = $1 and e.restaurant_id is null and e.recu_le is null and eb.mac = $2 and eb.recue_le is null
         and b.mac = eb.mac and b.bouteille_id = eb.bouteille_id
       returning eb.envoi_id`, [distributeurId, mac, maintenant]);
   if (!recues.length) return false;
   await q('update beacon_ble set entrepot_id = $2 where mac = $1 and frigo_id is null', [mac, distributeurId]);
+  await q(`update envoi set recu_le = $2::timestamptz
+            where id = any($1::text[]) and recu_le is null and not exists (select 1 from envoi_bouteille eb where eb.envoi_id = envoi.id and eb.recue_le is null)`,
+    [recues.map((r) => r.envoi_id), maintenant]);
+  return true;
+}
+
+/**
+ * Balise entendue au-dessus du seuil par le Pi d'un frigo : si sa bouteille est en transit vers ce restaurant (envoi de LVQNEP),
+ * elle est reçue et entre dans ce frigo ; l'envoi est reçu quand toutes ses bouteilles le sont. true : reçue à l'instant.
+ */
+export async function recevoirAuRestaurant(q: Base, f: { id: string; restaurant_id: string }, mac: string, maintenant: Date): Promise<boolean> {
+  const recues = await q<{ envoi_id: string }>(
+    `update envoi_bouteille eb set recue_le = $3::timestamptz
+       from envoi e, beacon_ble b
+      where e.id = eb.envoi_id and e.restaurant_id = $1 and e.recu_le is null and eb.mac = $2 and eb.recue_le is null
+        and b.mac = eb.mac and b.bouteille_id = eb.bouteille_id and b.frigo_id is null
+      returning eb.envoi_id`, [f.restaurant_id, mac, maintenant]);
+  if (!recues.length) return false;
+  await q('update beacon_ble set frigo_id = $2, entrepot_id = null where mac = $1', [mac, f.id]);
   await q(`update envoi set recu_le = $2::timestamptz
             where id = any($1::text[]) and recu_le is null and not exists (select 1 from envoi_bouteille eb where eb.envoi_id = envoi.id and eb.recue_le is null)`,
     [recues.map((r) => r.envoi_id), maintenant]);

@@ -28,7 +28,7 @@ const enLigne = (iso: string | null) => Boolean(iso && Date.now() - new Date(iso
 /** Tri et filtres du tableau des beacons (dans l'adresse de la page : ?tri=pile&sens=desc&frigo=…&vin=…&etat=…). */
 type Filtres = { tri?: string; sens?: string; frigo?: string; vin?: string; etat?: string };
 const ETATS: Record<string, string> = {
-  producteur: 'Au chai', 'en-route': 'En transit vers l’entrepôt', entrepot: 'En stock à l’entrepôt', frigo: 'Présente', posee: 'Présente et posée', rangement: 'Présente, pas encore posée', faible: 'Signal faible', sortie: 'Sortie',
+  producteur: 'Au chai', 'en-route': 'En transit', entrepot: 'En stock à l’entrepôt', frigo: 'Présente', posee: 'Présente et posée', rangement: 'Présente, pas encore posée', faible: 'Signal faible', sortie: 'Sortie',
   'pas-vue': 'Pas encore vue', libre: 'Libre', reference: 'Référence du frigo', verifier: '⚠ À vérifier',
 };
 const COLONNES: [string, string][] = [['vin', 'Bouteille'], ['frigo', 'Frigo'], ['etat', 'État'], ['position', 'Position'],
@@ -52,12 +52,13 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
     requete<{ mac: string; vin: string | null; millesime: number | null; frigo_id: string | null; frigo: string | null; fort_le: string | null; vu_le: string | null;
       rssi: number | null; rssi_lisse: number | null; batterie_mv: number | null; present: boolean | null; absente_depuis: string | null; delai: number | null;
       orientation: string | null; orientation_angle: number | null; orientation_depuis: string | null; bouge_le: string | null; bouge_detail: string | null;
-      temp_c: number | null; entrepot: string | null; arrivee_le: string | null; posee_le: string | null; alerte_le: string | null; alerte_detail: string | null; alertes_nb: number; verifie_le: string | null; reference: string | null; producteur: string | null; en_route: boolean }>(
+      temp_c: number | null; entrepot: string | null; arrivee_le: string | null; posee_le: string | null; alerte_le: string | null; alerte_detail: string | null; alertes_nb: number; verifie_le: string | null; reference: string | null; producteur: string | null; en_route: string | null }>(
       `select b.mac, coalesce(case when cv.statut::text <> 'retire' then cv.nom end, dv.libelle) as vin, b.millesime, b.frigo_id, r.nom || ' · ' || f.nom as frigo, b.fort_le::text, b.vu_le::text, b.rssi, b.rssi_lisse, b.batterie_mv,
               b.orientation, b.orientation_angle, b.orientation_depuis::text, b.bouge_le::text, b.bouge_detail,
               b.temp_c::float8 as temp_c, de.nom as entrepot, b.arrivee_le::text, b.posee_le::text, b.alerte_le::text, b.alerte_detail, b.alertes_nb, b.verifie_le::text, rr.nom || ' · ' || rf.nom as reference,
               fb.id is not null as present, fb.absente_depuis::text, f.ble_delai_sortie_s as delai,
-              pp.nom as producteur, exists (select 1 from envoi_bouteille eb where eb.bouteille_id = b.bouteille_id and eb.recue_le is null) as en_route
+              pp.nom as producteur, (select coalesce(er.nom, 'l''entrepôt de ' || ed.nom) from envoi_bouteille eb join envoi e on e.id = eb.envoi_id join distributeur ed on ed.id = e.distributeur_id
+                 left join restaurant er on er.id = e.restaurant_id where eb.bouteille_id = b.bouteille_id and eb.recue_le is null limit 1) as en_route
          from beacon_ble b left join distributeur_vin dv on dv.id = b.distributeur_vin_id left join cuvee cv on cv.id = dv.cuvee_id left join frigo f on f.id = b.frigo_id
          left join restaurant r on r.id = f.restaurant_id left join frigo_bouteille fb on fb.id = b.bouteille_id
          left join frigo rf on rf.id = b.reference_frigo_id left join restaurant rr on rr.id = rf.restaurant_id
@@ -98,7 +99,7 @@ export default async function FrigosBle({ searchParams }: { searchParams: Promis
     if (b.reference) return <span>Référence du frigo</span>;
     if (!b.vin) return <span className="discret">Libre</span>;
     if (b.entrepot) return <><b style={{ color: '#2E9E5B' }}>En stock</b><div className="petit discret">entrepôt de {b.entrepot}</div></>;
-    if (!b.frigo_id && b.en_route) return <><b style={{ color: '#B26A00' }}>En transit</b><div className="petit discret">envoyée par {b.producteur}</div></>;
+    if (!b.frigo_id && b.en_route) return <><b style={{ color: '#B26A00' }}>En transit</b><div className="petit discret">vers {b.en_route}</div></>;
     if (!b.frigo_id && b.producteur) return <><b>Au chai</b><div className="petit discret">{b.producteur}, pas encore envoyée</div></>;
     if (!b.present) return <span className="discret">Pas encore vue dans le frigo</span>;
     if (b.absente_depuis) return <b style={{ color: '#B3261E' }}>Sortie {ilYa(b.absente_depuis)}</b>;

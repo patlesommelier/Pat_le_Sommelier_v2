@@ -1,7 +1,9 @@
-// Envois des producteurs (espace producteur, rubrique « Envois ») :
-//  1. le vigneron associe une balise Bluetooth à chaque bouteille (un de ses vins chez LVQNEP, le millésime, QR code de la balise) ;
-//  2. il envoie toutes les bouteilles associées à l'entrepôt de LVQNEP, avec le capteur de température SM05 du carton ;
-//  3. à l'entrepôt, le boîtier Bluetooth entend les balises : bouteilles « reçues », puis envoi reçu (voir recevoirALEntrepot).
+// Envois des bouteilles à balise Bluetooth, et leurs statuts :
+//  1. « Au chai » : le vigneron associe une balise à chaque bouteille (espace producteur, rubrique « Association ») ;
+//  2. « En transit » : il envoie des bouteilles au chai à l'entrepôt de LVQNEP, avec le capteur de température (rubrique « Envois ») ;
+//  3. « En stock » : le boîtier de l'entrepôt entend les balises, bouteilles reçues (voir recevoirALEntrepot) ;
+//  4. « En transit » : LVQNEP envoie des bouteilles en stock à un restaurant (super-admin, « Envois ») ;
+//  5. « Au restaurant » : le Pi d'un frigo du restaurant les entend, elles entrent dans ce frigo (voir recevoirAuRestaurant).
 // Sans « server-only » : la base est passée en paramètre, testé seul.
 import { randomBytes } from 'node:crypto';
 import type { Base } from '../centiloc/releve';
@@ -120,16 +122,57 @@ export interface EnvoiProducteur {
   total: number; recues: number; bouteilles: { libelle: string | null; millesime: number | null; mac: string; recue_le: string | null }[];
 }
 
-/** Les envois du producteur, les plus récents d'abord, avec leurs bouteilles. */
-export async function envoisProducteur(q: Base, producteurId: string): Promise<EnvoiProducteur[]> {
+/** Les envois du producteur (vers l'entrepôt), les plus récents d'abord, avec leurs bouteilles. */
+export const envoisProducteur = (q: Base, producteurId: string) =>
+  chargerEnvois(q, 'e.producteur_id = $1 and e.restaurant_id is null', producteurId, 'd.nom');
+
+/** Les envois de LVQNEP depuis son entrepôt vers les restaurants ; destination = le restaurant. */
+export const envoisVersRestaurants = (q: Base, distributeurId: string) =>
+  chargerEnvois(q, 'e.distributeur_id = $1 and e.restaurant_id is not null', distributeurId, 'r.nom');
+
+async function chargerEnvois(q: Base, condition: string, param: string, destination: string): Promise<EnvoiProducteur[]> {
   const envois = await q<Omit<EnvoiProducteur, 'bouteilles'>>(
-    `select e.id, e.envoye_le::text, e.recu_le::text, d.nom as destination, e.capteur,
+    `select e.id, e.envoye_le::text, e.recu_le::text, ${destination} as destination, e.capteur,
             count(eb.*)::int as total, count(eb.recue_le)::int as recues
-       from envoi e join distributeur d on d.id = e.distributeur_id left join envoi_bouteille eb on eb.envoi_id = e.id
-      where e.producteur_id = $1 group by e.id, d.nom order by e.envoye_le desc limit 50`, [producteurId]);
+       from envoi e join distributeur d on d.id = e.distributeur_id left join restaurant r on r.id = e.restaurant_id
+       left join envoi_bouteille eb on eb.envoi_id = e.id
+      where ${condition} group by e.id, d.nom, r.nom order by e.envoye_le desc limit 50`, [param]);
   if (!envois.length) return [];
   const lignes = await q<{ envoi_id: string; libelle: string | null; millesime: number | null; mac: string; recue_le: string | null }>(
     `select eb.envoi_id, bb.libelle, bb.millesime, eb.mac, eb.recue_le::text from envoi_bouteille eb join beacon_bouteille bb on bb.id = eb.bouteille_id
       where eb.envoi_id = any($1::text[]) order by bb.libelle, bb.millesime, eb.mac`, [envois.map((e) => e.id)]);
   return envois.map((e) => ({ ...e, bouteilles: lignes.filter((l) => l.envoi_id === e.id).map(({ envoi_id: _, ...l }) => l) }));
+}
+
+export interface BouteilleEnStock extends BouteillePrete { producteur: string | null }
+
+/** Bouteilles en stock dans l'entrepôt d'un distributeur : balise appairée, entendue ou reçue là, pas dans un envoi en cours. */
+export const bouteillesEnStock = (q: Base, distributeurId: string) => q<BouteilleEnStock>(
+  `select b.mac, bb.id as bouteille_id, bb.libelle, bb.millesime, bb.appaire_le::text, coalesce(v.etiquette_url, c.etiquette_url) as etiquette_url,
+          coalesce(p.nom, v.producteur_texte) as producteur
+     from beacon_ble b join beacon_bouteille bb on bb.id = b.bouteille_id and bb.fin_le is null
+     left join distributeur_vin v on v.id = bb.distributeur_vin_id left join cuvee c on c.id = v.cuvee_id left join producteur p on p.id = v.producteur_id
+    where b.entrepot_id = $1 and b.frigo_id is null
+      and not exists (select 1 from envoi_bouteille eb where eb.bouteille_id = bb.id and eb.recue_le is null)
+    order by bb.libelle, bb.millesime, b.mac`, [distributeurId]);
+
+/**
+ * Envoie des bouteilles en stock à un restaurant : elles quittent l'entrepôt (« En transit ») jusqu'à ce qu'un frigo du
+ * restaurant les entende. Le frigo n'est pas choisi : c'est celui dont le Pi entend la balise au-dessus de son seuil.
+ */
+export async function creerEnvoiRestaurant(q: Base, e: { distributeurId: string; restaurantId: string; compteId: string | null; capteur?: unknown; macs: string[]; maintenant?: Date }):
+  Promise<{ ok?: string; erreur?: string; id?: string }> {
+  const [resto] = await q<{ nom: string }>('select nom from restaurant where id = $1', [e.restaurantId]);
+  if (!resto) return { erreur: 'Choisissez le restaurant.' };
+  const choisies = new Set(e.macs);
+  const pretes = (await bouteillesEnStock(q, e.distributeurId)).filter((b) => choisies.has(b.mac));
+  if (!pretes.length) return { erreur: 'Cochez ou scannez au moins une bouteille en stock.' };
+  const capteur = identifiantAppareil(e.capteur);
+  if (!capteur) return { erreur: 'Scannez le QR code du capteur de température avant d’envoyer.' };
+  const id = `env-${randomBytes(5).toString('hex')}`;
+  await q(`insert into envoi (id, producteur_id, distributeur_id, restaurant_id, cree_par, envoye_le, capteur) values ($1, null, $2, $3, (select id from compte where id = $4::uuid), $5::timestamptz, $6)`,
+    [id, e.distributeurId, e.restaurantId, e.compteId, e.maintenant ?? new Date(), capteur]);
+  for (const b of pretes) await q('insert into envoi_bouteille (envoi_id, bouteille_id, mac) values ($1, $2, $3)', [id, b.bouteille_id, b.mac]);
+  await q('update beacon_ble set entrepot_id = null where mac = any($1::text[]) and frigo_id is null', [pretes.map((b) => b.mac)]);
+  return { ok: `Envoi parti vers ${resto.nom} : ${pretes.length} bouteille${pretes.length > 1 ? 's' : ''} en transit.`, id };
 }

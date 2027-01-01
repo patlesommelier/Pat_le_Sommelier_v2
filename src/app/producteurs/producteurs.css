@@ -311,3 +311,16 @@
 .lvqnep .bo input.pe-case { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #461644; cursor: pointer; }
 label.pe-bouteille { cursor: pointer; }
 .lvqnep .bo a.pe-bouton-lien { text-decoration: none; align-self: stretch; }
+
+/* « − » : désassocier une balise (rubrique Envois). */
+.pe-groupe li { display: flex; align-items: center; gap: 8px; }
+.pe-groupe li label.pe-bouteille { flex: 1; }
+.lvqnep .bo .pe-moins { width: 30px; height: 30px; flex: none; border: 1px solid #D8CFC2; border-radius: 50%; background: #fff; color: #6B6466; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.lvqnep .bo .pe-moins:hover { color: #B42318; border-color: #B42318; }
+.pe-mac small { display: block; }
+.pe-destination { display: flex; flex-direction: column; gap: 6px; }
+.lvqnep .bo .pe-destination select { padding: 10px; font-size: 15px; }
+
+/* Super-admin, « Envois » : le formulaire du portail dans la coque du super-admin. */
+.lvqnep .bo.pe-admin { min-height: 0; display: flex; flex-direction: column; gap: 18px; background: none; max-width: 760px; }
+.pe-envoi-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; }
