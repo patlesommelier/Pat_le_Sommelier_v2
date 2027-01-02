@@ -50,8 +50,10 @@ test('domaines : la boutique sur lvqnep.com', () => {
   assert.equal(adressePour('/club', env), 'https://quidvinum.com');
   const e = { ...env, URL_BOUTIQUE: 'https://lvqnep.com' };
   const r = (host: string, chemin: string) => redirectionDomaine(host, chemin, e);
-  assert.equal(r('lvqnep.com', '/'), 'https://lvqnep.com/club#');
-  assert.equal(r('www.lvqnep.com', '/'), 'https://lvqnep.com/club#');
+  assert.equal(r('lvqnep.com', '/'), 'https://lvqnep.com/#lvqnep');
+  assert.equal(r('www.lvqnep.com', '/'), 'https://lvqnep.com/#lvqnep');
+  assert.equal(r('lvqnep.com', '/lvqnep'), null);
+  assert.equal(r('quidvinum.com', '/lvqnep'), 'https://lvqnep.com');
   assert.equal(r('lvqnep.com', '/club'), null);
   assert.equal(r('lvqnep.com', '/club/commande/12'), null);
   assert.equal(r('www.lvqnep.com', '/club'), 'https://lvqnep.com');
@@ -81,7 +83,7 @@ test('domaines : /boutique, ancien nom de /club, reste sur l’adresse du club',
   assert.equal(cote('/boutique/inscription'), 'boutique');
   assert.equal(redirectionDomaine('quidvinum.com', '/boutique', e), 'https://lvqnep.com');
   assert.equal(redirectionDomaine('lvqnep.com', '/club', e), null);
-  assert.equal(redirectionDomaine('lvqnep.com', '/', e), 'https://lvqnep.com/club#');
+  assert.equal(redirectionDomaine('lvqnep.com', '/', e), 'https://lvqnep.com/#lvqnep');
 });
 
 test('le portail des producteurs est sur l’adresse du club', () => {

@@ -10,7 +10,8 @@ export function cote(chemin: string): Cote {
   // /t/<tag> (bouteille scannée) est côté restaurateurs : le super-admin y est connecté ; un visiteur est renvoyé vers l'app.
   // /club : le club LVQNEP (catalogue, compte, commandes) ; /boutique, son ancien nom, y renvoie (next.config) ;
   // /producteurs : le portail des producteurs de LVQNEP. Tous trois sur l'adresse du club (lvqnep.com).
-  if (/^\/(club|boutique|producteurs)(\/|$)/.test(chemin)) return 'boutique';
+  // /lvqnep : le site de LVQNEP, montré à l'accueil de lvqnep.com (voir redirectionDomaine).
+  if (/^\/(club|boutique|producteurs|lvqnep)(\/|$)/.test(chemin)) return 'boutique';
   if (chemin === '/' || /^\/(admin|t)(\/|$)/.test(chemin)) return 'admin';
   if (/^\/(api|connexion|conditions|uploads|_next)(\/|$)/.test(chemin) || /^\/\./.test(chemin) || /\.[a-z0-9]+$/i.test(chemin)) return 'commun';
   return 'client'; // /pat et /<restaurant>
@@ -28,7 +29,7 @@ const adresses = (env: Record<string, string | undefined>) => {
 /**
  * Adresse vers laquelle renvoyer cette page, ou null si elle est déjà au bon endroit. Les adresses qui ne sont aucune
  * des trois (essai, développement) ne sont jamais renvoyées ; « www. » renvoie vers l'adresse sans « www. ».
- * Sur l'adresse de la boutique, l'accueil (« / ») renvoie vers /club (réponse « …/club# », voir middleware).
+ * Sur l'adresse de la boutique, l'accueil (« / ») montre le site de LVQNEP (réponse « …/#lvqnep », voir middleware).
  */
 export function redirectionDomaine(host: string, chemin: string, env: Record<string, string | undefined> = process.env): string | null {
   const { admin, client, boutique } = adresses(env);
@@ -38,7 +39,9 @@ export function redirectionDomaine(host: string, chemin: string, env: Record<str
   if (h !== ha && h !== hc && h !== hb) return null;
   // Sur l'adresse de la boutique, l'accueil et toute page des apps clients (dont les anciens liens des cartes de membre,
   // ex. /pat04, qui menaient vers des pages Wix) ouvrent le club. Un tel lien vient d'un scan de carte : « #carte ».
-  if (hb !== ha && h === hb && (chemin === '/' || cote(chemin) === 'client')) return `${boutique}/club#${chemin === '/' ? '' : 'carte'}`;
+  // L'accueil montre le site de LVQNEP (réponse « …/#lvqnep » : le middleware y affiche /lvqnep, l'adresse reste lvqnep.com).
+  if (hb !== ha && h === hb && chemin === '/') return `${boutique}/#lvqnep`;
+  if (hb !== ha && h === hb && cote(chemin) === 'client') return `${boutique}/club#carte`;
   const c = cote(chemin);
   const cible = c === 'admin' ? admin : c === 'client' ? client : c === 'boutique' ? boutique
     : h === ha ? admin : h === hb ? boutique : client;

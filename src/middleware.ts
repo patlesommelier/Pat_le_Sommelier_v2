@@ -25,8 +25,13 @@ export async function middleware(req: NextRequest) {
   const cible = redirectionDomaine(req.headers.get('host') ?? req.nextUrl.host, req.nextUrl.pathname);
   // Une app affichée dans l'espace restaurant (simulateur, démonstration) reste dans son cadre.
   if (cible && req.method === 'GET' && req.headers.get('sec-fetch-dest') !== 'iframe') {
-    // « …/club# » : l'accueil de l'adresse du club ouvre le club (renvoi temporaire : l'accueil pourra changer).
-    if (cible.endsWith('/club#')) return NextResponse.redirect(`${cible.slice(0, -1)}${req.nextUrl.search}`, 307);
+    // « …/#lvqnep » : l'accueil de lvqnep.com montre le site de LVQNEP (www. renvoie d'abord vers l'adresse sans www.).
+    if (cible.endsWith('/#lvqnep')) {
+      const sans = cible.slice(0, -'/#lvqnep'.length);
+      if (new URL(sans).host !== (req.headers.get('host') ?? req.nextUrl.host).toLowerCase()) return NextResponse.redirect(`${sans}/${req.nextUrl.search}`, 308);
+      const u = req.nextUrl.clone(); u.pathname = '/lvqnep';
+      return NextResponse.rewrite(u);
+    }
     // « …/club#carte » : un scan de carte de membre ; le club joue l'animation de la carte avant d'ouvrir.
     if (cible.endsWith('/club#carte')) {
       const q = new URLSearchParams(req.nextUrl.search); q.set('carte', '1');

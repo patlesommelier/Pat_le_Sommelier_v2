@@ -1,0 +1,142 @@
+/* Site de LVQNEP : identité du club (charte « axe 3 ») — fond blanc, noir #231F20, mauve #461644, sable #C5B9A8, or #C19C47 ;
+   logo en Josefin Sans, titres d'accroche en Bellota, texte en Jost. */
+.site {
+  --noir: #231F20; --mauve: #461644; --mauve-fonce: #33102F; --sable: #C5B9A8; --sable-pale: #F6F2EC; --or: #C19C47;
+  --discret: #6A625C; --ligne: #E6E0D6;
+  background: #fff; color: var(--noir); font-family: 'Jost', 'Avenir Next', Avenir, 'Helvetica Neue', sans-serif; font-weight: 400;
+  font-size: 17px; line-height: 1.55; min-height: 100vh;
+}
+.site * { box-sizing: border-box; }
+.site a { color: inherit; }
+.bellota { font-family: 'Bellota Text', 'Jost', sans-serif; font-weight: 400; letter-spacing: 0; }
+.capitales { display: block; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--discret); font-weight: 500; }
+
+/* En-tête */
+.entete { padding: 14px 20px 0; border-bottom: 1px solid var(--ligne); }
+.barre { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.acces { display: flex; gap: 18px; }
+.acces a { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; font-weight: 500; text-decoration: none; border-bottom: 1.5px solid var(--mauve); padding: 2px 0; }
+.logo { display: flex; flex-direction: column; align-items: center; width: fit-content; margin: 18px auto 0; text-decoration: none; }
+.logo svg { margin-bottom: 16px; }
+.lesVins { font-family: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300; font-size: clamp(28px, 6vw, 42px); letter-spacing: .42em;
+  margin-right: -.42em; text-transform: uppercase; line-height: 1; }
+.sousTitre { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-family: 'Josefin Sans', 'Jost', sans-serif; font-weight: 300;
+  font-size: clamp(10.5px, 2.4vw, 13px); letter-spacing: .38em; text-transform: uppercase; white-space: nowrap; }
+.sousTitre i { display: block; width: 22px; height: 1px; background: currentColor; }
+.sousTitre i:last-child { margin-left: -.38em; }
+.menu { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 30px; padding: 26px 0 18px; }
+.menu a { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; text-decoration: none; font-weight: 500; }
+.menu a:hover, .acces a:hover { color: var(--mauve); }
+
+/* Bandeau */
+.bandeau { position: relative; min-height: 600px; display: flex; align-items: flex-end; overflow: hidden; }
+.bandeauImage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bandeau::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(35,31,32,.35) 0%, rgba(35,31,32,.7) 40%, rgba(35,31,32,.88) 100%); }
+.bandeauTexte { position: relative; z-index: 1; max-width: 1080px; width: 100%; margin: 0 auto; padding: 60px 20px 48px; color: #fff; }
+.bandeauTexte h1 { font-size: clamp(32px, 5.4vw, 54px); line-height: 1.12; margin: 0 0 14px; max-width: 760px; }
+.bandeauTexte p { font-size: clamp(17px, 2.2vw, 20px); max-width: 620px; margin: 0; font-weight: 300; }
+.boutons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 26px; border: 1.5px solid var(--mauve);
+  background: var(--mauve); color: #fff !important; font: 500 12.5px 'Jost', sans-serif; letter-spacing: .22em; text-transform: uppercase;
+  text-decoration: none; cursor: pointer; }
+.bouton:hover { background: var(--mauve-fonce); border-color: var(--mauve-fonce); }
+.bouton:disabled { opacity: .6; cursor: default; }
+.boutonClair { background: transparent; border-color: #fff; }
+.boutonClair:hover { background: rgba(255,255,255,.14); border-color: #fff; }
+
+/* Sections */
+.section { max-width: 1080px; margin: 0 auto; padding: 84px 20px; }
+.section h2.bellota { font-size: clamp(27px, 4vw, 38px); line-height: 1.2; margin: 10px 0 26px; max-width: 720px; }
+.fondSable, .fondNoir { max-width: none; padding-left: max(20px, calc((100% - 1040px) / 2)); padding-right: max(20px, calc((100% - 1040px) / 2)); }
+.fondSable { background: var(--sable-pale); }
+.fondNoir { background: var(--noir); color: #fff; }
+.fondNoir .capitales { color: var(--sable); }
+.titreSection { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 12px; font-size: clamp(15px, 2.4vw, 18px);
+  font-weight: 600; letter-spacing: .26em; text-transform: uppercase; text-align: center; }
+.titreSection::before, .titreSection::after { content: ''; width: 34px; height: 1px; background: var(--or); }
+.chapeau { text-align: center; color: var(--discret); max-width: 620px; margin: 0 auto 44px; }
+
+/* Les quatre étapes */
+.etapes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; counter-reset: none; }
+.etapes li { position: relative; border: 1px solid var(--ligne); padding: 26px 22px 24px; background: #fff; }
+.etapes li:not(:last-child)::after { content: '→'; position: absolute; right: -15px; top: 30px; color: var(--or); font-size: 18px; z-index: 1; background: #fff; }
+.numero { display: inline-flex; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--mauve); color: var(--mauve);
+  align-items: center; justify-content: center; font-size: 15px; }
+.statut { display: block; margin-top: 16px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--mauve); font-weight: 600; }
+.etapes h3 { font-size: 21px; margin: 6px 0 8px; }
+.etapes p { margin: 0; color: var(--discret); font-size: 15.5px; }
+
+/* Vignerons */
+.deuxColonnes { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.photo { width: 100%; height: auto; display: block; }
+.avantages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.avantages li, .grille li { display: flex; flex-direction: column; gap: 3px; }
+.avantages li { padding-left: 20px; border-left: 2px solid var(--or); }
+.avantages b, .grille b { font-weight: 500; font-size: 17.5px; }
+.avantages span, .grille span { color: var(--discret); font-size: 15.5px; }
+.fondNoir .grille span { color: #D9D2C9; }
+.lienDiscret { margin: 26px 0 0; font-size: 15.5px; color: var(--discret); }
+.lienDiscret a { color: var(--mauve); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Restaurants */
+.cartesFortes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.cartesFortes article { background: var(--mauve); color: #fff; padding: 30px 28px; }
+.cartesFortes h3 { margin: 0 0 8px; font: 400 24px 'Bellota Text', 'Jost', sans-serif; }
+.cartesFortes p { margin: 0; color: #EDE3EC; }
+.quidVinum { margin-top: 64px; }
+.chiffres { display: flex; justify-content: center; gap: 56px; flex-wrap: wrap; margin: 24px 0 36px; }
+.chiffres p { display: flex; flex-direction: column; align-items: center; margin: 0; }
+.chiffres small { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--discret); }
+.chiffres b { font: 400 52px/1.1 'Bellota Text', 'Jost', sans-serif; color: var(--mauve); }
+.chiffres span { color: var(--discret); font-size: 15px; }
+.grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; }
+.grille li { border-top: 1px solid var(--ligne); padding-top: 18px; }
+.fondNoir .grille li { border-top-color: rgba(255,255,255,.22); }
+.quidVinum .lienDiscret { text-align: center; }
+.grille2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 820px; margin: 0 auto; }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: start; }
+.contact h2.bellota { margin-top: 0; }
+.contact p { color: var(--discret); }
+.formulaire { display: flex; flex-direction: column; gap: 16px; }
+.profils { border: 0; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.profils legend { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--discret); font-weight: 500; margin-bottom: 8px; padding: 0; }
+.profils label { flex: 1; min-width: 140px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  border: 1px solid var(--sable); cursor: pointer; font-size: 15.5px; }
+.profils input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.profils label:has(input:focus-visible) { outline: 2px solid var(--mauve); outline-offset: 2px; }
+.profilChoisi { background: var(--mauve); border-color: var(--mauve) !important; color: #fff; }
+.champ { display: flex; flex-direction: column; gap: 6px; }
+.champ span { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--discret); font-weight: 500; }
+.champ input { font: 400 16px 'Jost', sans-serif; padding: 13px 14px; border: 1px solid var(--sable); border-radius: 0; background: #fff; color: var(--noir); }
+.champ input:focus { outline: 2px solid var(--mauve); outline-offset: 0; border-color: var(--mauve); }
+.piege { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.erreur { margin: 0; color: #B42318; font-size: 15px; }
+.merci { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--sable); padding: 26px; background: var(--sable-pale); }
+.merci b { font: 400 24px 'Bellota Text', 'Jost', sans-serif; color: var(--mauve); }
+
+/* Pied */
+.pied { border-top: 1px solid var(--ligne); padding: 36px 20px 44px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.pied nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; font-size: 14px; }
+.pied nav a { text-decoration: none; color: var(--discret); }
+.pied nav a:hover { color: var(--mauve); }
+
+@media (max-width: 900px) {
+  .etapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .etapes li::after { display: none; }
+  .grille, .grille2 { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .deuxColonnes, .contact { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 600px) {
+  .site { font-size: 16px; }
+  .barre { justify-content: center; }
+  .barre > .capitales { display: none; }
+  .menu { gap: 6px 18px; padding: 20px 0 14px; }
+  .menu a { font-size: 11px; letter-spacing: .16em; }
+  .bandeau { min-height: 480px; }
+  .section { padding: 60px 20px; }
+  .etapes, .cartesFortes { grid-template-columns: minmax(0, 1fr); }
+  .chiffres { gap: 32px; }
+  .boutons .bouton { flex: 1; padding: 0 14px; }
+}
